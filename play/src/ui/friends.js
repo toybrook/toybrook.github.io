@@ -5,10 +5,16 @@
 // 보관함으로 / 다른 서식지로.
 import { $t, ko, esc } from '../i18n/i18n.js';
 import * as G from '../game/game.js';
-import { BALANCE as B, RARITIES, ACCESSORIES, S186 } from '../game/data.js';
+import { BALANCE as B, RARITIES, ACCESSORIES, EV_ACC, S186 } from '../game/data.js';
 import { track } from './stats.js';
 import { SP, HAB, RAR, variantOf, outIn, capOf, gauge, growing, habitatOf, callName, kindName, tierOf } from '../game/rules.js'; // 66-2 tierOf: a settled guest is 떠돌이
 import { figureThumb } from './thumbs.js';
+import { hatFits, setOnUnfit } from '../animals/figure.js'; // 377 (나): a hat this one can't wear (already in: thumbs.js)
+// 386: one it had on but can't wear (a trial's locked cell, or grown into one) taken off, into the storage (nothing lost)
+// after the drawing that found it (review 1: act -> emit -> sync from inside a dress made it twice), once a friend
+const unfit = new Set();
+setOnUnfit((a, ks) => { if (unfit.has(a.id)) return; unfit.add(a.id); queueMicrotask(() => { unfit.delete(a.id);
+  for (const k of G.unwear(a.id, ks) || []) toast($t('「{0}」{은/는} {1}{이/가} 못 써서 보관함에 넣었어요', (EV_ACC[k] ?? ACCESSORIES[k]).name, callName(a)), 3200); }); });
 import { toast, heart, josa } from './hud.js';
 import { SORTS } from './store.js';
 import { pickStroll, peTag } from './stroll.js';
@@ -98,7 +104,7 @@ function more(id) {
 export function dressUp(a, done = () => { menu?.remove(); menu = null; }) {
   if (!menu) { menu = document.createElement('section'); menu.className = 'intro pop fmenu'; menu.id = 'fmenu'; (el.closest('#habitat') || document.body).append(menu); }
   const nm = callName(a);
-  menu.innerHTML = $t('<div><h2>치장 끼우기</h2><p class="sub">{0} · 하나 고르면 바로 끼워요</p><div class="col">{1}<button class="sb" data-shut>닫기</button></div></div>', esc(nm), Object.entries(G.S.accs).map(([k, n]) => `<button data-k="${k}">${ACCESSORIES[k].name} ×${n}</button>`).join(''));
+  menu.innerHTML = $t('<div><h2>치장 끼우기</h2><p class="sub">{0} · 하나 고르면 바로 끼워요</p><div class="col">{1}<button class="sb" data-shut>닫기</button></div></div>', esc(nm), Object.entries(G.S.accs).map(([k, n]) => hatFits(a.species, a.variant, a.stage, k, a.color) ? `<button data-k="${k}">${ACCESSORIES[k].name} ×${n}</button>` : `<button disabled>${ACCESSORIES[k].name} · ${$t('이 친구는 못 써요')}</button>`).join(''));
   menu.onclick = e => { const k = e.target.closest('button')?.dataset.k;
     if (k && G.accOn(a.id, k)) { track('acc_on', { v: ko(ACCESSORIES[k].name) }, 'acc_on:' + k); toast($t('{0}{이/가} 「{1}」{을/를} 했어요', nm, ACCESSORIES[k].name)); }
     if (e.target.closest('button')) done(); };

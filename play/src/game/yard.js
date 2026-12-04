@@ -22,7 +22,8 @@ export const yardEmpty = S => !S.props.some(p => p.hab === 'yard' && p.placed) &
 // 251 C (YD247): the yard part twice. `yard` as 0.86.1 (16, steps 0..6) can read it: L at most 6 (past its last step it drops the
 // whole part); `yard247` whole (an unknown key: 0.86.1 keeps it as it came). yardIn takes back from yard247 what 0.86.1 could only
 // drop or put away (mergeNew); what was changed there wins
-export const saveOf = S => { const o = yardOut(S), y = yardPart(S); if (y && YD247) { o.yard = old861(y, idOf(S)); o.yard247 = y; } else if (y) o.yard = y; return o; };
+export const saveOf = S => {
+  const o = yardOut(S), y = yardPart(S); if (y && YD247) { o.yard = old861(y, idOf(S)); o.yard247 = y; } else if (y) o.yard = y; return o; };
 // 254 A-4: y (the 247 yard part) as 0.86.1 keeps it once it has opened it, by its yardIn's rules: its land (L at most 6, Y861) and
 // caps, its brushes (0..20, no theme ones). A prop it cannot place is put away; nature, paint, scatter and visitors it cannot keep
 // are not there. saveOf writes this as `yard`, so 0.86.1 opening it and saving changes nothing by itself: what then differs is the player's

@@ -3,7 +3,7 @@
 import * as THREE from 'three';
 import { makeSkyEnv, nightGlow } from '../habitat/toyKit.js';
 import { TIMES } from '../habitat/daylight.js';
-import { makeFigure, loadModel, loadAcc } from '../animals/figure.js';
+import { makeFigure, loadModel, loadAcc, accModel } from '../animals/figure.js';
 import { makeEgg } from '../animals/growth.js';
 import { loadMyth, makeMyth } from '../animals/mythic.js';
 import { eggMat } from '../animals/materials.js';
@@ -50,7 +50,9 @@ const once = (k, f) => cache.has(k) ? cache.get(k) : (cache.set(k, f().catch(e =
 
 // figure of a variant in one colour (none = its first), adult unless told, with a secret accessory if given
 // (async: the species' model may not be loaded yet)
-export const figureThumb = (spId, vId, cId = null, acc = null, stage = 'adult', night = false, alpha = 1) => once(`f${spId}:${vId}:${cId}:${acc}:${stage}${night ? ':n' : ''}${alpha < 1 ? ':a' : ''}`, async () => { await Promise.all([loadModel(SP[spId].model), loadAcc(acc)]); return shoot(makeFigure(spId, vId, stage, acc, cId).obj, false, night, alpha); });
+// 342 ①: acc may be a list (event wear and the secret one)
+export const figureThumb = (spId, vId, cId = null, acc = null, stage = 'adult', night = false, alpha = 1) => once(`f${spId}:${vId}:${cId}:${acc}:${stage}${night ? ':n' : ''}${alpha < 1 ? ':a' : ''}`, async () => { await Promise.all([loadModel(SP[spId].model), ...[].concat(acc).map(loadAcc)]); const F = makeFigure(spId, vId, stage, acc, cId); try { return shoot(F.obj, false, night, alpha); } finally { F.skeleton?.dispose(); } }); // 347 ④: its bone texture goes with it
+export const wearThumb = k => once('w' + k, async () => shoot(await accModel(k), false, false, 1, { yaw: 0.9 })); // 342 ① ⑤: one accessory alone (the event shop's 치장 rows)
 // a habitat's decor prop (front +z), turned a little toward us like the figures (a light without its halo sprite: it would widen the framing; 154 F: nor a hidden part, 비눗방울's bubbles)
 export const propThumb = (id, make, silhouette = false, night = false) => once('p' + id + (silhouette ? ':s' : '') + (night ? ':n' : ''), async () => { const g = new THREE.Group(), m = make(id); m.remove(...m.children.filter(o => o.isSprite || o.isPoints || o.material?.blending === THREE.AdditiveBlending || o.material?.blending === THREE.CustomBlending || !o.visible)); m.rotation.y = Math.PI / 2 - 0.9; g.add(m);
   const P = PROP[id]; if (P?.stamp) for (const c of m.children) if (!c.userData.flat) c.position.y += shape(P.stamp, Math.hypot(c.position.x, c.position.z) / P.r); // inbox 154 F: the rocks and flowers up on the dome (in the habitat the ground lifts them; here they were inside it: a green lump)

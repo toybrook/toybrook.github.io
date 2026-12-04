@@ -545,7 +545,7 @@ export function decorModel(id) {
     part(g, roundedBox(1.3, 0.12, 1.2, 0.05), '#c9a47a', 0, 0.06, 0);
     part(g, roundedBox(1.0, 0.72, 0.9, 0.08), '#fff1d6', 0, 0.48, 0);
     for (const s of [-1, 1]) part(g, roundedBox(0.66, 0.08, 1.12, 0.04), '#d9573f', s * 0.29, 1.0, 0, { rz: -s * 0.62 });
-    part(g, new THREE.CircleGeometry(0.2, 18), '#5a3a26', 0, 0.42, 0.451);
+    part(g, new THREE.CircleGeometry(0.2, 18), '#5a3a26', 0, 0.42, 0.455); // 344 B: 5 mm off the wall (0.451 flickered far off)
   } else if (id === 'flowers') { // a soil bed with flowers in three colours
     part(g, lathe([[0, 0], [0.82, 0], [0.86, 0.06], [0.8, 0.12], [0, 0.12]], 20), '#8a5f3c', 0, 0, 0, { mat: { roughness: 0.9 } });
     const head = new THREE.SphereGeometry(0.11, 10, 8), stem = new THREE.CylinderGeometry(0.025, 0.025, 0.3, 5);
@@ -617,7 +617,7 @@ export function decorModel(id) {
     halo(g, '#ffb48a', 1.6, 0, 0.5, 0);
   } else if (id === 'starlamp') { // a star on a thin pole, glowing by night
     part(g, new THREE.CylinderGeometry(0.18, 0.22, 0.08, 14), '#6f7fa8', 0, 0.04, 0);
-    part(g, new THREE.CylinderGeometry(0.035, 0.035, 1.05, 8), '#6f7fa8', 0, 0.58, 0);
+    part(g, new THREE.CylinderGeometry(0.035, 0.035, 1.13, 8), '#6f7fa8', 0, 0.62, 0); // 344 B: up into the star (it stopped 5 cm short)
     part(g, starGeo(0.27, 0.12), '#ffe066', 0, 1.35, 0, { lit: true });
     halo(g, '#ffe27a', 1.6, 0, 1.35, 0);
   } else if (id === 'att_sunflower') { // inbox 41 C 출석 선물: a sunflower on a tall stem, two leaves, its face to the front and a little up
@@ -631,7 +631,7 @@ export function decorModel(id) {
     part(g, roundedBox(0.1, 1.05, 0.1, 0.035), '#b07a48', 0, 0.525, 0);
     part(g, roundedBox(0.42, 0.4, 0.38, 0.05), '#7fc3e8', 0, 1.25, 0);
     for (const s of [-1, 1]) part(g, roundedBox(0.3, 0.05, 0.48, 0.02), '#e86a5a', s * 0.13, 1.53, 0, { rz: -s * 0.7 });
-    part(g, new THREE.CircleGeometry(0.075, 16), '#5a3a26', 0, 1.28, 0.192);
+    part(g, new THREE.CircleGeometry(0.075, 16), '#5a3a26', 0, 1.28, 0.195); // 344 B: 5 mm off the wall
     part(g, new THREE.CylinderGeometry(0.016, 0.016, 0.1, 6), '#b07a48', 0, 1.16, 0.23, { rx: Math.PI / 2 });
   } else if (id === 'att_balloons') { // 출석 선물: three balloons on strings tied to a little weight; they sway together
     part(g, roundedBox(0.2, 0.12, 0.2, 0.04), '#5a6a7a', 0, 0.06, 0);
@@ -695,7 +695,7 @@ export function decorModel(id) {
     part(g, new THREE.SphereGeometry(1, 18, 14), '#a69e90', -0.34, 0.75, 0, { mat: { roughness: 0.7 } }).scale.set(0.16, 0.42, 0.3);
     part(g, new THREE.SphereGeometry(1, 16, 10), '#c8372a', -0.2, 0.84, 0).scale.set(0.03, 0.1, 0.075);
     const bowl = lathe([[0, 0], [0.1, 0.01], [0.15, 0.07], [0.14, 0.13], [0.11, 0.12], [0, 0.09]], 14), fl = lathe([[0, 0], [0.07, 0.04], [0.08, 0.12], [0.05, 0.22], [0, 0.3]], 10);
-    const flames = [-0.55, 0, 0.55].map(a => { const x = 0.42 * Math.cos(a), z = 0.42 * Math.sin(a), f = new THREE.Group(); f.position.set(x, 0.6, z); f.visible = false; g.add(f);
+    const flames = [-0.55, 0, 0.55].map(a => { const x = 0.42 * Math.cos(a), z = 0.42 * Math.sin(a), f = new THREE.Group(); f.position.set(x, 0.565, z); f.visible = false; g.add(f); // 344 B: in the bowl (at 0.6 it hung 4 cm over its floor)
       part(g, bowl, '#8f877a', x, 0.47, z, { mat: { roughness: 0.7 } }); part(f, fl, '', 0, 0, 0, { m: fireMat('#ffb21a') }); part(f, fl, '', 0, 0.02, 0, { m: fireMat('#ff6a1a') }).scale.set(0.6, 0.75, 0.6);
       halo(f, '#ffb35a', 1.6, 0, 0.15, 0); return f; });
     g.userData.lit = n => flames.forEach((f, i) => { f.visible = i < n; });
@@ -782,7 +782,7 @@ export function decorModel(id) {
     part(g, new THREE.CylinderGeometry(0.17, 0.17, 0.52, 18, 1, false, -Math.PI / 2, Math.PI), '#e0473a', 0, 1.0, 0, { rx: Math.PI / 2 });
     part(g, roundedBox(0.26, 0.2, 0.02, 0.01), '#fff1d6', 0, 0.92, 0.265);
     part(g, roundedBox(0.03, 0.3, 0.03, 0.01), '#5a4636', 0.19, 1.02, -0.1);
-    part(g, roundedBox(0.03, 0.12, 0.16, 0.01), '#ffd54a', 0.19, 1.12, -0.03);
+    part(g, roundedBox(0.03, 0.12, 0.16, 0.01), '#ffd54a', 0.196, 1.12, -0.03); // 344 B: 6 mm out, its side not on the post's
   // 22-2 큰 소품
   } else if (id === 'barn') { // a red barn: a gabled body, a brown roof, a big cream-framed door, a round loft window; animals shelter by it in the rain
     // inbox 42 C2: walls and gable taller (1.45/2.25 -> 1.85/2.95) so k 2.6 reaches 2.5H on a smaller footprint (k 3.3 left the meadow ~4 spots)
@@ -799,7 +799,7 @@ export function decorModel(id) {
     part(g, new THREE.CylinderGeometry(0.95, 1.0, 0.1, 24), '#c9a47a', 0, 0.05, 0);
     part(g, lathe([[0, 0], [0.78, 0], [0.74, 0.6], [0.62, 1.8], [0.55, 2.4], [0.3, 2.42], [0, 2.42]], 24), '#fff1d6', 0, 0.1, 0);
     part(g, lathe([[0, 0], [0.66, 0], [0.64, 0.12], [0.5, 0.42], [0.25, 0.6], [0, 0.64]], 24), '#d9573f', 0, 2.48, 0);
-    part(g, roundedBox(0.42, 0.62, 0.1, 0.04), '#8a5a34', 0, 0.41, 0.74); part(g, new THREE.CylinderGeometry(0.21, 0.21, 0.1, 16), '#8a5a34', 0, 0.72, 0.74, { rx: Math.PI / 2 });
+    part(g, roundedBox(0.42, 0.62, 0.1, 0.04), '#8a5a34', 0, 0.405, 0.74); part(g, new THREE.CylinderGeometry(0.21, 0.21, 0.1, 16), '#8a5a34', 0, 0.72, 0.74, { rx: Math.PI / 2 }); // 344 B: the door's foot 5 mm into the base
     const bl = new THREE.Group(); bl.position.set(0, 2.62, 0.82); bl.userData.moves = true; g.add(bl);
     part(bl, new THREE.CylinderGeometry(0.06, 0.06, 0.34, 8), '#b07a48', 0, 0, -0.12, { rx: Math.PI / 2 }); part(bl, new THREE.SphereGeometry(0.12, 12, 9), '#b07a48', 0, 0, 0.06);
     for (let i = 0; i < 4; i++) { const a = i * Math.PI / 2 + Math.PI / 4, c = Math.cos(a), s = Math.sin(a);
@@ -811,7 +811,7 @@ export function decorModel(id) {
     part(g, roundedBox(2.36, 0.4, 1.66, 0.06), '#fff1d6', 0, 0.32, 0);
     const leaf = new THREE.SphereGeometry(1, 12, 9);
     for (const [x, c] of [[-0.7, '#5fae4a'], [0, '#73b043'], [0.7, '#6aa83a']]) {
-      part(g, lathe([[0, 0], [0.16, 0], [0.2, 0.22], [0.22, 0.24], [0, 0.24]], 14), '#d9774f', x, 0.52, 0);
+      part(g, lathe([[0, 0], [0.16, 0], [0.2, 0.22], [0.22, 0.24], [0, 0.24]], 14), '#d9774f', x, 0.514, 0); // 344 B: 6 mm into the bench (its foot was on the glass's)
       for (const [dx, dy, k] of [[0, 0.42, 0.24], [-0.13, 0.33, 0.16], [0.14, 0.35, 0.17]]) part(g, leaf, c, x + dx, 0.52 + dy, 0.02).scale.setScalar(k);
     }
     for (const x of [-0.5, 0.5]) part(g, new THREE.SphereGeometry(0.07, 10, 8), '#ffe27a', x, 1.78, 0, { lit: true });
@@ -828,7 +828,7 @@ export function decorModel(id) {
     part(g, new THREE.CylinderGeometry(1.05, 1.05, 0.12, 20), '#c98c52', 0, 1.6, 0);
     part(g, roundedBox(1.2, 0.85, 1.0, 0.08), '#fff1d6', 0, 2.085, 0.05);
     for (const s of [-1, 1]) part(g, roundedBox(0.8, 0.09, 1.2, 0.04), '#d9573f', s * 0.33, 2.67, 0.05, { rz: -s * 0.62 });
-    part(g, new THREE.CircleGeometry(0.2, 18), '#5a3a26', 0, 2.0, 0.551);
+    part(g, new THREE.CircleGeometry(0.2, 18), '#5a3a26', 0, 2.0, 0.555); // 344 B: 5 mm off the wall
     part(g, new THREE.TorusGeometry(1.0, 0.04, 6, 28), '#b07a48', 0, 1.95, 0, { rx: Math.PI / 2 });
     for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4 + Math.PI / 8; part(g, new THREE.CylinderGeometry(0.03, 0.03, 0.3, 6), '#b07a48', Math.cos(a), 1.8, Math.sin(a)); }
     for (const x of [-0.2, 0.2]) part(g, roundedBox(0.06, 1.7, 0.06, 0.02), '#b07a48', x, 0.82, 1.2, { rx: -0.15 });
@@ -859,7 +859,7 @@ export function decorModel(id) {
     for (let i = 0; i < 5; i++) for (let j = 0; j < 4; j++) part(g, sq, (i + j) % 2 ? '#fff1d6' : '#e8735a', (i - 2) * 0.4, 0.015, (j - 1.5) * 0.4);
     part(g, lathe([[0, 0], [0.2, 0], [0.25, 0.2], [0.22, 0.2], [0.18, 0.04], [0, 0.04]], 14), '#c98c52', -0.45, 0.03, -0.25);
     part(g, new THREE.TorusGeometry(0.2, 0.025, 6, 16, Math.PI), '#b07a48', -0.45, 0.23, -0.25);
-    part(g, new THREE.SphereGeometry(0.08, 12, 9), '#e0473a', -0.4, 0.19, -0.22);
+    part(g, new THREE.SphereGeometry(0.08, 12, 9), '#e0473a', -0.4, 0.15, -0.22); // 344 B: in the basket (it hung 4 cm over it)
     part(g, new THREE.CylinderGeometry(0.2, 0.17, 0.03, 18), '#fff7ee', 0.4, 0.045, 0.2);
     part(g, new THREE.SphereGeometry(0.08, 12, 9), '#e0473a', 0.36, 0.13, 0.2); part(g, new THREE.SphereGeometry(0.075, 12, 9), '#ffb347', 0.47, 0.12, 0.25);
     part(g, lathe([[0, 0], [0.06, 0], [0.07, 0.12], [0.06, 0.12], [0.05, 0.02], [0, 0.02]], 10), '#5aa9e6', 0.05, 0.03, 0.45);
@@ -888,7 +888,7 @@ export function decorModel(id) {
     for (const s of [-1, 1]) { const m = part(bm, cone, '', 0, 0, 0, { rz: s * Math.PI / 2, m: beamMat('#fff2b0') }); m.castShadow = m.receiveShadow = false; m.renderOrder = 3; }
     g.userData.tick = t => { bm.rotation.y = t * 0.5; };
   } else if (id === 'waterpav') { // a water pavilion: an eight-sided deck on stilts in the pond, four posts, a low rail, a teal roof (y = the water)
-    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; part(g, new THREE.CylinderGeometry(0.09, 0.09, 0.9, 8), '#8a5a34', Math.sin(a) * 1.6, -0.15, Math.cos(a) * 1.6);
+    for (let i = 0; i < 8; i++) { const a = i * Math.PI / 4; part(g, new THREE.CylinderGeometry(0.09, 0.09, 0.9, 8), '#8a5a34', Math.sin(a) * 1.6, -0.16, Math.cos(a) * 1.6); // 344 B: its top under the deck's
       part(g, new THREE.CylinderGeometry(0.035, 0.035, 0.42, 6), '#fff1d6', Math.sin(a) * 1.6, 0.64, Math.cos(a) * 1.6); }
     part(g, new THREE.CylinderGeometry(1.95, 1.95, 0.06, 8), '#b07a48', 0, 0.27, 0); part(g, new THREE.CylinderGeometry(1.9, 1.9, 0.14, 8), '#c98c52', 0, 0.36, 0);
     part(g, new THREE.TorusGeometry(1.6, 0.045, 6, 8), '#fff1d6', 0, 0.85, 0, { rx: Math.PI / 2 });
@@ -935,7 +935,7 @@ export function decorModel(id) {
     for (let k = 0; k < 12; k++) if (k !== 3) { const a = k * Math.PI / 6; part(g, new THREE.CylinderGeometry(0.05, 0.05, 0.55, 6), '#fff1d6', Math.cos(a) * 1.75, T.top + 0.275, Math.sin(a) * 1.75); }
     part(g, new THREE.TorusGeometry(1.75, 0.06, 6, 40, Math.PI * 5 / 3).rotateX(Math.PI / 2).rotateY(-Math.PI * 2 / 3), '#5aa9e6', 0, T.top + 0.55, 0);
     for (let j = 0; j <= T.steps; j++) { const a = Math.PI / 2 + j / T.steps * Math.PI * 2, y = T.top * j / T.steps;
-      part(g, step, '#c98c52', Math.cos(a) * 2.25, y - 0.08, Math.sin(a) * 2.25, { ry: -a }); // inner edge 1.63: against the drum
+      part(g, step, '#c98c52', Math.cos(a) * 2.25, Math.max(y - 0.08, -0.068), Math.sin(a) * 2.25, { ry: -a }); // inner edge 1.63: against the drum. 344 B: the first one's top 1.2 cm up (at 0 it flickered with the ground)
       if (j && j % 2 === 0 && j < T.steps) part(g, new THREE.CylinderGeometry(0.06, 0.06, y - 0.16, 6), '#8a5a34', Math.cos(a) * 2.75, (y - 0.16) / 2, Math.sin(a) * 2.75); }
     part(g, new THREE.CylinderGeometry(0.04, 0.04, 1.5, 6), '#8a5a34', 0, T.top + 0.75, -1.6);
     part(g, new THREE.ConeGeometry(0.22, 0.8, 4), '#e8735a', 0.4, T.top + 1.25, -1.6, { rz: -Math.PI / 2 }).scale.z = 0.2;
@@ -968,7 +968,7 @@ export function decorModel(id) {
     for (let i = 1; i < Q.chute.length; i++) { const [z0, y0] = Q.chute[i - 1], [z1, y1] = Q.chute[i], L = Math.hypot(z1 - z0, y1 - y0), c = new THREE.Group();
       c.position.set(0, (y0 + y1) / 2, (z0 + z1) / 2); c.rotation.x = Math.atan2(y0 - y1, z1 - z0); g.add(c);
       part(c, roundedBox(1.5, 0.12, L + 0.06, 0.04), ice, 0, -0.06, 0, { mat: { roughness: 0.2 } });
-      for (const s of [-1, 1]) part(c, roundedBox(0.08, 0.2, L + 0.06, 0.03), rail, s * 0.8, 0.06, 0); }
+      for (const s of [-1, 1]) part(c, roundedBox(0.08, 0.2, L + 0.06, 0.03), rail, s * 0.78, 0.06, 0); } // 344 B: on the chute's edge (at 0.8 they stood 1.6 cm off it)
     play(g, 'snowslide', {});
   } else if (id === 'carousel') { // 42 F-2 a merry-go-round: four cushions on a turning floor round a yellow column under a striped canopy (play.js G.carousel; propTick turns 'top')
     const Q = PLAY.carousel, top = new THREE.Group(); top.userData.moves = true; g.add(top);
@@ -1025,7 +1025,7 @@ export function decorModel(id) {
     g.userData.tick = t => { wh.rotation.x = t * 0.5; };
   } else if (id === 'snowman') { // 25-1 the snow's: two snowballs, bead eyes, a carrot nose, a red scarf with its end hanging
     const snow = { mat: { roughness: 0.62 } };
-    part(g, new THREE.SphereGeometry(0.5, 20, 14), '#f6f9fc', 0, 0.44, 0, snow).scale.y = 0.92;
+    part(g, new THREE.SphereGeometry(0.5, 20, 14), '#f6f9fc', 0, 0.455, 0, snow).scale.y = 0.92; // 342 ②: its foot on the ground (was 0.44: 2.5 cm under)
     part(g, new THREE.SphereGeometry(0.34, 20, 14), '#f6f9fc', 0, 1.1, 0, snow);
     for (const x of [-0.11, 0.11]) part(g, new THREE.SphereGeometry(0.04, 10, 8), '#1d1d22', x, 1.18, 0.3);
     part(g, new THREE.ConeGeometry(0.055, 0.26, 10), '#f08a2c', 0, 1.1, 0.44, { rx: Math.PI / 2 });
@@ -1037,8 +1037,10 @@ export function decorModel(id) {
     part(g, new THREE.SphereGeometry(1.2, 28, 14, 0, Math.PI * 2, 0, Math.PI / 2), '#f2f6fa', 0, 0, -0.15, snow);
     for (const [r, y] of [[1.17, 0.32], [1.01, 0.68]]) part(g, new THREE.TorusGeometry(r, 0.035, 6, 32), '#dfe8f1', 0, y, -0.15, { rx: Math.PI / 2 });
     const arch = new THREE.CylinderGeometry(0.5, 0.5, 0.75, 18, 1, false, -Math.PI / 2, Math.PI);
-    part(g, arch, '#f2f6fa', 0, 0, 0.98, { rx: Math.PI / 2, ...snow }).scale.set(1, 1, 1.05);
-    part(g, new THREE.CircleGeometry(0.36, 18, 0, Math.PI), '#3a4a5c', 0, 0, 1.36);
+    // 342 ② (0.88.1): the tunnel turned up out of the ground (rx +π/2 had it hanging under the ground, the door standing alone in
+    // front of the dome); its back end inside the dome, the door on its front end (just out of its end cap: z 0.98 + 0.375 x 1.05)
+    part(g, arch, '#f2f6fa', 0, 0, 0.98, { rx: -Math.PI / 2, ...snow }).scale.set(1, 1, 1.05);
+    part(g, new THREE.CircleGeometry(0.36, 18, 0, Math.PI), '#3a4a5c', 0, 0, 1.38);
     big(g);
   } else if (id === 'sled') { // 25-1: a red wooden sled, three slats on two runners that curl up at the front, a pull rope
     const runner = new THREE.TubeGeometry(new THREE.CatmullRomCurve3([[-0.72, 0.06], [0.45, 0.06], [0.68, 0.14], [0.74, 0.32], [0.6, 0.4]].map(([x, y]) => new THREE.Vector3(x, y, 0))), 24, 0.04, 6);
@@ -1048,8 +1050,8 @@ export function decorModel(id) {
     part(g, new THREE.TorusGeometry(0.22, 0.02, 5, 14, Math.PI), '#e8d6a8', 0.78, 0.3, 0, { rz: -Math.PI / 2, ry: Math.PI / 2 });
   // 28-2 놀이 소품 (play.js: their numbers and how they move while used)
   } else if (id === 'slide') { // a deck on four posts, a ladder up its back, a yellow chute down its front that flattens out at the end
-    const S = PLAY.slide, post = roundedBox(0.14, S.top, 0.14, 0.05), sl = Math.atan2(S.top - S.y1, S.z1 - S.z0), len = Math.hypot(S.top - S.y1, S.z1 - S.z0);
-    for (const x of [-0.8, 0.8]) for (const z of [S.deck - 0.4, S.deck + 0.4]) part(g, post, '#e8735a', x, S.top / 2, z);
+    const S = PLAY.slide, post = roundedBox(0.14, S.top - 0.02, 0.14, 0.05), /* 344 B: 2 cm short, its top inside the deck (on the deck's top face it flickered) */ sl = Math.atan2(S.top - S.y1, S.z1 - S.z0), len = Math.hypot(S.top - S.y1, S.z1 - S.z0);
+    for (const x of [-0.8, 0.8]) for (const z of [S.deck - 0.4, S.deck + 0.4]) part(g, post, '#e8735a', x, S.top / 2 - 0.01, z);
     part(g, roundedBox(1.9, 0.14, 1.0, 0.05), '#fff1d6', 0, S.top - 0.07, S.deck);
     for (const x of [-0.9, 0.9]) part(g, roundedBox(0.09, 0.32, 0.95, 0.04), '#5aa9e6', x, S.top + 0.16, S.deck);
     const z0 = S.back - 0.13, z1 = S.deck - 0.5, lk = Math.atan2(z1 - z0, S.top);
@@ -1060,7 +1062,7 @@ export function decorModel(id) {
     for (const x of [-0.78, 0.78]) part(ch, roundedBox(0.09, 0.24, len + 0.08, 0.04), '#5aa9e6', x, 0.04, 0);
     part(g, roundedBox(1.5, 0.1, S.lip - S.z1 + 0.05, 0.04), '#ffd54a', 0, S.y1 - 0.05, (S.z1 + S.lip) / 2);
     for (const x of [-0.78, 0.78]) part(g, roundedBox(0.09, 0.24, S.lip - S.z1 + 0.05, 0.04), '#5aa9e6', x, S.y1 + 0.04, (S.z1 + S.lip) / 2);
-    for (const x of [-0.6, 0.6]) part(g, roundedBox(0.12, S.y1, 0.12, 0.04), '#e8735a', x, S.y1 / 2, S.z1);
+    for (const x of [-0.6, 0.6]) part(g, roundedBox(0.12, S.y1 - 0.02, 0.12, 0.04), '#e8735a', x, S.y1 / 2 - 0.01, S.z1); // 344 B: its top inside the chute's end
     play(g, 'slide', {});
   } else if (id === 'seesaw') { // a green plank on a hub between two blue uprights, a red pad at each end; it tips to whoever sits on it
     const S = PLAY.seesaw;
@@ -1192,8 +1194,8 @@ export function decorModel(id) {
     const tubes = [[-0.22, 0.05, '#e8463c', 0.12], [0.02, -0.08, '#3d8fe0', 0], [0.24, 0.07, '#ffc22e', -0.12]];
     for (const [x, z, c, rz] of tubes) { const tb = new THREE.Group(); tb.position.set(x, 0.3, z); tb.rotation.z = rz; g.add(tb);
       part(tb, new THREE.CylinderGeometry(0.09, 0.09, 0.5, 14), c, 0, 0.25, 0);
-      for (const y of [0.12, 0.34]) part(tb, new THREE.CylinderGeometry(0.093, 0.093, 0.06, 14), '#fff7ee', 0, y, 0);
-      part(tb, new THREE.CircleGeometry(0.07, 12), '#3a2a20', 0, 0.501, 0, { rx: -Math.PI / 2 }); }
+      for (const y of [0.12, 0.34]) part(tb, new THREE.CylinderGeometry(0.096, 0.096, 0.06, 14), '#fff7ee', 0, y, 0); // 344 B: 6 mm proud (3 mm flickered)
+      part(tb, new THREE.CircleGeometry(0.07, 12), '#3a2a20', 0, 0.505, 0, { rx: -Math.PI / 2 }); } // 344 B: 5 mm over the cap
     const SH = 3, SP = 32, pos = new Float32Array(SH * (SP + 1) * 3), col = new Float32Array(pos.length), fg = new THREE.BufferGeometry();
     fg.setAttribute('position', new THREE.BufferAttribute(pos, 3)); fg.setAttribute('color', new THREE.BufferAttribute(col, 3));
     const pts = new THREE.Points(fg, decorMats.spark2 ??= new THREE.PointsMaterial({ size: 0.6, map: haloT(), vertexColors: true, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }));
@@ -1233,7 +1235,7 @@ export function decorModel(id) {
   } else if (id === 'bell') { // 부르는 종: a little wooden frame under a red gable roof, a golden bell hanging from its bar. A tap swings it
     // (and habitat.js calls the animals near to come round it)
     for (const z of [-0.45, 0.45]) { part(g, roundedBox(0.34, 0.08, 0.34, 0.04), '#8a5a34', 0, 0.04, z); part(g, roundedBox(0.14, 1.9, 0.14, 0.05), '#b07a48', 0, 0.95, z); }
-    part(g, new THREE.CapsuleGeometry(0.07, 0.9, 4, 10), '#c88a4b', 0, 1.82, 0, { rx: Math.PI / 2 });
+    part(g, new THREE.CapsuleGeometry(0.065, 0.89, 4, 10), '#c88a4b', 0, 1.82, 0, { rx: Math.PI / 2 }); // 344 B: 5 mm thinner, its ends inside the posts (on their faces it flickered)
     for (const s of [-1, 1]) part(g, roundedBox(0.52, 0.07, 1.25, 0.03), '#e8463c', s * 0.22, 2.03, 0, { rz: -s * 0.62 });
     const sw = new THREE.Group(); sw.position.set(0, 1.78, 0); sw.userData.moves = true; g.add(sw);
     part(sw, new THREE.TorusGeometry(0.05, 0.018, 6, 12), '#c99a2e', 0, -0.03, 0);
@@ -1282,7 +1284,7 @@ export function decorModel(id) {
   } else if (id === 'ev_snowfam') { // 15-2: a snowman family, big, middle and little side by side, bead eyes, carrot noses, one scarf each
     const snow = { mat: { roughness: 0.62 } };
     for (const [x, s, c] of [[-0.55, 1, '#d9473f'], [0.25, 0.8, '#5fb3a5'], [0.85, 0.55, '#f2c14e']]) {
-      part(g, new THREE.SphereGeometry(0.36 * s, 18, 12), '#f6f9fc', x, 0.32 * s, 0, snow).scale.y = 0.92;
+      part(g, new THREE.SphereGeometry(0.36 * s, 18, 12), '#f6f9fc', x, 0.33 * s, 0, snow).scale.y = 0.92; // 342 ②: on the ground (0.32: 1.1 cm under)
       part(g, new THREE.SphereGeometry(0.25 * s, 18, 12), '#f6f9fc', x, 0.8 * s, 0, snow);
       for (const e of [-0.08, 0.08]) part(g, new THREE.SphereGeometry(0.03 * s, 8, 6), '#1d1d22', x + e * s, 0.86 * s, 0.22 * s);
       part(g, new THREE.ConeGeometry(0.04 * s, 0.18 * s, 8), '#f08a2c', x, 0.8 * s, 0.32 * s, { rx: Math.PI / 2 });
@@ -1344,7 +1346,7 @@ export function decorModel(id) {
     part(g, roundedBox(W, 0.08, D2, 0.03), '#c88a4b', 0, 0.88, 0);
     part(g, roundedBox(W - 0.06, 0.07, D2 - 0.04, 0.025), '#c88a4b', 0, 0.1, 0);
     for (const x of [-(W / 2 - 0.04), 0, W / 2 - 0.04]) part(g, roundedBox(0.08, H - 0.06, D2 - 0.02, 0.03), '#b07a48', x, 0.49, 0);
-    part(g, roundedBox(W - 0.08, H - 0.12, 0.04, 0.015), '#a8703f', 0, 0.49, -D2 / 2 + 0.03);
+    part(g, roundedBox(W - 0.08, H - 0.12, 0.04, 0.015), '#a8703f', 0, 0.49, -D2 / 2 + 0.036); // 344 B: its back 6 mm in from the sides'
     for (const x of [-0.72, 0.72]) for (const z of [-0.17, 0.17]) part(g, new THREE.SphereGeometry(0.06, 10, 8), '#8a5a34', x, 0.05, z);
   } else if (id === 'ser_m1') { // 215: 초원 시리즈 진열장 (the series' prize): a small three-tier cabinet, 12 tiny pastel figures (a body and a head
     // each, no faces), a gold star on top. code only, smooth, no lines
@@ -1394,10 +1396,59 @@ export function decorModel(id) {
         part(bit(x, z), st, c, 0, h * 0.5, 0, { mat: { roughness: 0.55 }, ry: i }).scale.set(w, h, w * 0.88));
     }
   }
+  if (id === 'beta_trophy') trophyModel(g); // 384 ② 베타 참여 기념품
   if (id.startsWith('th_')) themeModel(g, id); // 194-7 (?th194)
   return bake(g);
 }
 
+// 384 ② 베타 참여 기념품 A 첫 알 트로피 (castle348 tools/memento378.js a, 378 ③ 시안): a square plinth (a sand step, a cream block
+// with a teal dipped foot, a lid; the small 「BETA 2026」 plate on its front), a toy-gold two-handled cup on a stem, the first egg in it
+// (lit softly by night), a white star on the cup. World metres, front +z, 3.59 m high. The plate: our own stroke letters drawn into
+// one small canvas (no font), one texture and one material for the app's life like the other decorMats (never per prop)
+const BETA_GLYPH = { // stroke letters in a box 1 high, y up: [width, the strokes]
+  B: [0.6, c => { c.moveTo(0.3, 0.52); c.lineTo(0, 0.52); c.moveTo(0, 0); c.lineTo(0, 1); c.lineTo(0.3, 1); c.arc(0.3, 0.76, 0.24, Math.PI / 2, -Math.PI / 2, true); c.arc(0.32, 0.26, 0.26, Math.PI / 2, -Math.PI / 2, true); c.lineTo(0, 0); }],
+  E: [0.5, c => { c.moveTo(0.5, 1); c.lineTo(0, 1); c.lineTo(0, 0); c.lineTo(0.5, 0); c.moveTo(0, 0.52); c.lineTo(0.42, 0.52); }],
+  T: [0.6, c => { c.moveTo(0, 1); c.lineTo(0.6, 1); c.moveTo(0.3, 1); c.lineTo(0.3, 0); }],
+  A: [0.66, c => { c.moveTo(0, 0); c.lineTo(0.33, 1); c.lineTo(0.66, 0); c.moveTo(0.11, 0.33); c.lineTo(0.55, 0.33); }],
+  2: [0.56, c => { c.moveTo(0.01, 0.72); c.arc(0.28, 0.72, 0.27, Math.PI, -0.7, true); c.lineTo(0.02, 0); c.lineTo(0.56, 0); }],
+  0: [0.54, c => { c.moveTo(0.53, 0.5); c.ellipse(0.27, 0.5, 0.26, 0.5, 0, 0, 2 * Math.PI); }],
+  6: [0.56, c => { c.moveTo(0.46, 1); c.quadraticCurveTo(0.04, 0.9, 0.01, 0.31); c.ellipse(0.28, 0.31, 0.27, 0.31, 0, Math.PI, 3 * Math.PI); }],
+};
+function rrect(w, h, r) { // a rounded outline, centred
+  const s = new THREE.Shape(), x = w / 2, y = h / 2, PI = Math.PI;
+  s.moveTo(-x + r, -y); s.lineTo(x - r, -y); s.absarc(x - r, -y + r, r, -PI / 2, 0); s.lineTo(x, y - r); s.absarc(x - r, y - r, r, 0, PI / 2);
+  s.lineTo(-x + r, y); s.absarc(-x + r, y - r, r, PI / 2, PI); s.lineTo(-x, -y + r); s.absarc(-x + r, -y + r, r, PI, 1.5 * PI); return s;
+}
+const betaPlate = (w, h) => decorMats.betaPlate ??= (() => { // green enamel, a pale gold hairline, a dot at either end, BETA 2026
+  const TEXT = 'BETA 2026', c = document.createElement('canvas'), W = c.width = 512, H = c.height = Math.round(512 * h / w), x = c.getContext('2d'), cap = H * 0.34, GAP = 0.3;
+  const adv = [...TEXT].map(ch => BETA_GLYPH[ch]?.[0] ?? 0.5), tw = adv.reduce((a, b) => a + b + GAP, -GAP);
+  x.fillStyle = '#2f6f62'; x.fillRect(0, 0, W, H); x.strokeStyle = x.fillStyle = '#ffe9a8'; x.lineCap = x.lineJoin = 'round';
+  if (x.roundRect) { x.globalAlpha = 0.5; x.lineWidth = H * 0.02; x.beginPath(); x.roundRect(H * 0.09, H * 0.09, W - H * 0.18, H * 0.82, H * 0.41); x.stroke(); x.globalAlpha = 1; } // Safari < 16: no hairline
+  x.translate(W / 2 - tw * cap / 2, H / 2 + cap / 2); x.scale(cap, -cap); x.lineWidth = 0.12;
+  for (const d of [-0.55, tw + 0.55]) { x.beginPath(); x.arc(d, 0.5, 0.09, 0, 2 * Math.PI); x.fill(); }
+  x.beginPath(); [...TEXT].forEach((ch, i) => { BETA_GLYPH[ch]?.[1](x); x.translate(adv[i] + GAP, 0); }); x.stroke();
+  const t = new THREE.CanvasTexture(c); t.colorSpace = THREE.SRGBColorSpace; t.anisotropy = 4;
+  return toyMat('#ffffff', { map: t, roughness: 0.3, polygonOffset: true, polygonOffsetFactor: -2, polygonOffsetUnits: -2 });
+})();
+function trophyModel(g) {
+  const PI = Math.PI, GOLD = '#ffd76a', ball = (r, n) => new THREE.SphereGeometry(r, n, Math.round(n * 0.7));
+  const ext = (s, d, b) => new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 12 }).translate(0, 0, b - d / 2);
+  const star = r => { const s = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, q = i % 2 ? r * 0.52 : r; s[i ? 'lineTo' : 'moveTo'](q * Math.cos(a), q * Math.sin(a)); } s.closePath(); return s; };
+  part(g, roundedBox(1.9, 0.28, 1.9, 0.1, 2), '#ecdfc6', 0, 0.14, 0); part(g, roundedBox(1.5, 0.84, 1.5, 0.12, 2), '#fbf1dd', 0, 0.7, 0);
+  part(g, roundedBox(1.53, 0.24, 1.53, 0.1, 2), '#62c3bd', 0, 0.45, 0); part(g, roundedBox(1.72, 0.18, 1.72, 0.08, 2), '#fffaf0', 0, 1.2, 0); // 403: the band 5 cm up, its foot and rounded edges off the body's (0.4-0.43 flickered; 28-3's trough)
+  { const W = 0.9, H = 0.25, q = new THREE.Group(); q.position.set(0, 0.83, 0.765); g.add(q); // the plate: a gold rim, the lettering in it
+    part(q, ext(rrect(W + 0.09, H + 0.09, (H + 0.09) / 2), 0.07, 0.02), GOLD);
+    const f = new THREE.ShapeGeometry(rrect(W, H, H / 2), 8), p = f.attributes.position, uv = f.attributes.uv;
+    for (let i = 0; i < p.count; i++) uv.setXY(i, p.getX(i) / W + 0.5, p.getY(i) / H + 0.5);
+    part(q, f, '#ffffff', 0, 0, 0.038, { m: betaPlate(W, H) }).castShadow = false; }
+  const Y = 1.29, C = Y + 0.66; // the lid's top, the cup's foot
+  part(g, lathe([[0, 0], [0.46, 0], [0.48, 0.05], [0.4, 0.12], [0.2, 0.22], [0.11, 0.36], [0.11, 0.56], [0, 0.56]], 20), GOLD, 0, Y, 0); part(g, ball(0.19, 14), GOLD, 0, Y + 0.58, 0).scale.y = 0.7;
+  part(g, lathe([[0, 0], [0.16, 0.01], [0.36, 0.1], [0.52, 0.3], [0.61, 0.58], [0.66, 0.9], [0.7, 0.93], [0.7, 0.97], [0.64, 1], [0.58, 0.96], [0.52, 0.62], [0, 0.5]], 24), GOLD, 0, C, 0);
+  for (const s of [-1, 1]) part(g, new THREE.TorusGeometry(0.29, 0.065, 6, 12, PI), GOLD, s * 0.52, C + 0.575, 0, { rz: -s * (PI / 2 + 0.32) }); // the handles: an ear from the rim down to the bowl
+  part(g, ext(star(0.17), 0.07, 0.02), '#ffffff', 0, C + 0.6, 0.62, { rx: -0.14 });
+  const egg = lathe(Array.from({ length: 13 }, (_, i) => { const t = i / 12 * PI; return [Math.sin(t) * (1 + 0.22 * Math.cos(t)), (1 - Math.cos(t)) / 2]; }), 18); // 1 high, the blunt end down
+  part(g, egg, '#fff6e6', 0, C + 0.52, 0, { lit: 0.5 }).scale.set(0.44, 1.12, 0.44); halo(g, '#fff0b8', 2.6, 0, C + 1.1, 0.9); // 384 ②: 은은히 (378: lit 0.75, halo 3.2); the halo in front of the egg (depth-tested)
+}
 // 194-7 (?th194) 숲속 오두막: the theme's three props, in its six colours (data.js THEMES; decor-redesign.md 7-3: 나무 갈색 · 이끼 초록 ·
 // 버섯 빨강). Round logs with pale sawn ends and a darker heart, layered roof rows, moss and small red mushrooms: the care is in those,
 // no lines drawn on. Sizes by the 2 bands (H 4.08): 걸이 등 C 2.75, 장작 헛간 D 5.3, 통나무 의자 B 2.05 (seat 0.99)

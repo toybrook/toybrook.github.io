@@ -61,7 +61,21 @@ const segDist = (x, z, [x1, z1, x2, z2]) => {
   return Math.hypot(x - x1 - dx * t, z - z1 - dz * t);
 };
 
-export function dist2D(pts, x, z) { let m = 1e9; for (const p of pts) { const d = (p.x - x) ** 2 + (p.z - z) ** 2; if (d < m) m = d; } return Math.sqrt(m); }
+// 393 ②: the same answer as going through every point (the same sums, a min in any order), but the points kept sorted along their
+// longer side: from the nearest along it outward, stopped once that side alone is as far as the best (the meadow's ground was 1.3 s of
+// this at CPU 4x). The lists are made once and never changed in place (sPts, pPts: new lists in setLevel), so kept by list
+const IX = new WeakMap();
+export function dist2D(pts, x, z) {
+  let s = IX.get(pts);
+  if (!s) { const ext = k => Math.max(...pts.map(p => p[k])) - Math.min(...pts.map(p => p[k])), u = pts.length && ext('z') > ext('x') ? 'z' : 'x', v = u === 'x' ? 'z' : 'x';
+    const o = [...pts].sort((a, b) => a[u] - b[u]); IX.set(pts, s = { u, A: Float64Array.from(o, p => p[u]), B: Float64Array.from(o, p => p[v]) }); }
+  const { A, B } = s, n = A.length, U = s.u === 'x' ? x : z, V = s.u === 'x' ? z : x;
+  let lo = 0, hi = n; while (lo < hi) { const k = (lo + hi) >> 1; if (A[k] < U) lo = k + 1; else hi = k; }
+  let m = 1e9;
+  for (let i = lo; i < n; i++) { const du = (A[i] - U) ** 2; if (du >= m) break; const d = du + (B[i] - V) ** 2; if (d < m) m = d; }
+  for (let i = lo - 1; i >= 0; i--) { const du = (A[i] - U) ** 2; if (du >= m) break; const d = du + (B[i] - V) ** 2; if (d < m) m = d; }
+  return Math.sqrt(m);
+}
 const sm = t => { t = THREE.MathUtils.clamp(t, 0, 1); return t * t * (3 - 2 * t); };
 
 // Raised back shelf (forest) with a short rounded cliff; the stream falls off it.

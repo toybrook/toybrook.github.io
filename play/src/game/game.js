@@ -186,6 +186,7 @@ export const importProp = uid => act(() => Y.importProp(S, uid)), returnProp = u
 // (toyhabitat.codes), so a new game here can't use one again
 const CODES = 'toyhabitat.codes', usedHere = () => { try { const u = JSON.parse(localStorage.getItem(CODES)); return Array.isArray(u) ? u : []; } catch { return []; } };
 export const claimMail = (list, ids) => act(now => R.claimMail(S, list, now, ids));
+export const takeKeep = sp => act(now => R.takeKeep(S, sp, now)); // 389 ② the server's keepsake (src/net/srv348.js) -> its id once, or null
 export const claimLegend = () => act(now => R.claimLegend(S, now)); // 44
 export const useCode = (codes, input) => act(now => { const out = R.useCode(S, codes, input, now, usedHere());
   if (out.got && !held && !frozen) try { localStorage.setItem(CODES, JSON.stringify([...usedHere(), out.got[0].id])); } catch { /* full: the save still has it */ } return out; });
@@ -204,6 +205,7 @@ export const dig = () => act(now => R.dig(S, now)); // 14-3 화석 발굴: an an
 export const evBuild = (hab, x, z) => act(now => R.evBuild(S, hab, x, z, now));
 export const evWear = (id, k) => act(() => R.evWear(S, id, k));
 export const accOff = id => act(() => R.accOff(S, id)), accOn = (id, k) => act(() => R.accOn(S, id, k)); // 95
+export const unwear = (id, ks) => view || !S?.animals.some(a => a.id === id) ? [] : act(() => R.unwear(S, id, ks)); // 386: only our own friends (not a guest, not a 구경 save; review 1)
 export const evOwned = () => S ? R.evOwned(S) : {};
 // 238 E2 (?fest): the run of an id on, coming or just over; the clock check; sky lamp; ticket
 export const evWhen = id => R.evWhen(id, clock()), setSkew = R.setSkew, evHeld = () => !!S && R.held(S, R.liveRun(S, clock())?.e ?? { guard: true }, clock());

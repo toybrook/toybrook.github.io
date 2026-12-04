@@ -459,8 +459,20 @@ body:not(.building) #loading:not([hidden]){background-color:#f5dcbc}body:not(.bu
 .mail li button:disabled{background:#e9dccb;color:#a08a72}.mail li span{flex:1;min-width:0}.mail li button{width:auto;min-width:0;min-height:44px;padding:0 14px;border:0;border-radius:999px;background:#c04e1c;color:#fff;justify-content:center;font-size:calc(14px*var(--fs));font-weight:700;flex-shrink:0}.mail li button::after{content:none}
 .mail input{width:100%;box-sizing:border-box;min-height:46px;margin:4px 0 8px;padding:0 14px;border:1px solid #e3cba6;border-radius:14px;background:#fff;color:#4a3626;font:inherit;font-size:calc(16px*var(--fs));text-transform:uppercase;letter-spacing:.06em;text-align:center}
 .mail p.note{min-height:1.4em;margin:0 0 12px}.mail .nbtns .sb{flex:1}.mail .nbtns .go{flex:1}.news h2 small{font-size:calc(13px*var(--fs));font-weight:400;color:#8a6a4c}
-.ret li button.take::after{content:attr(data-take);font-size:calc(13px*var(--fs));font-weight:700;color:#fff;background:#c04e1c;border-radius:10px;padding:5px 10px}
-.ret li button.take:disabled{opacity:1}.ret li button.take:disabled::after{content:'✓';background:none;color:#e5584a;font-size:calc(18px*var(--fs))}
+/* 395 389② 기념품 카드: the 384 hatch result's index card (the 384 hatch card's css .ncard: white, blue rules, a red head line, two mint tapes, a little crooked, its shadow), the trophy's thumb a sticker on it (the card's new cell).
+   #mail#mail: over ui187/ui2611's .news bottom sheet (their :is(…,#intro) counts as an id), the card stays a card in the middle */
+#mail#mail:has(>.kcard){align-items:center;padding:calc(24px + var(--sa-t)) calc(24px + var(--sa-r)) calc(24px + var(--sa-b)) calc(24px + var(--sa-l))}
+#mail#mail>div.kcard{position:relative;box-sizing:border-box;width:min(320px,100%);max-width:320px;padding:22px 22px 18px;overflow:visible;border:0;border-radius:0;text-align:center;color:var(--h3-ink,#33302B);transform:rotate(-.8deg);box-shadow:0 2px 3px rgba(51,48,43,.18),0 10px 22px rgba(51,48,43,.18);background:repeating-linear-gradient(transparent 0 23px,#D3E0E9 23px 24px),#fff}
+#mail#mail>div.kcard::before,#mail#mail>div.kcard::after{content:'';position:absolute;top:-11px;width:64px;height:22px;background:var(--h3-mint,#BFE3D0);opacity:.88;pointer-events:none}
+#mail#mail>div.kcard::before{left:18px;transform:rotate(-6deg)}#mail#mail>div.kcard::after{right:18px;transform:rotate(4deg)}
+#mail#mail>div.kcard h2{font-family:var(--h3-fh,inherit);font-weight:700;margin:4px 0 12px;padding-bottom:8px;text-align:center;text-wrap:balance;color:var(--h3-ink,#33302B);border-bottom:1.5px solid #E9A99B}#mail#mail>div.kcard .note{color:var(--h3-ink3,#6E675E)}
+/* 399 (397 답 1): the title in the hatch card's hand (.ncard .nname: --h3-fh, its hand font) where the 384 hatch screen runs; elsewhere the game's own bold */
+#mail .kimg{display:block;flex:none;align-self:center;width:104px;height:104px;margin:6px auto 12px;border:4px solid #fff;background:#fbf1e1;transform:rotate(2deg);box-shadow:0 1px 4px rgba(51,48,43,.3)}
+#mail#mail>div.kcard .nbtns .sb{flex:none;min-height:44px;padding:0 14px;border-color:transparent;background:none;color:var(--h3-ink3,#6E675E);font-size:calc(13px*var(--fs));font-weight:600} /* 397: 보러 가기 the button, 닫기 a small one beside it */
+#mail#mail>div.kcard .nbtns .go{min-height:48px;height:auto;border:0;border-radius:10px!important;background:var(--h3-acc,#D8452E);color:#fff;box-shadow:none;font-family:var(--h3-fh,inherit);font-weight:700;font-size:calc(19px*var(--fs))} /* 399 (397 답 1): the hatch card's button (the 384 hatch card's css .ncard .nbtns .go) */
+:root:lang(ja) #mail#mail>div.kcard .nbtns .go{font-family:var(--u26-fj,inherit);font-size:calc(17px*var(--fs))} /* as the 384 hatch card's css: the ja hand font too thin on red */
+.ret li button.take::after,.ret li .tk{margin-left:auto;font-size:calc(13px*var(--fs));font-weight:700;font-style:normal;color:#fff;background:#c04e1c;border-radius:10px;padding:5px 10px;white-space:nowrap}.ret li button.take:not(:disabled)::after{content:none}.ret li button.take:disabled .tk{display:none} /* 373 (370 ②): 받기 is real text in the button (its name for readers), not ::after content; taken: the ✓ below */
+.ret li button.take:disabled{opacity:1}.ret li button.take:disabled::after{content:'✓';content:'✓' / '';background:none;color:#e5584a;font-size:calc(18px*var(--fs))}
 .ret .minis{display:flex;justify-content:center;gap:6px;margin:4px 0 0}.ret .minis span{display:flex;align-items:center;gap:1px}
 .ret .minis{flex-wrap:wrap}.ret button[data-go=news] span{min-width:0}.ret button[data-go=news] small{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ret .minis img{width:56px;height:56px;object-fit:contain}.ret .minis img.b{width:48px;height:48px}.ret .minis b{color:#b08a64;align-self:center;font-size:calc(11px*var(--fs))}
 /* inbox 58: no card shows through the start screen while it fades (they wait under it); the scenes swap at once under 돌아왔어요's cloud */
@@ -591,7 +603,7 @@ i.fav{font-style:normal;color:#e0a21a;margin-right:3px}
 .tools .evpill{display:flex;align-items:center;gap:4px;font-variant-numeric:tabular-nums}.evpill b{font-weight:700}
 .evpill small{font-size:calc(10px*var(--fs));font-weight:700;color:#ffd28a}
 .ev .evc b{color:#b0670f}.ev .evtabs{display:flex;gap:4px;margin:0 0 10px}
-.ev .evtabs button{flex:1;min-width:0;min-height:42px;padding:0 6px;border:1px solid #e3cba6;border-radius:999px;background:#fff6e6;color:#6b4a2b;font:inherit;font-size:calc(14px*var(--fs));font-weight:700;white-space:nowrap}
+.ev .evtabs button{flex:1;min-width:0;min-height:42px;padding:0 6px;border:1px solid #e3cba6;border-radius:999px;background:#fff6e6;color:#6b4a2b;font:inherit;font-size:calc(14px*var(--fs));font-weight:700;line-height:1.15;overflow-wrap:anywhere}
 .ev .evtabs button.on{background:#c04e1c;border-color:#c04e1c;color:#fff}
 .ev ul,.ev ol{list-style:none;margin:0 0 8px;padding:0;display:flex;flex-direction:column;gap:6px;max-height:calc(46dvh - var(--sa-t) - var(--sa-b));overflow-y:auto}
 .ev li{min-height:44px}.ev li img{width:40px;height:40px;object-fit:contain;flex-shrink:0}.ev li span{flex:1;min-width:0}
@@ -601,6 +613,21 @@ i.fav{font-style:normal;color:#e0a21a;margin-right:3px}
 .ev .evscroll{max-height:calc(50dvh - var(--sa-t) - var(--sa-b));overflow-y:auto;margin:0 0 8px}.ev .evscroll ul{max-height:none;overflow:visible}
 .ev h3{margin:8px 0 4px;font-size:calc(13px*var(--fs));color:#8a6a4c}.ev .evi{width:40px;flex-shrink:0;text-align:center;font-style:normal;font-size:calc(24px*var(--fs))}
 .ev li.evbuild{border-color:#9cc7e8;background:#f2f8fd}.ev .evwear li{flex-wrap:wrap;gap:6px}.ev .evwear li span{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}.ev .evwear button{min-height:40px}.ev .evwear button[aria-pressed=true]{background:#fff6e6;box-shadow:0 0 0 1px #c04e1c inset;color:#b0670f}
+/* 342 ① (0.88.1) 옷장: habitat chips, a 2-column grid of cards (picture, name, look, rarity, what it wears); the try-on bar over the habitat */
+#event .wchips{display:flex;flex-wrap:wrap;gap:6px;margin:0 0 8px}#event .wchips button{width:auto;min-width:0;flex:0 0 auto;min-height:44px;padding:0 12px;border:1px solid #e3cba6;border-radius:999px;background:#fff6e6;color:#6b4a2b;font:inherit;font-size:calc(13.5px*var(--fs));font-weight:700;cursor:pointer}
+#event .wchips button small{font-weight:400;color:#8a6a4c}#event .wchips button[aria-pressed=true]{background:#c04e1c;border-color:#c04e1c;color:#fff}#event .wchips button[aria-pressed=true] small{color:#ffe2cf}
+#event ul.wgrid{display:grid;grid-template-columns:repeat(2,minmax(0,1fr));grid-auto-rows:max-content;align-content:start;gap:8px;flex-direction:initial}#event .wgrid li{display:block;min-height:0;padding:0;border:0;background:none}
+#event .wcard{position:relative;display:flex;flex-direction:column;align-items:center;gap:1px;width:100%;min-height:44px;padding:6px 4px 8px;border:1px solid #e3cba6;border-radius:14px;background:#fff6e6;color:#4a3626;font:inherit;font-weight:400;cursor:pointer}#event .wcard::after{content:none}
+#event .wcard img{width:72px;height:72px;border-radius:12px;background:#fbf1e1}#event .wcard img:not([src]){visibility:hidden}
+#event .wcard b{max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(13.5px*var(--fs))}#event .wcard small{display:block;max-width:100%;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(11px*var(--fs));color:#8a6a4c}
+#event .wcard .wrar{position:absolute;top:6px;left:6px;padding:1px 6px;border-radius:999px;background:var(--rc);color:#fff;font-style:normal;font-size:calc(10.5px*var(--fs));font-weight:700}
+#event .wcard em{margin-top:2px;max-width:100%;font-style:normal;font-size:calc(11px*var(--fs));line-height:1.3;color:#a08a72;word-break:keep-all}#event .wcard em.on{color:#b0670f;font-weight:700}
+.evtry{position:fixed;left:50%;bottom:calc(12px + var(--sa-b));transform:translateX(-50%);z-index:1900;width:min(360px,calc(100% - 24px));box-sizing:border-box;display:flex;flex-wrap:wrap;align-items:center;gap:8px 10px;padding:10px 12px 12px;border-radius:20px;background:#fbf1e1;color:#4a3626;box-shadow:0 8px 30px rgba(40,25,10,.35)}
+.evtry[hidden]{display:none}.evtry>img{width:64px;height:64px;border-radius:12px;background:#fff6e6}.evtry>img:not([src]){visibility:hidden}.evtry>div:first-of-type{flex:1;min-width:0}
+.evtry b{display:block;margin:0 0 4px;overflow:hidden;text-overflow:ellipsis;white-space:nowrap;font-size:calc(15px*var(--fs))}.evtry span{display:flex;flex-wrap:wrap;gap:6px}
+.evtry span button{min-height:44px;padding:0 12px;border:1px solid #d6bb93;border-radius:999px;background:#fff6e6;color:#6b4a2b;font:inherit;font-size:calc(13px*var(--fs));font-weight:700;cursor:pointer}.evtry span button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 2px #c04e1c inset;color:#b0670f}.evtry span button:disabled{opacity:.45}
+.evtry .nbtns{margin:0}.evtry .nbtns button:disabled{opacity:.5}
+.evtrying #habitat .npill{display:none!important} /* 347: the 부화·성체 사진 row under the tag hides while the try-on bar is up */
 .evcard{position:relative;overflow:hidden}.evcard>*:not(.flakes){position:relative} .evcard .note{text-wrap:balance}html.ja .evcard .note{word-break:auto-phrase!important} /* 240 E: no lone 「す」/「ます」 on the last line (ja; pretty still left 「ます」); auto-phrase: ja balances at phrase breaks where Chrome can, normal elsewhere */
 .flakes{position:absolute;inset:0;margin:0;pointer-events:none}.flakes i{position:absolute;top:-1.2em;font-style:normal;color:#9cc7e8;font-size:calc(14px*var(--fs));animation:evfall 4s linear infinite;will-change:transform}
 @keyframes evfall{to{transform:translateY(380px) rotate(200deg)}}
@@ -799,3 +826,6 @@ html.calm .t2pill.turn .t2lab,html.calm .t2pill.flash,html.calm .t2chip{animatio
 #serPost .sstamp img{display:block;width:100%;aspect-ratio:1;border-radius:2px;background:#fbf1e1}
 #serPost h2{margin-top:2px;text-align:left}
 #serPost button{display:block;clear:both;margin:0 auto}
+/* 382: the cards that wait after two in a row (hud.js chip): small buttons in a line under the top bar, a tap opens one */
+.chips382{position:absolute;left:10px;top:calc(150px + var(--sa-t));z-index:1001;display:flex;flex-direction:column;align-items:flex-start;gap:12px;max-width:60%}.chips382[hidden]{display:none}.chips382 .back{position:relative;min-height:0;height:32px;padding:0 14px;border:0;border-radius:16px;background:var(--u26-panel,rgba(255,251,245,.92));color:var(--u26-ink2,#3A332C);font-family:var(--u26-fj,inherit);font-weight:var(--u26-fw,400);font-size:calc(13px*var(--fs));box-shadow:var(--u26-sh,0 4px 16px rgba(43,38,34,.12));animation:scin .35s}.chips382 .back::after{content:'';position:absolute;inset:-6px 0}.chips382 .back.more{min-width:44px;padding:0 10px;color:var(--u26-ink3,#5E554C)}.chips382 .back[hidden]{display:none} /* 385: the top bar's cream pill (32 high, its tap box 44 by ::after), two at most + 「+N」 */
+:is(.photo,.skyview,.see) .chips382{display:none!important}

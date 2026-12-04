@@ -11,11 +11,11 @@ import { mailCount } from './mail.js';
 
 const W = {
   ko: { lv: 'Lv {1} · 다음까지 {0}%', go1: '알 {0}개 바로 까기', all: '남은 알 {0} · 모두 까기', cell: '도감 새 칸', find: '이름이나 종으로 찾기', findL: '친구 찾기',
-    res: '{0}마리가 나왔어요', out: '{0}에 나왔어요', kept: '보관함에서 기다려요', ok: '좋아요', filt: '필터', swapQ: '{0} · {1} 칸을 토큰 {2}개로 교환할까요? 둥지의 선물 알로 와요', swapOk: '교환' },
+    res: '{0}마리가 나왔어요', out: '{0}에 나왔어요', kept: '보관함에서 기다려요', ok: '좋아요', filt: '필터', swapQ: '{0} · {1} 칸을 토큰 {2}개로 교환할까요? 둥지의 선물 알로 와요', swapOk: '교환', hatchT: '부화 {0}', nextT: '다음 알 {0}' },
   en: { lv: 'Lv {1} · {0}% to next', go1: 'Hatch {0} now', all: '{0} left · Hatch all', cell: 'New in Collection', find: 'Search by name or species', findL: 'Find a friend',
-    res: '{0} hatched', out: 'Out in {0}', kept: 'Waiting in Storage', ok: 'Nice', filt: 'Filter', swapQ: 'Swap {2} tokens for a {1} spot in {0}? It comes as a gift egg in the nest', swapOk: 'Swap' },
-  ja: { lv: 'Lv {1} · 次まで{0}%', go1: 'たまご{0}個 すぐふ化', all: 'のこり{0} · ぜんぶふ化', cell: '図鑑に新しく', find: '名前や種類でさがす', findL: 'ともだちをさがす',
-    res: '{0}ひき うまれたよ', out: '{0}に出たよ', kept: 'ほかんこで待っているよ', ok: 'いいね', filt: 'しぼりこみ', swapQ: '{0}の{1}のマスを トークン{2}個で交換する？ 巣のプレゼントのたまごで届くよ', swapOk: '交換' },
+    res: '{0} hatched', out: 'Out in {0}', kept: 'Waiting in Storage', ok: 'Nice', filt: 'Filter', swapQ: 'Swap {2} tokens for a {1} spot in {0}? It comes as a gift egg in the nest', swapOk: 'Swap', hatchT: 'Hatch {0}', nextT: 'Next egg {0}' },
+  ja: { lv: 'Lv {1} · 次まで{0}%', go1: 'たまご{0}個 すぐふ化', all: 'のこり{0} · ぜんぶふ化', cell: '図鑑に新登録', find: '名前や種類でさがす', findL: 'ともだちをさがす',
+    res: '{0}ひき うまれたよ', out: '{0}に出たよ', kept: 'ほかんこで待っているよ', ok: 'いいね', filt: 'しぼりこみ', swapQ: '{0}の{1}のマスを トークン{2}個で交換する？ 巣のプレゼントのたまごで届くよ', swapOk: '交換', hatchT: 'ふ化 {0}', nextT: 'つぎのたまご {0}' },
 }[LANG] || {};
 const w = (k, ...a) => (W[k] ?? '').replace(/\{(\d)\}/g, (_, i) => a[i]);
 const $ = id => document.getElementById(id);
@@ -53,7 +53,8 @@ function main() {
   const now = G.now(), done = ready(), run = G.S.slots.filter(s => s && now < s.end), m = /\d+:\d\d(:\d\d)?/.exec(pillT.textContent);
   const soon = run.length ? Math.min(...run.map(s => s.end - now)) : 0, t = soon > 0 ? clock(soon) : !pillT.hidden && m ? m[0] : '';
   go.hidden = !done; set(go, w('go1', done));
-  time.hidden = !t; set(time, t); time.title = t ? (soon > 0 ? $t('부화까지 {0}', t) : $t('다음 알까지 {0}', t)) : '';
+  time.hidden = !t; set(time, t && w(soon > 0 ? 'hatchT' : 'nextT', t)); // 373 (370 ①): what the time is for, in words (it was the clock icon and 0:23 only; 부화까지 in title, unseen on a phone)
+  time.removeAttribute('title'); // 373 검토 ③: the words are on the pill now; a title saying the same was read twice
 }
 
 // ② the hatch stage: one DOM block behind the transparent canvas (nest.js <ui2611>), its colour from the card's rarity

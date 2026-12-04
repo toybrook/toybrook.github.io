@@ -4,8 +4,9 @@
 import * as THREE from 'three';
 import { dress } from './figure.js';
 import { DROP, dropPose, dropFrom, held } from './growth.js';
-import { free, blocked } from './crowd.js';
-import { MODELS, UNIT, GROW_ACTS } from '../game/data.js';
+import { free, blocked, depth } from './crowd.js';
+import { MODELS, UNIT, GROW_ACTS, TILT344 } from '../game/data.js';
+import { pitchOf } from '../habitat/land.js';
 import { SP, gauge } from '../game/rules.js';
 import { now as clock } from '../game/clock.js';
 import { choose, start, pose as playPose, leave, due, duo } from './play.js';
@@ -32,6 +33,7 @@ export function blobSlot(scene) { // 28-4: the train's cars take one too
   return { set: (o, a) => { o.updateMatrix(); put(o.matrix, a); }, free: () => { put(ZERO, 0); B.free.push(i); } };
 }
 const smooth = k => k * k * (3 - 2 * k);
+const UP = new THREE.Vector3(0, 1, 0), TILT = new THREE.Vector3(); // 344 B: the blob's slope (a scratch; each walker keeps its own h.tq)
 const ringGeo = new THREE.RingGeometry(0.4, 0.56, 32); ringGeo.rotateX(-Math.PI / 2);
 const beadGeo = new THREE.IcosahedronGeometry(0.045, 1), beadMat = new THREE.MeshStandardMaterial({ color: '#e6f6ff', roughness: 0.2, transparent: true, opacity: 0.85 }); // 143 B the falls' drops (wetUp; shared, as grainGeo)
 const snowMat = new THREE.MeshStandardMaterial({ color: '#f6f9fc', roughness: 0.62 }); // q1 the conifer wood: snow shaken off (wetUp, h.wet 2; shared)
@@ -415,6 +417,10 @@ export function createActor(ctx, rec) {
   // inbox 42 B 끼임: no way round 3 times running, 20 s on the go without getting anywhere, standing in a prop, or on a pocket of land
   // too small to stand in: a hop (through whoever is in the way) to the nearest free spot of its own land; no room there (a fence
   // closed too tight): to the nearest of the board's main land, outside, and a note once (ctx.cramped)
+  // 344 B: its capsule 0.15 into a still body (a placed prop's, a rock's or a bush's: round, not an animal's or the train's). ok() looks
+  // at its middle only: a prop put down over its back end, a rock beside it, and it grazed on half inside (meadow 통과: sheep ↔ shelf)
+  // 344 B review M4: not while under a shelter (h.shel: it went in under the roof on purpose, its posts or a tree trunk are beside it)
+  const inProp = () => { for (const o of ctx.crowd) if (!o.duo && !o.rail && !o.seg[0] && !o.seg[1] && depth(o, body) > 0.15) return true; return false; };
   function unstick() {
     h.fail = h.lost = 0; h.shel = null; const R = land(); if (!R) return;
     const here = R.id(h.x, h.z), mine = here >= 0 && R.area(here) >= ROOM ? R.root(here) : -1, step = ok(h.x, h.z) ? 1.2 : 0;
@@ -474,6 +480,7 @@ export function createActor(ctx, rec) {
       h.goal = { x, z, act, to, fast, done, q, yaw, dur, soak, n: 6 }; if (!toward()) { h.state = 'idle'; h.t = 0; h.dur = 0.4; } return true;
     },
     busy: () => !!h.goal || !!h.after || !!h.play,
+    st: () => h.state, sh, // 344 B: what it is doing, its blob shadow (tools/glitch-live.mjs reads them)
     toProp(st, d) { // 17-1: to the seesaw its 단짝 is on (113 d: me.duo, play.js; called by it, it leaves a walk or hop, as send)
       if (d && !api.hold && !h.play && !h.then && !h.shel && ctx.onBridge !== h && ['idle', 'graze', 'walk', 'hop'].includes(h.state)) { h.goal?.done?.(false); h.goal = h.after = h.soc = null; h.state = 'idle'; }
       return api.free() && toPlay({ play: [st], night: ctx.night }, 40, d);
@@ -504,7 +511,7 @@ export function createActor(ctx, rec) {
       if (h.ax == null || Math.hypot(h.x - h.ax, h.z - h.az) > 1.5) { h.ax = h.x; h.az = h.z; h.lost = 0; }
       else if (!api.hold && ['walk', 'hop', 'idle'].includes(h.state) && (h.lost = (h.lost || 0) + dt) > 20) unstick();
       if ((h.chk = (h.chk ?? Math.random() * 2) - dt) < 0) { h.chk = 2; const R = land();
-        if (R && !api.hold && ['walk', 'idle', 'graze', 'sleep'].includes(h.state) && !h.pad && !(ctx.deckAt(h.x, h.z) > -Infinity) && (!ok(h.x, h.z) && !h.shel?.cover || R.area(R.id(h.x, h.z)) < ROOM)) unstick(); }
+        if (R && !api.hold && ['walk', 'idle', 'graze', 'sleep'].includes(h.state) && !h.pad && !(ctx.deckAt(h.x, h.z) > -Infinity) && (!ok(h.x, h.z) && !h.shel?.cover || !h.shel && inProp() || R.area(R.id(h.x, h.z)) < ROOM)) unstick(); }
       if (h.state === 'hop') { const k = Math.min(1, h.t / h.dur), hops = Math.max(2, Math.round(h.dur / 0.32)), hp = (k * hops) % 1;
         if (!step(k)) { h.sx = h.tx = h.x; h.sz = h.tz = h.z; h.cut ??= (Math.floor(k * hops) + 1) / hops; if (h.then) { h.then = null; ctx.onBridge = null; } } // someone in the way: land this hop, then go round
         lift = Math.sin(hp * Math.PI) * 0.45; sq = 1 + (hp < 0.12 || hp > 0.88 ? -0.07 : 0.03); rot = Math.sin(hp * Math.PI * 2) * -0.05; gait = 'hop'; ph = hp; if (h.cut && k >= h.cut) detour(); else if (k >= 1) { if (h.then) { go('cross', h.then.x, h.then.z, 1.3); h.then = null; } else { h.state = 'idle'; h.t = 0; h.dur = 0.8 + Math.random() * 1.5; } } }
@@ -610,12 +617,19 @@ export function createActor(ctx, rec) {
         if (h.soak) { const hd = body.seg[1] * Math.cos(rot); SOAK.set(rec.id, { x: h.x + Math.cos(h.yaw) * hd, y: gy + lift - h.sd + S.h * S.s + Math.sin(rot) * body.seg[1], z: h.z - Math.sin(h.yaw) * hd }); } else SOAK.delete(rec.id); } // (139-3: where the head is, leaned back)
       root.position.set(h.x + ox, gy + lift - h.sd, h.z + oz);
       root.rotation.y = h.yaw + spin; root.rotation.x = roll; // roll: about its length (YXZ)
+      if (TILT344) { // 363 Q14: nose up / down with the ground under its two ends (land.js pitchOf: <= 8 deg, none over 1/m), only standing on the land, eased
+        const c = Math.cos(h.yaw + spin), n = -Math.sin(h.yaw + spin), [b, f] = body.seg, on = gy <= bed + 0.001 && !wet && py == null && h.state !== 'carry' && h.state !== 'drop'; // review: the way it faces (spin too); a hop's lift keeps it (it flickered off and on)
+        const tg = on ? pitchOf(heightAt(h.x + c * b, h.z + n * b), heightAt(h.x + c * f, h.z + n * f), f - b) : 0;
+        h.pt = (h.pt || 0) + (tg - (h.pt || 0)) * Math.min(1, dt * 4); root.rotation.z = h.pt; }
       rings(dt); if (grains.length || h.dg) sandUp(dt, gy); if (beads.length || h.sw || h.wet) wetUp(dt, gy);
       pose.dig = dig; pose.spr = spr; // 143 B
       Object.assign(pose, { sq, rot, gait, ph, tuck, lie, shut }); look.fig.pose(pose);
       const lx = (body.seg[1] - body.seg[0] + 2 * body.r) / 3.47, lz = body.r / 0.56; // sized off the crowd capsule (the 17-1 adult horse's = 1)
       sh.position.set(h.x, gy + 0.05, h.z); sh.scale.set(lx * (1 - lift * 0.2), lz * (1 - lift * 0.2), 1);
-      sh.rotation.z = root.rotation.y; // the blob follows the body's length
+      sh.rotation.set(-Math.PI / 2, 0, root.rotation.y); // the blob follows the body's length
+      // 344 B: on a slope the blob lies along the ground (flat, its low side floated: 그림자 뜸); a deck is flat. Asked again only when it moved
+      if (h.nx !== h.x || h.nz !== h.z) { h.nx = h.x; h.nz = h.z; h.tq ??= new THREE.Quaternion(); h.tq.setFromUnitVectors(UP, TILT.set(heightAt(h.x - 0.3, h.z) - heightAt(h.x + 0.3, h.z), 0.6, heightAt(h.x, h.z - 0.3) - heightAt(h.x, h.z + 0.3)).normalize()); }
+      if (gy <= bed + 0.001) sh.quaternion.premultiply(h.tq);
       blob.set(sh, root.visible && !wet ? Math.max(0.25, 1 - lift * 0.8) : 0);
     },
     body,

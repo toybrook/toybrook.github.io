@@ -127,7 +127,7 @@ const ui = {
   onTap: (...a) => { if (!snap.on()) play.onTap(...a); }, // 24-1 사진 모드: no hearts or bubbles (a tap still follows the animal)
   scene: e => VIEW.pv && e.night || play?.scene(e, snap.on()), // 13-2 놀이 장면 (ui/play.js); 195 B-8: no night scene from the 꾸미기 밤 미리보기
   duo: (a, b, kind) => play?.duo(a, b, kind), // 113 단짝 놀이
-  onPropTap: uid => play.onPropTap(uid), onEdit: ok => play.onEdit(ok), onPaint: (c, b) => play.onPaint(c, b), onSweep: u => play.onSweep(u), // decorate mode (ui/decor.js)
+  onPropTap: uid => play.onPropTap(uid), onEdit: (ok, why) => play.onEdit(ok, why), onPaint: (c, b) => play.onPaint(c, b), onSweep: u => play.onSweep(u), // decorate mode (ui/decor.js)
   note: (k, n) => { if (!snap.on() && !VIEW.pv) G.note(k, n); }, // 23-2 도전 과제 (not while 사진 모드 can hold the night or the rain; 195 B-8 nor the 낮·밤 미리보기)
   onHome: (id, home) => G.setHome(id, home), // inbox 53 울타리 안 자리
   onCarry: rec => { G.flag('tip_carry'); if (!G.S.flags.carried) G.flag('carried'); play.onCarry(rec); }, // inbox 42 E: found it alone: no tip for it; 66-1 first_drag; 69-1 출생 기록
@@ -201,7 +201,7 @@ const rebuild = (id, ex) => { // ex: the 땅 넓히기 that asks for it (the mis
     const pose = old.pose(); old.setActive(false); // the layouts are shared: the old board must be still while the new one is laid out
     const next = await build(id, { pose, reveal }); old.dispose();
     if (cur === id) { api = next; next.setActive(true); play.attach(next, id); if (ex && ZONES[id]?.[ex.level - 1]) next.showZone(ex.level); /* 243: the yard has no strips (ZONES.yard []), showZone threw 'side' */ } else next.setActive(false); // 28-1: the camera to the new zone, animals run there
-    if (shown) fade(false);
+    if (shown) { if (cur === id) await next.warm().catch(() => {}); fade(false); } // 393 ②: its first frame waits for its shaders (habitat.js linking): drawn before the cloud goes, as when entering
     if (ex) next.revealed.then(() => zoneCard(id, ex.level, ex.free)); // inbox 17: once the mist is gone
     return next;
   })();
@@ -283,6 +283,7 @@ const intro = $('intro'), fb = $('feedback'), rating = $('rating');
 // inbox 43: once per version on this device, also kept in the prefs (apart from the save and its tab lock); 설정 › 정보 shows it again
 intro.hidden = !!G.S.flags.betaIntro || PREFS.introAt === VERSION;
 if (intro.hidden && !G.S.flags.betaIntro) { G.flag('betaIntro'); G.flag('news', VERSION); }
+dispatchEvent(new Event('toy:first')); // 381 ①: the first screen is decided (the start card or the habitat loading) — index.html starts the ui2611 fonts (and plan 2's hand font) now, not with the page load (they slowed the last modules on 4G)
 // 26-8 새 소식: once after VERSION changes (flags.news = the version last shown); a new player gets the intro card instead. 설정 › 다시 보기
 // 76: a player back gets it as one line of 돌아왔어요 (the whole card on a tap), not a card of its own
 const news = $('news'); news.querySelector('[data-ver]').textContent = VERSION;
@@ -309,7 +310,7 @@ const retHome = () => cur || G.S.flags.lastHab || HABITATS[0].id;
 function away(eggs) { // eggs: { habitat id: eggs laid meanwhile }
   retEggs = eggs;
   if (G.S.flags.q283 === 1) { if (calm214()) showRet(); else retWait = true; return; } // 292: the one line is owed: the card comes up even with nothing else
-  if (!Object.values(eggs).some(Boolean) && !G.S.animals.some(a => a.card) && !retAttend() && !G.S.cards.some(c => c.new) && !mythDue() && !mythNightDue() && !retSky() && !newsDue && !artDue(retHome()).length && !wildNews(G.S)) return; // nothing new: no card
+  if (!Object.values(eggs).some(Boolean) && !G.S.animals.some(a => a.card || a.pending) && !retAttend() && !G.S.cards.some(c => c.new) && !mythDue() && !mythNightDue() && !retSky() && !newsDue && !artDue(retHome()).length && !wildNews(G.S)) return; // nothing new: no card
   if (calm214()) showRet(); else retWait = true;
 }
 function showRet() {
@@ -322,7 +323,7 @@ function showRet() {
     b.dataset.go = 'q283'; i.setAttribute('aria-hidden', 'true'); i.textContent = '🎁'; s.textContent = $t('페이퍼 퀼링이 호일 풍선으로 새로 만들어졌어요');
     if (G.S.animals.some(a => a.variant === 'quilling')) s.appendChild(document.createElement('small')).textContent = $t('가지고 있던 동물도 새 모습이에요');
     ret.querySelector('ul').prepend(li); ret.hidden = false; return; }
-  const eggs = retEggs, now = G.now(), ready = G.S.slots.filter(s => s && now >= s.end).length, grown = G.S.animals.filter(a => a.card), att = retAttend() && todayRow();
+  const eggs = retEggs, now = G.now(), ready = G.S.slots.filter(s => s && now >= s.end).length, grown = G.S.animals.filter(a => a.card), pend = G.S.animals.filter(a => a.pending).length, att = retAttend() && todayRow();
   const n = Object.values(eggs).reduce((a, b) => a + b, 0), most = Object.keys(eggs).sort((a, b) => eggs[b] - eggs[a])[0];
   const back = G.S.cards.filter(c => c.new), names = [...new Set(back.map(c => esc(c.nm)))]; // 13-1: postcards not seen, at the top (137 A: escaped, they go into ret.innerHTML)
   const mn = mythNightDue(); // 167 C: 「부를 수 있음」 since the day, night now and not here at dusk: the top row
@@ -330,16 +331,17 @@ function showRet() {
   const sk = retSky(); // 16-2: last night's sky not seen (망원경으로 다시 보기)
   const ar = artRow(retHome()); // 17-2 「밤사이 먹보 양 몽실이가 작품을 만들었어요」 (after the 출석, before the rest)
   const wn = wildNews(G.S), wr = wn && ['🌼', wn.text, wn.sub, 'wild']; // 17-3: one row, the most interesting change (a tap: the camera there)
-  if (!n && !grown.length && !att && !back.length && !myth && !mn && !sk && !newsDue && !ar && !wr) return;
+  if (!n && !grown.length && !pend && !att && !back.length && !myth && !mn && !sk && !newsDue && !ar && !wr) return;
   const top = newsDue && (news.querySelector('li[data-top] span') || news.querySelector('li:not([data-upd]) span'))?.textContent; // 76: this version's line (data-top), on one line (137 A: escaped where it goes in, below)
   const full = Object.keys(eggs).filter(h => G.S.nests[h].eggs.length >= BALANCE.nest.max); // 27-7c: 「알 3개」 with 20 in the nest: say it is full (no more come)
   const d2 = att && att[2], wk = att && weekOn(); // 93-1: the second day's legendary egg, the card's top row (a tap: into the nest, then the nest)
   const rows = [mn && ['🌙', esc(mythNightText(mn)), $t('가 보기'), 'mnight'], d2 && ['🥚', $t('이틀째 선물 · 전설 알이 왔어요'), $t('누르면 둥지로 · 기다림 없이 바로 부화해요'), 'd2'], myth && ['🔥', $t('밤사이 제단에 불갈기 천리마가 내려왔어요'), $t('다시 보기'), 'myth'], sk && ['🌌', sk.text, $t('다시 보기'), 'sky'], back.length && ['🐾', $t('산책에서 돌아왔어요'), $t('{0}{1} · 엽서 {2}장 보기', names.slice(0, 2).join(SEP), names.length > 2 ? $t(' 외 {0}', names.length - 2) : '', back.length), 'cards'], !d2 && att && ['📅', wk ? $t('첫 주 선물 {0}일째', att[0]) : $t('{0}일째 출석 · {1}주차', att[0], att[3]), att[1], 'attend'], ar, wr, n && ['🥚', $t('알 {0}개', n), `${Object.keys(eggs).map(h => HAB[h].name).join('·')} ${full.length === Object.keys(eggs).length ? $t('둥지가 가득 찼어요') : $t('둥지에 생겼어요{0}', full.length ? $t(' · {0} 가득', full.map(h => HAB[h].name).join('·')) : '')}`, 'eggs'],
-    grown.length && ['🌱', $t('다 자란 동물 {0}', grown.length), $t('보러 가요'), 'grown'], ready && ['✨', $t('부화 끝난 알 {0}', ready), $t('부화하러 가요'), 'ready']].filter(Boolean);
+    grown.length && ['🌱', $t('다 자란 동물 {0}', grown.length), $t('보러 가요'), 'grown'], ready && ['✨', $t('부화 끝난 알 {0}', ready), $t('부화하러 가요'), 'ready'],
+    pend && ['🐣', $t('아직 안 데려간 동물 {0}', pend), $t('결과 카드 보기'), 'pend']].filter(Boolean); // 355: hatched, its card closed unanswered (a.pending, rules.js): the nest opens on that card (nest.js resume); fixed words and a count only
   const today = G.dayOf(now); // inbox 21: the backup reminder, at most once a day
   if (BK.due(now) && G.S.flags.backupNag !== today) { rows.push(['💾', $t('백업해 두면 기기를 바꿔도 이어서 할 수 있어요'), $t('설정 › 내 저장 백업'), 'backup']); G.flag('backupNag', today); }
   if (top) rows.push(['📰', $t('새 소식 {0}', VERSION), esc(top), 'news']); // 133: last. Opened on the older build, the new one reloads in (offline.js fresh) and this row is the only new one: the rows above stay put
-  ret.innerHTML = $t('<div><h2>돌아왔어요</h2><ul>{0}</ul>\n<div class="nbtns"><button class="go" data-close>확인</button></div></div>', rows.map(([i, t, sub, k]) => `<li><button data-go="${k}"${k === 'attend' ? ` class="take" data-take="${$t('받기')}"` : ''}><i aria-hidden="true">${i}</i><span>${t}<small>${sub}</small></span></button>${
+  ret.innerHTML = $t('<div><h2>돌아왔어요</h2><ul>{0}</ul>\n<div class="nbtns"><button class="go" data-close>확인</button></div></div>', rows.map(([i, t, sub, k]) => `<li><button data-go="${k}"${k === 'attend' ? ' class="take"' : ''}><i aria-hidden="true">${i}</i><span>${t}<small>${sub}</small></span>${k === 'attend' ? `<em class="tk">${$t('받기')}</em>` : ''}</button>${
     (k === 'attend' || k === 'd2') && wk ? weekCells() : k === 'grown' ? `<p class="minis">${grown.slice(0, 3).map(() => $t('<span><img class="b" alt="유체"><b>→</b><img alt="성체"></span>')).join('')}${grown.length > 3 ? `<b>${$t(' 외 {0}', grown.length - 3).trim()}</b>` : ''}</p>` : ''}</li>`).join(''));
   ret.dataset.wild = wn ? JSON.stringify([wn.hab, wn.at]) : ''; if (wn) G.wildSeen();
   ret.dataset.eggs = most || ''; ret.dataset.grown = grown[0] ? habitatOf(grown[0]) : ''; retGrown = grown.map(a => a.id);
@@ -359,7 +361,7 @@ ret.onclick = async e => {
   if (d.go === 'backup') return BK.open();
   if (d.go === 'news') { news.hidden = false; return; }
   if (d.go === 'mnight') return mythGo(ret.dataset.mn, 'win'); // 167 C: to its habitat, its window
-  const home = retHome(), to = { eggs: ret.dataset.eggs || home, ready: home, grown: ret.dataset.grown || home, cards: home, myth: 'meadow', sky: 'meadow', art: home, wild: JSON.parse(ret.dataset.wild || '[]')[0] || home }[d.go];
+  const home = retHome(), to = { eggs: ret.dataset.eggs || home, ready: home, pend: home, grown: ret.dataset.grown || home, cards: home, myth: 'meadow', sky: 'meadow', art: home, wild: JSON.parse(ret.dataset.wild || '[]')[0] || home }[d.go];
   // the 3D comes in under a cloud, at once: no map in between (it showed for seconds on a phone the first time); the loading bar says the rest
   const far = cur !== to; if (far) { veil.firstChild.textContent = ''; veil.hidden = false; veil.classList.add('on'); world.classList.add('now'); hab.classList.add('now'); }
   const ok = await nav.go(to, d.go === 'grown' ? first : undefined) !== false;
@@ -388,7 +390,7 @@ if (FEST && !SEE) import('./ui/fest.js').then(m => m.initFest(() => cur, () => a
 if (G190 && !SEE) import('./ui/series.js').then(m => m.useCam(() => cur && api ? [cur, ...api.camAt()] : null)); // 199 B-11 시리즈 · 의뢰 (?g190 only); 208 A: where the camera looks, for the request's 채움 / 모자람
 if (F170 && !SEE) import('./ui/first170.js'); // 170 C·D: the first day's one line and its end card
 let tut = null; if (TUT181 && !SEE) import('./ui/tut181.js').then(m => { tut = m; m.initTut(() => cur, () => api); }); // 182 ②: the 181 tutorial on the 170 flow (F170 is on with it)
-if (!SEE) { initAttend(() => cur); initEvent(() => cur, () => api); initMyth(() => cur, () => api, nav); initVisit(nav); initArt({ api: () => api, cur: () => cur, back: () => { if (ret.hidden) away({}); } }); }
+if (!SEE) { initAttend(() => cur); initEvent(() => cur, () => api, nav); initMyth(() => cur, () => api, nav); initVisit(nav); initArt({ api: () => api, cur: () => cur, back: () => { if (ret.hidden) away({}); } }); }
 if (backTo) nav.go(backTo);
 if (!SEE) { const eggs = {}; for (const e of offline) if (e.type === 'egg') eggs[e.habitat] = (eggs[e.habitat] || 0) + 1;
   // 227 B: a page a worker served (a player back) may be an older build with a newer one on its way: offline.js first, and

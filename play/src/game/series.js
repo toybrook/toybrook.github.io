@@ -30,6 +30,9 @@ export const FETCH = { cap: 2, wait: 2, every: 3 * H, p: 0.25, per: 4, min: 4, b
     night: ['horse', 'reindeer', 'arcticFox', 'snowyOwl'], bird: ['chicken', 'duck', 'swan', 'flamingo', 'penguin', 'snowyOwl'] } };
 // 3-8 흔들어 보기: a hatch slot's egg tapped rolls its look now (the same roll a hatch makes), 3 a day; the sound tells its group
 export const KNOCK = { day: 3, sound: { clear: 'glass dew celadon bluewhite stained bubble', heavy: 'chrome hammered marble', crisp: 'wood marquetry quilling xstitch beads najeon glitter glow' } };
+// <e346>
+KNOCK.sound.clear += ' enamel'; // 373 (?e346): 파스텔 법랑 knocks as 이슬 코팅 did (the slot it took, kept with dew)
+// </e346>
 export const SOUND = { clear: [$t('맑은 소리가 나요'), 'bell'], heavy: [$t('묵직한 소리가 나요'), 'place'], soft: [$t('말랑한 소리가 나요'), 'pop'],
   crisp: [$t('사각사각 소리가 나요'), 'wood'], shine: [$t('반짝이는 소리가 나요'), 'lights'] };
 // 3-2 의뢰 (215, docs/design/requests-12.md): 12 이야기 의뢰, each its visitor (guests-data.js GUESTS k), the habitat, lv (the

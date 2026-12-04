@@ -12,6 +12,7 @@
 import { $t } from '../i18n/i18n.js';
 
 import { GUEST_PROPS } from './guests-data.js'; // 66-1
+import { WEAR_FIT } from './wear-fit.js'; // 345
 export const SCHEMA_VERSION = 16; // shape of the save; bump with a migration in rules.js (16: 199 A (188) S.myth[id].come, the mythics' order gone (rules.js mythTo16); 15: 184 ④ S.yard, the 나의 뜰 part (game/yard.js yardPart; before, its own key toyhabitat.yard), shape checked in rules.js tidyYard; 14: 170 B 정 레벨 a.j, S.jAt; 13: 152 D S.myth by MYTHIC id; 2: pity, album, animal acc/pending; 3: animal color, colors seen; 4: display, props; 5: growth gauge, 꼬마 사탕, codex baby/adult; 6: habitat expansion; 7: natives as props, ground paint; 8: 정원사 레벨 xp; 9: 도전 과제 ach, title, stats; 10: 28-1 zones, props past the open ground put away; 11: inbox 42 the board 1.5x, props moved together in groups; 12: 95 kept accessories S.accs, animal s = hatched secret)
 export const CONTENT_VERSION = 9; // bump when the lists below change (3: launch materials, one legendary each; marble and gold left the lists; 4: colour ids glitter gold -> violet, amber yellow -> honey; 5: meadow rabbit, pig, chicken; 6: meadow sheep, cow; 7: pond (turtle, otter, swan, flamingo, capybara; the duck moved from the meadow); 8: snow (penguin, polar bear, seal, arctic fox, reindeer, snowy owl); 9: dino (triceratops, brachiosaurus, stegosaurus, ankylosaurus, T. rex, pteranodon))
 
@@ -265,6 +266,16 @@ export const ACCESSORIES = {
   cape: { name: $t('망토'), wear: $t('망토를 두르고'), slot: 'back', file: 'assets/models/acc_cape.glb', colors: { body: '#c8343f', accent: '#f2c14e' } },
   wings: { name: $t('반짝 날개'), wear: $t('반짝 날개를 달고'), slot: 'back', glow: ['body', 'accent'], file: 'assets/models/acc_wings.glb', colors: { body: '#fbf6ff', accent: '#ffe9a8' } },
 };
+// wearAt: where figure.js puts accessory k (an id of ACCESSORIES or EV_ACC) on a
+// species at a stage (the model's attach slot + the species' fit; null: no such slot) — the one place both read it.
+// gen: 345 (0.88.1) the one rule's placement (wear-fit.js, made by tools/check-glitch.mjs --solve) over the slot's; false = the slot's
+// alone (the solver's start, and the before pictures)
+export function wearAt(sp, stage, k, gen = true) {
+  const b = EV_ACC[k]?.base ?? k, A = ACCESSORIES[b], at = A && MODELS[sp.model][stage]?.attach?.[A.slot]; if (!at) return null;
+  const f = sp.fit?.[b] || {}, fit = { ...f, ...f[stage] }, min = (EV_ACC[k]?.min ?? A.min) || 0, F = gen && WEAR_FIT[sp.id]?.[stage]?.[k];
+  if (F) return { p: [...F.p], r: [...F.r], s: Math.max(F.s, min), ...(F.e ? { e: [...F.e] } : {}) }; // e (347): a neck ring's x, z made an oval
+  return { p: at.p.map((v, i) => v + (fit.p?.[i] || 0)), r: fit.r || at.r, s: Math.max(at.s * (fit.s || 1), min) };
+}
 // A legendary's own item (its `item`, inbox 10), held at the model's attach slot like an accessory but in the look's
 // materials (materials.js LOOKS: `item`); baked by tools/bake-props.mjs. A secret accessory in the same slot wins.
 export const LEGEND_ITEMS = {
@@ -846,6 +857,7 @@ export const TUT228 = true; // release build: E-7 bundle 2 (RC250), the tutorial
 // 238 E1 trial flag (?h232, docs/design/heart-sink-232.md 4, 6): ♥ 쓸 곳, the yard's steps 7..9 (on the S186 ladder) and the
 // 이어지는 조각 brushes bought a piece at a time (BRUSHES piece); in the release build only with RC250 (build-web.mjs H232)
 export const H232 = true; // release build: E-7 bundle 2 (RC250), ♥ 쓸 곳 on (the ladder: YD247 below)
+export const TILT344 = true; // release build: 403 the 363 Q14 slope lean public (0.88.1)
 // bigIds: measured 2026-11-20 (decorModel triangles over 8,000; the median prop 2,258; rails aside)
 // the yard's steps 0..6 (5-1; 4..6 since 184 ④): open land cells [across x, along z], props / natives / animals at once; price: ♥
 // for steps 1..6; step 6 is the whole first board (BOARD0, 36×58: the paint cap in rules.js tidyYard); big: the props over
@@ -1130,6 +1142,18 @@ export const RETIRED146 = [
     { id: 'indigo', name: $t('쪽빛'), body: '#efe4cc', c1: '#2a4478', c2: '#c4903e', c3: '#7d93b4' }, { id: 'ochre', name: $t('황토'), body: '#f1e6cf', c1: '#b8742e', c2: '#5d6e4a', c3: '#e0c48a' }, { id: 'inkgold', name: $t('먹·금'), body: '#efe9dc', c1: '#1d1d22', c2: '#c9a24a', c3: '#7c7e84' }) },
 ];
 for (const v of SHARED127) if (M89 || v.wave <= WAVE127) SHARED_VARIANTS.splice(SHARED_VARIANTS.findLastIndex(x => x.rarity === v.rarity) + 1, 0, v);
+// <e346>
+// 346 (inbox 346, 사용자 11/29 「이슬 코팅 버려라」 → 「파스텔 법랑으로 교체」): ?e346 trial. Off in every build (build-web.mjs E346:
+// these blocks cut) until the user OKs it. 364 (사용자 OK 12/1): its colours pink, lavender, lemon (no mint: too near celadon).
+// 373 ③ (사용자 12/2 「이슬 코팅 걍 갖다버려」): not in dew's place any more but a new slot beside it. 이슬 코팅 stays as it is (id, look,
+// name, colours) for who has it, gone (125-A: no egg hatches it, eggMarks drops an egg's v / pick of it, the codex shows its cell only
+// to its owner, uncounted) with the note 「단종 재질」 under its name. 파스텔 법랑 takes its odds: same rarity, tier and colour weights,
+// so the odds table's rows keep their numbers (dew's row is enamel's now). late: visit.js VL lists it with the late looks (see reports/346-enamel.md 373)
+const E346 = true; // release build: 403 파스텔 법랑 public (0.88.1)
+if (E346) { const dew = SHARED127.find(v => v.id === 'dew'); Object.assign(dew, { gone: true, note: $t('단종 재질'), odds: $t('이슬 코팅은 단종 재질이라 더 나오지 않아요 · 그 자리에 파스텔 법랑이 같은 확률로 나와요 · 가진 동물은 그대로예요') });
+  if (SHARED_VARIANTS.includes(dew)) SHARED_VARIANTS.splice(SHARED_VARIANTS.indexOf(dew) + 1, 0, { id: 'enamel', rarity: dew.rarity, tier: dew.tier, late: 373, name: $t('파스텔 법랑'), mat: 'enamel346', colors: c3(
+    { id: 'pink', name: $t('분홍'), body: '#f19bc1' }, { id: 'lavender', name: $t('라벤더'), body: '#cbb8ee' }, { id: 'lemon', name: $t('레몬'), body: '#f5df64' }) }); } // 373: lemon more yellow (#f2e48a went cream far off)
+// </e346>
 
 // inbox 42 A: the board's size. Saved x, z (props, paint cells, ZONES w) are in the units of the board before inbox 42; the
 // world is UNIT times that (the first board 54 x 87, step 6 102 x 111)
@@ -1325,6 +1349,9 @@ export const PROPS = [
     { id: 'walk_leaf', name: $t('단풍잎'), price: 0, r: 0.35, small: true, gift: $t('산책 선물') },
     { id: 'walk_clover', name: $t('네잎클로버'), price: 0, r: 0.25, small: true, gift: $t('산책 선물') }] : []),
   { id: 'sky_scope', name: $t('하늘 망원경'), price: 0, r: 0.6, k: 1.2, gift: $t('특별한 하늘') }, // 16-2: given once (ui/sky.js); tapped: 하늘 보기, by day last night again
+  // 384 ② 베타 참여 기념품 (A 첫 알 트로피, meadow/props.js trophyModel): only the server's grant gives it (379 ③ BETA.keep), never sold,
+  // never in a draw or a shelf (gift); one an account. light: the egg glows by night
+  { id: 'beta_trophy', name: $t('첫 알 트로피'), price: 0, r: 1.0, light: true, gift: $t('베타 참여 기념') },
   { id: 'myth_altar', name: $t('옛 제단'), price: 0, r: 1.1, k: 1.4, habitat: 'meadow', gift: $t('신수의 부름') }, // 14-1: the burnt hoofprints give it (MYTHIC)
   // 15-1 이벤트 소품: bought with an event's coins in its window (EVENTS shop), never with hearts; nothing back when put away
   // (gift, price 0). ev: the event (sold again when it comes back, not yet). as: drawn with that prop's model (props.js
@@ -1689,7 +1716,7 @@ export const EGG_TYPES = [
 export const B186 = {
   "A": "lily 0.28 flowers 0.65 fence 1.34 path 0.08 tulips 0.91 tallgrass 1.33 stones 0.47 mushrooms 0.56 log 0.64 jar 1.03 boat 0.17 stepping 0.11 picnic 0.45 sled 0.54 cycad 1.04 dinonest 0.61 seesaw 0.81 ball 0.76 feeder 0.51 bubbles 1 fireworks 0.81 rail 0.13 railcurve 0.14 railfork 0.59 railbridge 1.15 platform 0.454 doll 0.73 hillock 0.75 puddle 0.03 flowermound 0.45 rockmound 0.57 att_wcan 0.52 att_cart 0.79 att_rainbow 0.95 walk_cairn 0.41 walk_acorn 0.43 walk_pinecone 0.43 ev_sled 0.54 ev_snowfam 1.05 fos_ammonite 0.61 fos_bone 0.32 fos_egg 0.39 fos_skull 0.97 gst_basket 0.91 gst_bottle 1.03 gst_reedpipe 1.33 gst_parasol 0.28 gst_beachdoll 0.73 find_pebble 0.18 find_twig 0.08 find_shell 0.11 find_ice 0.21 find_flower 0.42",
   "B": "hay 0.962 trough 0.636 bench 0.946 hammock 2.04 musicbox 1.25 table 0.738 shelf 0.923 myth_altar 1.55 ev_mitten 1.51 gst_milkcan 0.636 gst_picnicbox 1.25",
-  "C": "lantern 2.05 mushlamp 1.3 starlamp 2.15 pinwheel 1.3 vane 1.66 mailbox 1.18 falls 1.76 snowslide 2.46 snowman 1.8 icelamp 1.2 lavalamp 1.229 ribs 1.44 campfire 2.95 slide 1.87 pinhill 1.99 bell 2.2 att_sunflower 1.6 att_birdhouse 1.64 att_balloons 1.97 att_signpost 1.4 firstday 1.3 sky_scope 1.6 ev_snowman 1.8 ev_icelamp 1.2 ev_bigsnowman 1.8 ev_album 1.2 ev_slide 2.46 ev_flakelamp 2.95 gst_kite 1.3 gst_teapot 1.2 gst_sleighbell 2.2 gst_scarfpost 1.66 gst_tealamp 2.05",
+  "C": "lantern 2.05 mushlamp 1.3 starlamp 2.15 pinwheel 1.3 vane 1.66 mailbox 1.18 falls 1.76 snowslide 2.46 snowman 1.8 icelamp 1.2 lavalamp 1.229 ribs 1.44 campfire 2.95 slide 1.87 pinhill 1.99 bell 2.2 att_sunflower 1.6 att_birdhouse 1.64 att_balloons 1.97 att_signpost 1.4 firstday 1.3 sky_scope 1.6 ev_snowman 1.8 ev_icelamp 1.2 ev_bigsnowman 1.8 ev_album 1.2 ev_slide 2.46 ev_flakelamp 2.95 gst_kite 1.3 gst_teapot 1.2 gst_sleighbell 2.2 gst_scarfpost 1.66 gst_tealamp 2.05 beta_trophy 3.59",
   "D": "swing 3.45 gazebo 4.038 greenhouse 2.4 well 1.886 arch 2.91 waterpav 3.25 mushroom 5.4 tunnel 4.96 carousel 5.16 gym 5.81 waterwheel 3.65 igloo 1.5 fountain 2.55 lights 3.04 ev_igloo 1.5",
   "E": "barn 3.288 windmill 3.738 treehouse 4.947 lighthouse 2.66 balloon 7.05 tower 5.2",
   "E*": "duckhouse 1.21",

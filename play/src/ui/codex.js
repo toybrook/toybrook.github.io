@@ -222,6 +222,10 @@ function draw() {
     const stage = G.S.codex[c.key]?.adult == null ? 'baby' : 'adult'; // registered, not seen grown up yet: its baby
     (got(c) ? figureThumb(c.species.id, c.variant.id, displayColor(G.S, c.key), null, stage, night) : silhouetteThumb(c.species.id, null, night)).then(u => { img.src = u; }, () => {}); // the colour picked in the cabinet (else the first found)
   }
+  // <e346>
+  // 373 (?e346): a retired look's cell (gone, shown only to its owner) says so under its name: 「단종 재질」 (data.js note, a fixed string), textContent
+  for (const d of el.querySelectorAll('.cell[data-k]:not(.unk)')) { const v = vis.find(c => c.key === d.dataset.k)?.variant; if (v?.gone && v.note) { const s = document.createElement('small'); s.textContent = v.note; d.querySelector('span')?.after(s); } }
+  // </e346>
   const fresh = vis.filter(c => isNew(c.key)).map(c => c.key);
   if (fresh.length) G.markSeen(fresh); // badges stay on screen until the codex is opened again
 }

@@ -47,6 +47,8 @@ export default {
  "보러 가요": "Go see",
  "부화 끝난 알 {0}": "Ready to hatch: {0}",
  "부화하러 가요": "Go hatch",
+ "아직 안 데려간 동물 {0}": "Animals not taken in yet: {0}",
+ "결과 카드 보기": "See the card",
  "백업해 두면 기기를 바꿔도 이어서 할 수 있어요": "Make a backup so you can keep playing on a new device",
  "설정 › 내 저장 백업": "Settings › My save backup",
  "받기": "Get",
@@ -587,6 +589,11 @@ export default {
  "무지개 아치": "Rainbow arch",
  "첫날 기념 나무": "First-day tree",
  "첫날 할 일 선물": "First-day to-do gift",
+ "첫 알 트로피": "First Egg Trophy",
+ "베타 참여 기념": "Beta tester keepsake",
+ "<div><h2>베타 참여 기념품이 도착했어요</h2><p class=\"note\"></p>\n<div class=\"nbtns\"><button class=\"sb\" data-close>닫기</button><button class=\"go\" data-see>보러 가기</button></div></div>": "<div><h2>Your beta keepsake has arrived</h2><p class=\"note\"></p>\n<div class=\"nbtns\"><button class=\"sb\" data-close>Close</button><button class=\"go\" data-see>Go see</button></div></div>", // 389 ②
+ "{0} · 꾸미기 › 선물에 넣어 뒀어요": "{0} · It's in Decorate › Gifts", // 389 ②
+ "베타 기념품이 왔어요 ›": "Beta keepsake arrived ›", // 389 ②
  "조약돌 탑": "Pebble stack",
  "산책 선물": "Stroll gift",
  "큰 도토리": "Big acorn",
@@ -1153,6 +1160,7 @@ export default {
  "<button class=\"dgrip\" data-fold aria-label=\"꾸미기 판 접기·펴기\" aria-expanded=\"{0}\"></button>": "<button class=\"dgrip\" data-fold aria-label=\"Fold or unfold the decorate panel\" aria-expanded=\"{0}\"></button>",
  "여기에 놓을 수 있어요": "You can place it here",
  "빨간 곳엔 놓을 수 없어요": "Can't place it on red spots",
+ "큰 소품은 가파른 곳에 놓을 수 없어요": "A big prop can't go on a steep slope",
  " · 넣어 둔 곡선 {0}개 써요": " · Uses {0} stored curves",
  " · 자리의 들꽃·나무 {0}개는 넣어 둬요": " · {0} wildflowers and trees in the way will be stored",
  "<div class=\"dhead\"><b>예시 고리</b><span class=\"{0}\">{1}</span></div>\n{2}<div class=\"dinfo\"><span>8×8칸 · 곡선 레일 4조각{3}{4}</span></div>\n<div class=\"nbtns\"><button class=\"sb\" data-cancel>취소</button><button class=\"go\" data-place{5}>놓기{6}</button></div>\n<p class=\"dhint\">끌어서 옮겨요 · 놓으면 바로 태엽 기차가 달려요</p>": "<div class=\"dhead\"><b>Sample loop</b><span class=\"{0}\">{1}</span></div>\n{2}<div class=\"dinfo\"><span>8×8 tiles · 4 curved tracks{3}{4}</span></div>\n<div class=\"nbtns\"><button class=\"sb\" data-cancel>Cancel</button><button class=\"go\" data-place{5}>Place{6}</button></div>\n<p class=\"dhint\">Drag to move · Once placed, the wind-up train starts running</p>",
@@ -1884,6 +1892,7 @@ export default {
  "연못 알에 두 번째 전설 6종: 흑진주 오리·에메랄드 등껍질 거북·금박 레진 수달·흑요석 백조·네온 플라밍고·문스톤 카피바라": "Six new second Legendaries in the Pond egg: Black Pearl Duck, Emerald Shell Turtle, Gold Leaf Resin Otter, Obsidian Swan, Neon Flamingo, Moonstone Capybara",
  "초원 알에 새 전설: 무지개 티타늄 말": "A new Legendary in the Meadow egg: Rainbow Titanium Horse",
  "설원 알에 새 전설: 극야 곰": "A new Legendary in the Snowfield egg: Polar Night Bear",
+ "새 판 0.88.1: 새 재질 「파스텔 법랑」이 이슬 코팅 자리에 같은 확률로 나오고, 동물마다 꼭 맞는 모자와 목 장식이 생겼어요. 첫눈 옷장이 그림 카드와 미리보기로 바뀌고 입혀 볼 동물이 가운데에 잘 보여요. 눈 이글루 문을 고치고, 모든 치장이 목에 꼭 맞고 볏·뿔·귀를 덮거나 뚫지 않게 자리를 고쳤어요": "New in 0.88.1: a new finish, Pastel Enamel, hatches in Dewdrop's place at the same odds, and there are hats and neck pieces made to fit each friend. The First Snow wardrobe now has picture cards and a try-on preview that shows the friend clearly in the middle. The snow igloo door is fixed, and every accessory now fits snugly round the neck without covering or poking through combs, horns or ears",
  "새 판 0.88.0: 화면을 새로 단장했어요": "New in 0.88.0: a fresh new look",
  "둥근 새 글꼴과 부드러운 크림색 판으로 모든 화면이 바뀌었어요": "A new rounded font and soft cream panels on every screen",
  "새 부화 무대: 등급 색 빛 속에서 알이 열리고, 「모두 까기」로 남은 알을 한 번에 까서 한 장에 모아 봐요": "A new hatching stage: eggs open in the light of their rarity color, and “Hatch all” opens the rest at once, all on one card",
@@ -1967,6 +1976,11 @@ export default {
  "상아": "Ivory",
  "회청": "Blue-gray",
  "이슬 코팅": "Dewdrop",
+ // <e346> (346 ?e346 trial: this block left out of every build)
+ "파스텔 법랑": "Pastel Enamel",
+ "단종 재질": "Retired finish", // 373: under 이슬 코팅 in the codex (no egg gives it now)
+ "이슬 코팅은 단종 재질이라 더 나오지 않아요 · 그 자리에 파스텔 법랑이 같은 확률로 나와요 · 가진 동물은 그대로예요": "Dewdrop is a retired finish and no longer hatches · Pastel Enamel hatches in its place at the same odds · the ones you have stay as they are", // 373: the odds sheet's line
+ // </e346>
  // 138 B: the six heroic looks redone (no flowers)
  "분청 물고기": "Buncheong Fish",
  "귀얄": "Brushed",
@@ -2655,4 +2669,21 @@ export default {
  // </sec263>
  "장난감 소리": "Toy sounds",
  "장난감 소리 크기": "Toy sound volume",
+ // 342 ① (0.88.1) 옷장 카드·미리보기
+ "{0} {1}/{2}개 남음": "{0} {1}/{2} left",
+ "치장 없음": "Nothing on",
+ "입히기": "Put on",
+ "벗기기": "Take off",
+ "<p class=\"note\">누르면 입힌 모습을 먼저 보여 줘요 · 입힌 치장은 이벤트가 끝나도 그대로예요</p>": "<p class=\"note\">Tap to see it on first · Accessories stay on even after the event ends</p>",
+ "<p class=\"note\">여기에는 동물이 없어요 · 위에서 다른 곳을 골라 보세요</p>": "<p class=\"note\">No animals here · Pick another place above</p>",
+ "이 친구는 못 써요": "This friend can't wear it",
+ "「{0}」{은/는} {1}{이/가} 못 써서 보관함에 넣었어요": "{1} can't wear “{0}”, so it went into the Toy box",
+ // 382
+ "🎉 레벨 {0}! ›": "🎉 Level {0}! ›",
+ "♥ 새 콤비 ›": "♥ New combo pair ›",
+ "성체가 됐어요 ›": "Now an adult ›",
+ "{0} 이벤트가 끝났어요 ›": "{0} event has ended ›",
+ "{0} {1} 이벤트 ›": "{0} {1} event ›",
+ "첫 만남 {0} · {1}": "First met {0} · {1}",
+ "첫 만남 {0}": "First met {0}",
 };

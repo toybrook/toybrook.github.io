@@ -7,7 +7,7 @@ import * as G from '../game/game.js';
 import { BALANCE as B, SETS, BRUSHES, G190 } from '../game/data.js';
 import { PROP, HAB, xpAt, unlocksBetween, growStage, slotsAt } from '../game/rules.js';
 import { GUESTS } from '../game/guests-data.js';
-import { overlayOpen, topWindow, tip, say, resting } from './hud.js';
+import { overlayOpen, topWindow, tip, say, resting, crowded, chip } from './hud.js';
 import { ACH, ACH_BY } from '../game/achieve.js';
 import { sfx } from './sound.js';
 const propThumb = (...a) => import('./thumbs.js').then(m => m.propThumb(...a)); // 26-1: three.js comes after the first screen
@@ -66,6 +66,7 @@ export function initLevel(getApi) {
   // 41 D: and for GAP after the last card (flags.lvCard), so a quick first day gets one card for the levels in between; one
   // not shown before the page closed comes on the next visit (from lvCard.lv)
   const GAP = 15 * 60e3, C = G.S.flags.lvCard;
+  let tapped = false, chipped = false; // 382
   let pend = Number.isInteger(C?.lv) && C.lv < G.S.lv ? { from: C.lv, level: G.S.lv } : null, got = []; // got: 도전 과제 done, told by one toast when the screen is free
   function events(ev) {
     draw();
@@ -74,6 +75,7 @@ export function initLevel(getApi) {
     for (const e of ev) if (e.type === 'level') pend = { from: pend?.from ?? e.from, level: e.level };
   }
   function show() {
+    const tap = tapped; tapped = false; // 382: its button in the line under the top bar was tapped: now, not after the hand rests
     if (topWindow() || overlayOpen() || document.body.classList.contains('photo') || document.body.classList.contains('skyview')) return; // 16-2: not over the sky
     const onMap = !$('world').classList.contains('hidden') || !$('loading').hidden; // inbox 43: a card left from the last visit waits for the habitat (on the map it would eat the 초원 tap)
     const xa = B.level.xp.achieve;
@@ -81,7 +83,8 @@ export function initLevel(getApi) {
     else if (got.length) say($t('업적 {0}개를 달성했어요 · XP +{1} · 위의 Lv에서 볼 수 있어요', got.length, got.length * xa), 3200, false);
     got = [];
     const since = G.now() - (G.S.flags.lvCard?.at || 0); // a clock set back (since < 0) does not hold the card
-    if (!pend || !card.hidden || (since >= 0 && since < GAP) || onMap || resting()) return; // inbox 43
+    if (!pend || !card.hidden || onMap || resting() && !tap || !tap && since >= 0 && since < GAP) return; // inbox 43
+    if (!tap && (chipped || crowded())) { chipped = true; return void chip('lv', $t('🎉 레벨 {0}! ›', pend.level), () => { tapped = true; chipped = false; show(); }); } // 382: after two cards in a row
     const { level, from } = pend, unlocks = unlocksBetween(from, level); pend = null; G.flag('lvCard', { lv: level, at: G.now() });
     // 66-2 명성 (this Lv): a 땅 넓히기 Lv also grows the habitats a step (habitat.js grow), and new guests start to come
     const grew = growStage(level) > growStage(from), news = GUESTS.filter(R => R.lv > from && R.lv <= level && !R.when && G.S.unlocked.includes(R.hab)).map(R => R.name);

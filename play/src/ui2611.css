@@ -10,7 +10,7 @@
   --u26-fg:'Gowun Dodum','Apple SD Gothic Neo','Malgun Gothic','Noto Sans KR',sans-serif;
 }
 /* ja: Jua's kana and kanji are drawn the Korean way; Japanese takes only Jua's Latin and numbers, and 316 ⑦ M PLUS Rounded 1c (OFL, fonts/fonts-ja.css: 700 only since 317 2611c ①; the 400 description text takes the 700 face) for kana · kanji */
-@font-face{font-family:'U26 Jua Latin';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/jua.181.woff2) format('woff2');unicode-range:U+0000-00FF,U+2026}
+@font-face{font-family:'U26 Jua Latin';font-style:normal;font-weight:400;font-display:swap;src:url(../fonts/jua-latin.woff2) format('woff2');unicode-range:U+0000-00FF,U+2026}
 html.ja[data-ui2611]{--u26-fj:'U26 Jua Latin','M PLUS Rounded 1c','Hiragino Maru Gothic ProN','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif;--u26-fw:700;--u26-fg:'M PLUS Rounded 1c','Hiragino Sans','Yu Gothic UI','Meiryo',sans-serif}
 :root[data-ui2611=low]{--u26-panel:rgba(255,251,245,.96);--u26-blur:none}
 
@@ -73,12 +73,13 @@ html.ja[data-ui2611]{--u26-fj:'U26 Jua Latin','M PLUS Rounded 1c','Hiragino Maru
 [data-ui2611] .nestbtn::before,[data-ui2611] .nestbtn svg{display:none}
 [data-ui2611] .nestbtn i{right:-10px;top:-4px;min-width:24px;height:24px;line-height:20px;box-sizing:border-box;padding:0 5px;border:2px solid var(--u26-bg);border-radius:12px;background:var(--u26-ink);color:#fff;box-shadow:none;font-weight:400;font-size:calc(12px*var(--fs))}
 /* 「알 N개 바로 까기」 + 다음 알 시간 (the old line is kept for its words but not shown) */
-[data-ui2611] .npill{bottom:calc(128px + var(--sa-b));gap:8px}
+[data-ui2611] .npill{bottom:calc(176px + var(--sa-b));gap:8px} /* 373 (370 ①): 128 → 176 — 서식지 아래 울타리 앞 「다음에 넓힐 땅」 글자(바닥 글씨, 폰 390에서 y≈700)를 알약이 가리던 것, 알약 아래끝 668로 올림 */
 [data-ui2611] .npill:has(>*){padding:0;background:none;box-shadow:none}
 [data-ui2611] .npill>.pill{display:none}
 [data-ui2611] .npill :is(.u26go,.u26time,.back){display:inline-flex;align-items:center;gap:6px;height:44px;min-height:44px;padding:0 16px;border-radius:22px;font-size:calc(14px*var(--fs))}
 [data-ui2611] .npill :is(.u26go,.back){border:0;background:var(--u26-ink);color:#fff;box-shadow:0 6px 16px rgba(43,38,34,.28);cursor:pointer}
 [data-ui2611] .u26go::before{content:'';width:16px;height:16px;background:#FFC9A8;-webkit-mask:var(--u26-egg) center/contain no-repeat;mask:var(--u26-egg) center/contain no-repeat}
+[data-ui2611]:has(#ret:not([hidden])) .npill .u26go{display:none} /* 11/29 (0.88.0 정리): 「돌아왔어요」 카드가 떠 있는 동안 「알 N개 바로 까기」 알약은 숨김 (카드와 같은 일을 두 번 권하지 않게; 카드가 닫히면 다시 보임) */
 [data-ui2611] .u26time{padding:0 14px;border:0;background:var(--u26-panel);-webkit-backdrop-filter:var(--u26-blur);backdrop-filter:var(--u26-blur);box-shadow:var(--u26-sh);color:var(--u26-ink2);font-size:calc(13px*var(--fs));font-variant-numeric:tabular-nums;cursor:pointer}
 [data-ui2611] .u26time::before{content:'';width:15px;height:15px;background:var(--u26-ink3);-webkit-mask:var(--u26-clock) center/contain no-repeat;mask:var(--u26-clock) center/contain no-repeat}
 [data-ui2611] .npill [hidden]{display:none}
@@ -152,6 +153,7 @@ html.calm[data-ui2611] :is(.u26rays,.u26sp i),[data-ui2611=low] :is(.u26rays,.u2
 [data-ui2611] #friends .fsheet::before{content:'';flex:none;align-self:center;width:40px;height:5px;border-radius:3px;background:#E2DBD1}
 [data-ui2611] #friends :is(.fsum,[data-fsp],[data-rar],.frow .ptag){display:none}
 [data-ui2611] :is(.camb,.see .camb){left:auto;right:calc(14px + var(--sa-r));top:calc(74px + var(--sa-t));transform:none} /* 정면: under the right icons, clear of the level chip and the friends sheet */
+[data-ui2611] .camb:not([hidden])~.tools{top:calc(126px + var(--sa-t))} /* 347: the event pill under 정면 (it sat behind it: an empty circle peeking over its top) */
 [data-ui2611] #friends .fhead{margin-top:14px;padding:0;gap:8px;align-items:baseline}
 [data-ui2611] #friends .fhead b{font-size:calc(24px*var(--fs));color:var(--u26-ink)}
 [data-ui2611] #friends .fhead span{font-size:calc(14px*var(--fs));color:var(--u26-ink3)}
@@ -232,7 +234,7 @@ html.calm[data-ui2611] :is(.u26rays,.u26sp i),[data-ui2611=low] :is(.u26rays,.u2
 [data-ui2611] .ret li button{border:0;border-radius:18px;background:var(--u26-card);color:var(--u26-ink)}
 [data-ui2611] .ret li button::after{color:var(--u26-ink3)}
 [data-ui2611] .ret li small{color:var(--u26-ink3)}
-[data-ui2611] .ret li button.take::after{background:var(--u26-accT);border-radius:14px;color:#fff} /* 328 ①-1: 받기 white on accT 4.83:1 (it took .ret li button::after ink3, 1.51:1) */
+[data-ui2611] .ret li button.take:not(:disabled)::after,[data-ui2611] .ret li .tk{background:var(--u26-accT);border-radius:14px;color:#fff} /* 328 ①-1: 받기 white on accT 4.83:1 (it took .ret li button::after ink3, 1.51:1) */
 [data-ui2611] .ret p.note{color:var(--u26-ink3)}
 /* 단계 1 남은 것: en 375 「Mead…」 — on a narrow phone the English labels and the pill give back a few px each so Meadow fits (a long name keeps …) · 325 ②: ja わたしの庭 the same */
 @media (max-width:380px){

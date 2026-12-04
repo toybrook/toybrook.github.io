@@ -65,7 +65,10 @@ function goal() {
   for (const [id, done, show] of GOALS) {
     if (done(S)) { if (!S.flags['goal:' + id]) { G.flag('goal:' + id); track('goal_done', { g: id }, 'goal:' + id); } continue; }
     const v = show(S); if (!v) break;
-    goalEl.hidden = !!(topWindow() || overlayOpen()); goalEl.querySelector('span').textContent = v[0]; goalEl.querySelector('b').style.width = `${Math.round(Math.min(1, v[1]) * 100)}%`; return;
+    goalEl.hidden = !!(topWindow() || overlayOpen()); goalEl.querySelector('span').textContent = v[0]; goalEl.querySelector('b').style.width = `${Math.round(Math.min(1, v[1]) * 100)}%`;
+    // 343 (0.88.1): as 340's line (tut228.js): not under the level chip — under it when they meet
+    const lv = document.getElementById('lvPill'); let py = ''; if (!goalEl.hidden && lv?.getClientRects().length) { goalEl.style.top = ''; const a = goalEl.getBoundingClientRect(), b = lv.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top && b.left < a.right && b.right > a.left) py = Math.round(b.bottom + 6) + 'px'; }
+    if (goalEl.style.top !== py) goalEl.style.top = py; return;
   }
   goalEl.hidden = true;
 }

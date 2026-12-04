@@ -86,10 +86,10 @@ const wild = c => { const l = 0.2126 * c.r + 0.7152 * c.g + 0.0722 * c.b; return
 const FAR = new THREE.Color('#d3d6b8'), AMB = 'vec3(2.8, 2.8, 3.0)'; // 250 A: the ring's ambient (a little blue: the sky), matched on screen to 249 A's standard material (noon, far view)
 // 250 A: Lambert (half the screen at full pixel ratio: no GGX, no env map); the env map's ambient put back as AMB x the hour's light (skyLit)
 function ringMat(o) {
-  const mat = new THREE.MeshLambertMaterial(o);
+  const mat = new THREE.MeshLambertMaterial(o); let more = null;
   mat.onBeforeCompile = sh => { snowTop(sh); sh.uniforms.uAmb = skyLit; // 15-2 첫눈 on it too
     sh.fragmentShader = 'uniform vec3 uAmb;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
-  reflectedLight.indirectDiffuse += ${AMB} * uAmb * BRDF_Lambert(diffuseColor.rgb);`); };
+  reflectedLight.indirectDiffuse += ${AMB} * uAmb * BRDF_Lambert(diffuseColor.rgb);`); more?.(sh); };
   return mat;
 }
 // 251 A: 낮음 (no ring, no trees): one flat floor of the ring's first colour from under the board's shoulder (where the ring starts)
@@ -118,7 +118,8 @@ function beyond(scene, R) {
   const tg = mergeGeometries(parts); for (const p of parts) p.dispose();
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, trees = [];
   for (let i = 0; i < 60; i++) { const side = rnd() * 4 | 0, e = Math.max(side === 2 ? 45 : 4, 4 + 80 * rnd() ** 1.8), [x, z] = at(e, side, rnd()), s = 1.6 + 2.2 * rnd();
-    trees.push({ x, y: hill(x, z, e) - 0.1, z, s, ry: rnd() * 6.3, c: new THREE.Color().setHSL(0, 0, 0.85 + 0.15 * rnd()).getHex() }); }
+    const ry = rnd() * 6.3, cl = new THREE.Color().setHSL(0, 0, 0.85 + 0.15 * rnd()).getHex(); // (drawn first, in the old order: the same trees with or without the cut below)
+    trees.push({ x, y: hill(x, z, e) - 0.1, z, s, ry, c: cl }); }
   const tm = toyMat('#ffffff', { vertexColors: true, roughness: 0.8 }); tm.onBeforeCompile = snowTop;
   scene.add(instanced(tg, tm, trees, { cast: false, receive: false }));
 }

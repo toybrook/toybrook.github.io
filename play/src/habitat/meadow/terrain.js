@@ -154,13 +154,14 @@ export function terrainMesh(scene, heightAt, occupied, color, r = R, U = 1, { lu
   const nor = tg.attributes.normal, cols = new Float32Array(pos.count * 3), aoK = new Float32Array(pos.count);
   const col = new THREE.Color();
   // occupied props cast a soft contact shadow (ambient occlusion) on the grass
-  const ao = occupied.filter(o => o.r > 0.25);
+  const ao = occupied.filter(o => o.r > 0.25 && o.x === o.x).sort((a, b) => a.x - b.x), aoR = Math.max(0, ...ao.map(o => o.r * 1.25)) + 1e-6; // 393 ②: sorted by x, only those within reach in x looked at (the same ones count)
   for (let i = 0; i < pos.count; i++) {
     const x = pos.getX(i), z = pos.getZ(i);
     color(col, x, z, pos.getY(i), nor.getY(i));
     // contact shadow near trees/rocks/buildings
     let occ = 0;
-    for (const o of ao) { const d = Math.hypot(o.x - x, o.z - z) / (o.r * 1.25); if (d < 1) occ = Math.max(occ, (1 - d) * (1 - d)); }
+    let j = 0, hi = ao.length; while (j < hi) { const k = (j + hi) >> 1; if (ao[k].x < x - aoR) j = k + 1; else hi = k; }
+    for (; j < ao.length && ao[j].x <= x + aoR; j++) { const o = ao[j], d = Math.hypot(o.x - x, o.z - z) / (o.r * 1.25); if (d < 1) occ = Math.max(occ, (1 - d) * (1 - d)); }
     col.multiplyScalar(aoK[i] = 1 - occ * 0.32);
     cols[i * 3] = col.r; cols[i * 3 + 1] = col.g; cols[i * 3 + 2] = col.b;
   }

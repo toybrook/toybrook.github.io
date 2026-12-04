@@ -14,6 +14,7 @@ import { tonight, skyTime, AURORAS } from '../game/sky.js';
 import { weatherAt } from '../habitat/weather.js';
 import { gameHours } from '../habitat/daylight.js';
 import { toast, say, hideToast, heart, span, josa, overlayOpen, clock, tip, resting, redodge, cardUp, topWindow, whenClear } from './hud.js';
+import { crowded, chip } from './hud.js'; // 382
 import { openCodex, hasNew } from './codex.js';
 import { initNest } from './nest.js';
 import { openStore, leaveStore } from './store.js';
@@ -291,14 +292,16 @@ export function initPlay(nav) {
   G.on(events);
 
   // "○○가 다 자랐어요!": every grown animal whose card wasn't seen (several at once after time away), baby and adult side by side
-  const card = $('grown'); let later = 0;
+  const card = $('grown'); let later = 0, tapped = false, chipped = false; // 382
   const covered = () => overlayOpen() || document.querySelector('#lvup:not([hidden]), #ret:not([hidden]), #news:not([hidden]), .tip') || document.body.classList.contains('photo'); // 66-1: a guest lands once none is up
   const busy = () => covered() || resting(); // inbox 43
   function cards() {
+    const tap = tapped; tapped = false; // 382: its button under the top bar was tapped: now
     if (!hab || !card.hidden) return;
     const list = G.S.animals.filter(a => a.card), pal = !list.length && !G.S.flags.palOff && G.S.pals.list.find(p => p.new); if (!list.length && !pal) return;
     // 27-7c: the nest (opened by 자리 비운 사이's egg row), another card or a tip in the way: wait for it (was dropped until the next visit)
-    if (busy()) { clearTimeout(later); later = setTimeout(cards, 800); return; }
+    if (!tap && busy()) { clearTimeout(later); later = setTimeout(cards, 800); return; }
+    if (!tap && (chipped || crowded())) { chipped = true; return void chip('grown', pal ? $t('♥ 새 콤비 ›') : $t('성체가 됐어요 ›'), () => { tapped = true; chipped = false; cards(); }); } // 382: after two cards in a row
     if (pal) { // 17-1 "○○와 ○○가 단짝이 되었어요!" (after the grown cards)
       const [a, b] = [pal.a, pal.b].map(id => G.S.animals.find(x => x.id === id)), na = nameOf(a), nb = nameOf(b);
       card.innerHTML = $t('<div><h2>{0}{과/와} {1}{이/가} 콤비가 되었어요!</h2><p class="pair"><img alt="{2}"><span>♥</span><img alt="{3}"></p><p class="sub">{4} · {5} · 나란히 걷고, 같이 낮잠 자고, 시소도 같이 타요</p>{6}<button data-close>좋아요</button></div>', na, nb, na, nb, PE[a.pe].name, PE[b.pe].name, PROP[pal.prop] ? $t('<p class="sub">둘 다 {0}{을/를} 좋아해요</p>', PROP[pal.prop].name) : '');

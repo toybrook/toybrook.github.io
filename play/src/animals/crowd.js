@@ -19,6 +19,8 @@ export const gapTo = (b, ax, az, bx, bz) => gap(line(b), [ax, az, bx, bz]); // f
 // inbox 36: too far apart to touch (centre to centre past both reaches): no need to look closer
 const reach = b => Math.max(-b.seg[0], b.seg[1]) + b.r, far = (o, me, x, z) => (x - o.x) ** 2 + (z - o.z) ** 2 >= (reach(o) + reach(me)) ** 2;
 export const free = (crowd, me, x, z, yaw = me.yaw) => { const L = line(me, x, z, yaw); for (const o of crowd) if (o !== me && !far(o, me, x, z) && gap(L, line(o)) < o.r + me.r) return false; return true; };
+// 344 B: how far b's capsule is into o's (below 0: apart)
+export const depth = (o, b) => o.r + b.r - gap(line(b), line(o));
 export function blocked(crowd, me, x, z, yaw = me.yaw) {
   const L = line(me, x, z, yaw); let now;
   for (const o of crowd) { if (o === me || far(o, me, x, z)) continue; const O = line(o), d = gap(L, O); if (d < o.r + me.r && d < gap(now ??= line(me), O)) return o; }

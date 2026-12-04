@@ -49,7 +49,7 @@ export const tabName = id => TABS.find(t => t.id === tabOf({ id })).name; // 66-
 const NAT = Object.fromEntries(NATURE.map(n => [n.id, n])), cut = id => id === 'rock' ? $t('치우기') : $t('베기');
 const UNDO = 20;
 
-let habId = null, hab = null, held = null, ok = false, shown = '';
+let habId = null, hab = null, held = null, ok = false, why = null, shown = ''; // why: 363 Q15
 // 194 0-1 ①: a card tapped holds a 미리보기 (not bought yet: held.buy = { price, shelf? }); its hearts go at 놓기, 취소 changes nothing.
 // Its uid is the one buying will give it (tut181 follows it)
 const preview = (P, buy, c) => ({ uid: G.S.nextId, prop: P.id, hab: habId === 'yard' ? 'yard' : P.habitat ?? habId, placed: false, x: 0, z: 0, rot: 0, ...c && { c }, buy });
@@ -59,7 +59,7 @@ let tab = 'nature', brush, grid = false, undo = [], redo = [], min = false, more
 const mine = () => PROPS.filter(P => (habId === 'yard' ? !P.water && !P.art : (P.habitat ?? habId) === habId) && (!P.gift && propReady(P) || G.S.props.some(p => p.prop === P.id && p.hab === habId))); // 41: a gift one only once had here; 215 (221 B 1): a habitat not out yet (dino): its props only if had here
 const stowed = id => G.S.props.filter(p => p.prop === id && p.hab === habId && !p.placed && !p.nat);
 const stowedNat = id => G.S.props.filter(p => p.nat && p.prop === id && p.hab === habId && !p.placed);
-const sig = () => JSON.stringify([npv, lookMore, yv, y3, ypan, ytop, yk, moreT, G.S.hearts, G.S.props, G.S.paint?.[habId], G.S.ghost?.[habId], held?.uid, ok, held?.ring && hab.decor.clears(), tab, brush, sweep, grid, undo.length, redo.length, pick && [...pick], isRail(held) && heldLine(), G.S.wild.h[habId]?.v]);
+const sig = () => JSON.stringify([npv, lookMore, yv, y3, ypan, ytop, yk, moreT, G.S.hearts, G.S.props, G.S.paint?.[habId], G.S.ghost?.[habId], held?.uid, ok, held?.ring && hab.decor.clears(), tab, brush, sweep, grid, undo.length, redo.length, pick && [...pick], isRail(held) && heldLine(), G.S.wild.h[habId]?.v, why]);
 const picks = () => G.S.props.filter(p => pick?.has(p.uid) && p.placed && p.hab === habId); // those picked still on the board
 // a size in 1 m cells (its footprint across; inbox 52: 1 m as the sizes and the rails step, not the 1.5 m 격자, so 작게·보통·크게·아주 크게
 // differ in number too - text only, the sizes and snapping are as they were), its set, a light at night
@@ -99,7 +99,8 @@ export const leaveDecor = () => { closeDecor(); hab = null; };
 // from habitat.js: a placed prop tapped (pick it up), the held one moved (green / red), a paint stroke done
 export function onPropTap(uid) { const rec = G.S.props.find(p => p.uid === uid); if (!rec || el.hidden || brush !== undefined || sweep || rec.nat && SPM()) return; // 194 0-5: the board's own trees stay
   if (pick) { pick.has(uid) ? pick.delete(uid) : pick.add(uid); draw(); } else hold(rec); }
-export function onEdit(can) { ok = can; if (held && sig() !== shown) draw(); }
+export function onEdit(can, w) { ok = can; why = w ?? null; if (held && sig() !== shown) draw(); } // 363 Q15 why: 'steep' (a tall prop on a steep bank)
+const STEEP_T = () => $t('큰 소품은 가파른 곳에 놓을 수 없어요');
 // 246 B 이어지는 조각 bought as painted: asked the first time an opening of 꾸미기 needs one, at most PC_CAP ♥ an opening (openDecor resets)
 // pcOk: 0 not asked yet, 1 yes, -1 no (the bag only till the next opening); pcSeq: which opening (an ask left from an older one does nothing)
 const PC_CAP = 100; let pcOk = 0, pcSpent = 0, pcSeq = 0;
@@ -215,6 +216,7 @@ function draw() {
     if (SPM() && !N && !P.rail) { // 194 0-5 (4-4): on 꾸미기 자리 it turns a quarter at a time, has no size, and the lit spots are the places
       el.querySelectorAll('[data-rot="15"], .droom, .dsz').forEach(b => b.remove()); el.querySelector('.dhint').textContent = $t('빛나는 빈 자리를 누르거나 끌어서 옮겨요 · 자리 하나에 소품 하나');
       if (!ok) el.querySelector('.dhead span').textContent = $t('맞는 빈 자리가 없어요'); }
+    else if (!ok && why === 'steep') el.querySelector('.dhead span').textContent = STEEP_T(); // 363 Q15
     return;
   }
   if (pick) { // 26-6 고르기: taps pick and let go; the arrows move all of them a cell, ⟳90° turns them round their middle
@@ -248,12 +250,13 @@ function draw() {
   el.querySelectorAll('.dprop[data-p] img').forEach((img, i) => propThumb(list[i].id, hab.decor.model).then(u => { img.src = u; }, () => {}));
 }
 
+
 // put the held one down where it is (null: red there, or the cap)
 function put() {
   const b = held?.buy, P = b && PROP[held.prop];
   if (b && G.S.hearts < b.price) { toast($t('하트 {0}개가 필요해요 · 지금 ♥{1}', b.price, G.S.hearts)); return null; }
   if (b && capped(G.S, habId, P.id)) { toast(full(P.id)); return null; }
-  const r = hab.decor.confirm(); if (!r) { toast($t('빨간 곳엔 놓을 수 없어요')); return null; }
+  const r = hab.decor.confirm(); if (!r) { toast(why === 'steep' ? STEEP_T() : $t('빨간 곳엔 놓을 수 없어요')); return null; }
   if (b) { // 194 0-1 ①: bought now (the shelf's price while that shelf still shows it, else the list's)
     const h = G.S.hearts, it = b.shelf != null && G.shelf(habId).items[b.shelf], rec = it?.id === P.id && it.price === b.price ? G.buyShelf(habId, b.shelf) : G.buyProp(P.id, habId);
     if (!rec) { toast($t('지금은 살 수 없어요')); held = null; draw(); return null; }

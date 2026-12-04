@@ -16,6 +16,9 @@ export const TOY_URL = { vinyl: 'assets/sounds/toy-vinyl.m4a', rubber: 'assets/s
   metal: 'assets/sounds/toy-metal.m4a', glass: 'assets/sounds/toy-glass.m4a', flock: 'assets/sounds/toy-flock.m4a', stone: 'assets/sounds/toy-stone.m4a' };
 export const TOY = Object.create(null); // look id -> [family, pitch x]
 for (const [f, s] of Object.entries(TOY_FAMS)) for (const w of s.split(' ')) { const [id, k] = w.split(':'); TOY[id] = [f, +k || 1]; }
+// <e346>
+TOY.enamel346 = ['ceramic', 1]; // 346 파스텔 법랑 (?e346 trial): glaze on metal, the ceramic clink; cut from every build with its look
+// </e346>
 export const toyFam = id => TOY[id] || ['vinyl', 1];
 // 0.87.1: 호일 풍선 (the quilling slot's look is mat foil) metal; the 스켈레톤 태엽 소 (windcow275) left to the vinyl default
 // the mythics (235 C Q4 OK): the firemane metal (no look id), the unicorn and the white deer glass (unicorn152 / baengnok152 above)

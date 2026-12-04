@@ -5,7 +5,7 @@
 // No free text anywhere: the garden name is two words from GARDEN. Codes: base64url of a JSON array + an FNV sum (a cut or
 // edited link is dropped quietly, not a cheat guard). Nothing is sent anywhere: the code sits after # (not to the server).
 import { $t } from '../i18n/i18n.js';
-import { BALANCE as B, ACCESSORIES, HABITATS, SPECIES, PROPS, FOSSIL, paletteOf } from './data.js';
+import { BALANCE as B, ACCESSORIES, HABITATS, SPECIES, PROPS, FOSSIL, paletteOf, SHARED_VARIANTS } from './data.js';
 import { SP, HAB, NAT, variantOf, variantsOf, colorsOf, kindName, outIn, newGame, xpAt } from './rules.js';
 import { encode, decode, TAG, MAX, b64, unb64 } from './layout.js';
 import { dayOf } from './clock.js';
@@ -112,7 +112,7 @@ export const guestName = g => $t('{0}의 {1}', gardenName(g.g), kindName(g));
 // ponytail: indexes into SPECIES, variantsOf, colorsOf and ACCESSORIES (append only, as layout.js KINDS); a reorder there needs TH2
 // 150: the 127 shared looks (wave) went public in the middle of variantsOf; links made before keep their indexes: those at the end here
 // 151: looks added after 150 (late: the second pond legendaries) go after those, so 150's numbers (the wave looks too) stay
-export const VL = sp => { const a = variantsOf(sp); return [...a.filter(v => !v.wave && !v.late), ...a.filter(v => v.wave), ...a.filter(v => v.late)]; };
+export const VL = sp => { const a = variantsOf(sp), sh = v => SHARED_VARIANTS.includes(v); return [...a.filter(v => !v.wave && !v.late), ...a.filter(v => v.wave), ...a.filter(v => v.late && !sh(v)), ...a.filter(v => v.late && sh(v))]; }; // 403: a shared late look (346 파스텔 법랑) after each species' own late ones, so the links already out keep their numbers
 const SEE = 'TH1.', ACC = Object.keys(ACCESSORIES), FR = 24;
 const sum4 = bytes => { let h = 0x811c9dc5; for (const b of bytes) h = Math.imul(h ^ b, 0x01000193); h >>>= 0; return [h >>> 24, h >>> 16 & 255, h >>> 8 & 255, h & 255]; };
 export function seeCode(S, habId) { // S.visit.garden set first (ui/visit.js)

@@ -5,11 +5,12 @@
 // Beta: the list and the received ids live on the phone, so a player who edits them can take a gift again (release: a server).
 import { $t, LANG, esc } from '../i18n/i18n.js';
 import * as G from '../game/game.js';
-import { mailOpen, legendRoom, PROP, kindName, kst } from '../game/rules.js';
+import { mailOpen, legendRoom, PROP, HAB, kindName, kst } from '../game/rules.js';
 import { GIFT, BALANCE, asHearts } from '../game/data.js';
 import { gardenName, PICS, LINES } from '../game/visit.js';
 import { dayOf } from '../game/clock.js';
 import { sfx } from './sound.js';
+import * as H from './hud.js'; // 389 ②: topWindow, and 382's crowded·chip where this build has them
 
 const $ = id => document.getElementById(id), box = $('mail'), btn = $('mailBtn');
 let list = null; // { mail: [...], codes: [...] } once read
@@ -42,6 +43,18 @@ function show(got) {
   box.innerHTML = $t('<div><h2>받았어요</h2><ul>{0}</ul>{1}{2}{3}\n<div class="nbtns"><button class="go" data-close>좋아요</button></div></div>', got.map(g => `<li><i aria-hidden="true">🎁</i><span>${esc(g.title)}<small class="gift">${esc([gifts({ ...g, legendEggs: (g.legend || 0) + (g.wait || 0) }), g.row && $t('선물 알 {0}개', g.row)].filter(Boolean).join(' · ') || (g.extra ? $t('알 대신 ♥{0}', g.extra * GIFT.eggHearts) : ''))}</small></span></li>`).join(''), wait ? $t('<p class="note">둥지가 가득 차서 전설 알 {0}개는 우편함에 맡겨 뒀어요. 둥지에 자리가 생기면 우편함(✉)에서 받으세요</p>', wait) : '', row ? $t('<p class="note">둥지가 가득 차서 알 {0}개는 둥지 위 「선물 알」 줄에서 기다려요</p>', row) : '', extra ? $t('<p class="note">둥지가 가득 차서 알 {0}개는 ♥{1}{으로/로} 바꿨어요 (알 1개 = ♥{2})</p>', extra, extra * GIFT.eggHearts, GIFT.eggHearts) : '');
   box.hidden = false; sfx('grown'); dot();
 }
+// 389 ② the server's keepsake came (game.js takeKeep): one card once the screen is clear; after two big cards in a row (382 hud.js
+// crowded) a button in the line under the top bar instead. The name is ours (PROP), set with textContent all the same
+export function keepCard(id) {
+  const pic = Promise.all([import('./thumbs.js'), import('../habitat/meadow/props.js')]).then(([t, p]) => t.propThumb(id, p.decorModel)) // 395: the prop's own thumb (as series.js, cached)
+    .then(u => { const img = new Image(); img.className = 'kimg'; img.alt = ''; img.src = u; return img.decode().then(() => img); }); pic.catch(() => {}); // 397: drawn first, then the card (no empty box)
+  const open = () => { let t; Promise.race([pic, new Promise(r => { t = setTimeout(r, 3000); })]).catch(() => {}).then(img => { clearTimeout(t); if (!box.hidden || H.topWindow()) return void setTimeout(open, 1000); // 397: not here in 3 s, the card without it; a window came up meanwhile: after it
+    box.innerHTML = $t('<div><h2>베타 참여 기념품이 도착했어요</h2><p class="note"></p>\n<div class="nbtns"><button class="sb" data-close>닫기</button><button class="go" data-see>보러 가기</button></div></div>');
+    box.querySelector('.note').textContent = $t('{0} · 꾸미기 › 선물에 넣어 뒀어요', PROP[id]?.name ?? id);
+    const d = box.firstElementChild; d.className = 'kcard'; d.dataset.prop = id; if (img) d.prepend(img); // 395: the trophy's picture on the hatch card's paper (style.css #mail>.kcard)
+    box.hidden = false; sfx('grown'); }); };
+  const go = () => H.topWindow() ? setTimeout(go, 1000) : H.crowded?.() && H.chip ? H.chip('keep389', $t('베타 기념품이 왔어요 ›'), open) : open(); go(); // waits as long as a window is up
+}
 const ERR = { none: $t('맞는 선물 코드가 없어요'), used: $t('이 기기에서 이미 쓴 코드예요'), end: $t('기간이 끝난 코드예요') };
 export function openCode() {
   box.innerHTML = $t('<div><h2>선물 코드 넣기</h2><input id="codeIn" maxlength="40" autocomplete="off" autocapitalize="characters" spellcheck="false" aria-label="선물 코드" placeholder="코드를 적어 주세요">\n<p class="note" id="codeErr" role="status"></p><div class="nbtns"><button class="sb" data-close>닫기</button><button class="go" data-code>넣기</button></div></div>');
@@ -59,6 +72,9 @@ let evm = 0; G.on(() => { const n = G.evMail().length; if (n !== evm) { evm = n;
 box.onclick = e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
   if (d.close != null) { box.hidden = true; dot(); return; }
+  if (d.see != null) { const id = box.querySelector('.kcard')?.dataset.prop; box.hidden = true; dot(); return void import('./decor.js').then(m => { const w = m.tabOf({ id }); m.decorTab(w); const D = $('decor'), b = D.hidden ? null : D.querySelector('.dtabs .on'), L = D.querySelector('.dlist'), g = D.querySelector('.dgrid');
+    if (b?.dataset.tab !== w) { m.closeDecor(); const h = G.S.props.find(p => p.prop === id)?.hab; return void H.toast([PROP[id]?.name ?? id, HAB[h] && $t('{0} 꾸미기 › 선물에', HAB[h].name)].filter(Boolean).join(' · '), 3200); } // not where it went (another habitat, the map): where it is, as attend.js
+    b.scrollIntoView({ block: 'nearest', inline: 'center' }); if (L && g) L.scrollTop += g.getBoundingClientRect().top - L.getBoundingClientRect().top - b.parentNode.offsetHeight; }); } // 397 keepCard 보러 가기: 꾸미기 › 선물, the tab in the row and its props under it
   if (d.code != null) return void useCode();
   if (d.legend != null) { const out = G.claimLegend(); if (out) show(out.got); else draw(); return; }
   if (d.pc) { const out = G.claimCard(d.pc); if (out) show([out]); else draw(); return; }

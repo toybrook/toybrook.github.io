@@ -6,7 +6,7 @@ import * as THREE from 'three';
 import { GLTFLoader } from '../../vendor/GLTFLoader.js';
 import { MeshoptDecoder } from '../../vendor/meshopt_decoder.module.js';
 import { mergeGeometries } from '../../vendor/utils/BufferGeometryUtils.js';
-import { MODELS, ACCESSORIES, LEGEND_ITEMS, EV_ACC } from '../game/data.js';
+import { MODELS, ACCESSORIES, LEGEND_ITEMS, EV_ACC, wearAt } from '../game/data.js';
 import { SP, variantOf } from '../game/rules.js';
 import { toyMat, windTime, nightGlow } from '../habitat/toyKit.js';
 import { variantMats, eyeMat, wear, texBody, meshyMat, patched } from './materials.js';
@@ -25,12 +25,14 @@ const floats = (o, g = o.geometry) => {
   if (!o.matrixWorld.equals(new THREE.Matrix4())) g.applyMatrix4(o.matrixWorld);
   return g;
 };
-export async function meshes(file) {
-  const i = fetched.push(0) - 1; let gltf;
-  try { gltf = await loader.loadAsync(url(file), e => { if (e.total) fetched[i] = e.loaded / e.total; }); } finally { fetched[i] = 1; }
+export async function meshes(file, x = null) { // x (377): an object that gets the file's scenes[0].extras (a made hat's base); not on the loading bar (a hat comes after the figure)
+  if (typeof x !== 'object') x = null; // review 377: .map(meshes) passes a number
+  const i = x ? -1 : fetched.push(0) - 1; let gltf;
+  try { gltf = await loader.loadAsync(url(file), e => { if (e.total && i >= 0) fetched[i] = e.loaded / e.total; }); } finally { if (i >= 0) fetched[i] = 1; }
   const geo = {};
   gltf.scene.updateMatrixWorld(true);
   gltf.scene.traverse(o => { if (o.isMesh) { geo[o.material.name] = floats(o); if (o.material.map) geo[o.material.name].userData.map = o.material.map; } }); // 82: a painted body (Meshy)
+  if (x) x.extras = gltf.scene.userData;
   return geo;
 }
 // _op = pattern space for materials.js: model position / body height, x centred, legs where they stand.
@@ -48,6 +50,70 @@ const ready = {}, loading = {}, accGeo = {}, accLoading = {};
 // 15-2: event wear (EV_ACC) is a secret accessory's shape (base) in its own colours; geometry is kept by the shape
 const gk = k => EV_ACC[k]?.base ?? k, AC = k => ACCESSORIES[k] ?? (EV_ACC[k] && ACCESSORIES[EV_ACC[k].base] && { ...ACCESSORIES[EV_ACC[k].base], ...EV_ACC[k] });
 export const loadAcc = k => { const b = gk(k); return ACCESSORIES[b] ? accLoading[b] ??= meshes(ACCESSORIES[b].file).then(g => { accGeo[b] = g; }, () => { delete accLoading[b]; }) : Promise.resolve(); };
+// 358 머리 껍데기 모자 (trial flag, off in a release: build-web HAT358; on for everyone = that one line): a head-slot accessory as
+// tools/bake-hats.mjs made it from the head it sits on, one file per (shape, body file): assets/models/hat/<shape>__<body>.glb, in
+// the body's own coordinates (a child of it, no place, turn or size). Fetched the first time a figure wears it; till then (or if it
+// cannot be: hatGeo null) the old hat. Kept for the session like accGeo (shared by every figure wearing it; never one per figure)
+const HAT358 = true; // release build: 358 on for everyone
+// 384 ③ (trial with ?hat358, off in a release: build-web HAT384): the straw hat and the beanie made per head family (tools/hat384.mjs,
+// assets/models/hat384/: each file the whole hat, nothing kept from the 0.88.1 one). HAT384_LOCK: the cells with no file (no pose, or
+// hat384 OUT384: baked but odd on a toy shelf, 386), shown 「이 친구는 못 써요」 and taken off a save that had one on (setOnUnfit, item kept)
+const HAT384 = true, HAT384_LOCK = new Set(['strawhat__pteranodon_adult', 'strawhat__pteranodon_baby', 'beanie__chicken_adult', 'beanie__triceratops_adult', 'beanie__chicken_baby', 'strawhat__chicken_adult', 'strawhat__chicken_baby', 'beanie__cow_adult', 'beanie__horse_foal', 'beanie__unicorn152_baby', 'beanie__horse_adult_d', 'beanie__unicorn152_adult', 'beanie__pig_adult', 'strawhat__reindeer_adult', 'crown__triceratops_adult', 'beret__triceratops_adult', 'partyhat__triceratops_adult', 'flowercrown__triceratops_adult', 'mushroom__triceratops_adult', 'mushroom__chicken_adult', 'crown__chicken_adult', 'crown__chicken_baby', 'beret__chicken_adult', 'beret__chicken_baby', 'mushroom__chicken_baby', 'partyhat__chicken_adult', 'partyhat__chicken_baby', 'flowercrown__horse_adult_d', 'flowercrown__horse_foal', 'flowercrown__unicorn152_adult', 'flowercrown__unicorn152_baby', 'beret__unicorn152_adult', 'mushroom__horse_adult_d', 'mushroom__unicorn152_adult', 'beret__horse_adult_d', 'beret__unicorn152_baby', 'beret__triceratops_baby', 'flowercrown__triceratops_baby']), H384 = new Set(['strawhat', 'beanie', 'flowercrown', 'crown', 'beret', 'partyhat', 'mushroom']); // 393 ①: + the other five
+// 401: cells under ?hat384 still given the 지금판 hat (hat384.mjs OLD384: 닭 꽃관, the comb through the wreath's middle)
+const HAT384_OLD = new Set(['flowercrown__chicken_adult', 'flowercrown__chicken_baby']), new384 = (kind, c) => HAT384 && H384.has(kind) && !HAT384_OLD.has(c);
+const headLock = (kind, c) => new384(kind, c) ? HAT384_LOCK.has(c) : HAT_LOCK.has(c);
+// 379 ①: a neck ring the same way (trial flag, off in a release: build-web NECK379): the 0.88.1 ring moved, turned and sized (one size, no
+// oval) round the neck + an inner band, made by tools/seat-hats.mjs neck: assets/models/neck379/<shape>__<body>.glb. NECK_LOCK: the cells it
+// found no seat for (seat-hats FAIL): that animal has no such ring (as HAT_LOCK: not worn, the wardrobe's button shut, hatFits)
+const NECK379 = true, NECK_LOCK = new Set(['scarf__stegosaurus_adult', 'scarf__stegosaurus_baby', 'bandana__stegosaurus_adult', 'bandana__stegosaurus_baby', 'scarf__ankylosaurus_adult', 'scarf__ankylosaurus_baby', 'bandana__ankylosaurus_adult', 'bandana__ankylosaurus_baby']); // 383 ②: 0; 385 (386): the stegosaurus's (396: and ankylosaurus's) scarf, bandana a hoop round its face (no neck), odd on a toy shelf
+// 368 ①: two ways made per (hat, body): `hat368/` the 0.88.1 hat set down on the head + a band (tools/seat-hats.mjs, the default) and `hat/`
+// the shell (tools/bake-hats.mjs, a7b17ee7). HAT_SHELL: the cells chosen to keep the shell; HAT_NONE: no new one (the old 0.88.1 hat:
+// 368 판정, the shell in those cells melted the hat or was pierced, the old one keeps its shape). = seat-hats FAILs (371: mushroom__swan_baby
+// back to the new one, the eye rays now from the bead's top as well) + 371 사진 판정 「새 것이 옛 것보다 나쁨」 3칸 (beret unicorn152_adult·reindeer_adult,
+// strawhat triceratops_baby) + 371 검토 뒤 다시 구워 FAIL 2칸 (crown unicorn152_adult: 앞으로만 → 빈 칸 1; beret triceratops adult: 프릴 닿음)
+// the hatm flag (shell or new): every cell one way (the photos)
+const HATM = null, HAT_SHELL = new Set([]), HAT_NONE = new Set(['beanie__triceratops_adult', 'strawhat__triceratops_adult', 'mushroom__triceratops_adult', 'beret__unicorn152_adult', 'beret__reindeer_adult', 'strawhat__triceratops_baby', 'beret__triceratops_adult']);
+// 377 답 1 (나): cells where even the new way leaves the hat off the head (seat-hats FAIL after the wreath, ear holes, ring): that animal has
+// no such hat (not worn, and the wardrobe's button for it shut: 「이 친구는 못 써요」, hatFits)
+// 377 사진: the four wreaths whose old 0.88.1 hat rides on the ears/horns above the head (뜸) are shut too
+const HAT_LOCK = new Set(['flowercrown__reindeer_adult', 'flowercrown__reindeer_baby', 'strawhat__reindeer_baby', 'flowercrown__horse_foal', 'flowercrown__unicorn152_baby', 'flowercrown__triceratops_adult', 'flowercrown__triceratops_baby']);
+const hatKey = (kind, hb) => { const c = `${kind}__${hb}`, way = HATM || (HAT_SHELL.has(c) ? 'shell' : 'new'); if (new384(kind, c)) return HAT384_LOCK.has(c) ? null : `hat384/${c}`;
+  return way === 'shell' ? (/^triceratops/.test(hb) ? null : `hat/${c}`) : HAT_NONE.has(c) ? null : `hat368/${c}`; }; // the triceratops: no shell (bake-hats NO)
+const hatGeo = {}, hatLoading = {};
+// 377 용량: a made hat's file holds only its own faces (cut, moved, band, rings); the 0.88.1 hat's faces it keeps untouched come from that
+// hat's own file (accGeo, fetched once for every body), placed by `m` (3x4 rows) and picked by `keep` (per material: runs of its faces in
+// their order, kept first; the release packs acc_ files keeping that order: build-web HAT358). Same as tools/check-glitch.mjs composeHat
+const keptOf = (geo, b) => Object.fromEntries(Object.entries(b.keep).filter(([n]) => geo[n]).map(([n, rl]) => {
+  const I = geo[n].index.array, sub = [], g = new THREE.BufferGeometry();
+  for (let i = 0, f = 0, on = true; i < rl.length; f += rl[i++], on = !on) if (on) for (let j = f * 3; j < (f + rl[i]) * 3; j++) sub.push(I[j]);
+  for (const a of ['position', 'normal']) g.setAttribute(a, geo[n].attributes[a].clone());
+  g.setIndex(sub); return [n, g.applyMatrix4(new THREE.Matrix4().set(...b.m, 0, 0, 0, 1))]; }));
+// 380 ①: base may be a list (a neck band's hard parts, each placed: the bow, the bell, every pearl); one not from the 0.88.1 file (its
+// own part file, neck379/part_*) fetched once and kept for the session as accGeo
+const partGeo = {}, baseGeo = async b => b.file === ACCESSORIES[b.kind]?.file ? (await loadAcc(b.kind), accGeo[b.kind]) : await (partGeo[b.file] ??= meshes(b.file, {})); // (the promise kept: two figures at once fetch it once)
+const loadHat = key => hatLoading[key] ??= (async () => { const x = {}, g = await meshes(`assets/models/${key}.glb`, x);
+  try { for (const b of [].concat(x.extras?.base ?? [])) { const geo = await baseGeo(b); if (!geo) throw new Error('acc ' + b.kind);
+    for (const [n, k] of Object.entries(keptOf(geo, b))) if (!g[n]) g[n] = k; else { const m = mergeGeometries([g[n], k]); g[n].dispose(); k.dispose(); if (!m) throw new Error('merge ' + key); g[n] = m; } } }
+  catch (e) { Object.values(g).forEach(q => q.dispose()); throw e; }
+  hatGeo[key] = g; })().catch(() => { hatGeo[key] = null; }); // failed: the 0.88.1 hat this session (not asked again: dress() would make the figure again and again)
+export const hatsFetched = () => Promise.all(Object.values(hatLoading)); // the photo tools: every hat asked for so far is in (or failed)
+// the body file a hat was made on: the species' own, or a look's that puts another body or a horn on the head (bake-hats.mjs bodies());
+// null: a look or head the hats were not made for (a painted Meshy body, 상고대's branch antler): the old hat (the triceratops: hatKey, the new way only)
+const hatBody = (M, stage, m, V, G) => G.body.userData.map || m.r192horn || m.r192calfhorn ? null : V?.mat === 'unicorn152' ? `unicorn152_${stage}`
+  : m.bn152body && (G.legend.bn152body || G.legend.bn152calf) ? `baengnok152_${stage}`
+  : (m.r183body || m.r183calfbody) && (G.legend.r183body || G.legend.r183calfbody) ? `reindeer${m.r202horn || m.r202calfhorn ? 202 : 183}_${stage}`
+  : M.files[stage].split('/').pop().replace(/\.glb$/, '');
+// 377 (나): false when this animal (its look, stage) can't wear hat k (HAT_LOCK); true without ?hat358 or before its model is in
+let onUnfit = null; export const setOnUnfit = f => { onUnfit = f; }; // 386 (friends.js: G.unwear + a toast)
+export const hatFits = (spId, vId, stage, k, color = null) => {
+  const sp = SP[spId], M = MODELS[sp?.model], G = ready[sp?.model]?.[stage], sl = AC(k)?.slot, lock = HAT358 && sl === 'head' ? (HAT384 && H384.has(gk(k)) ? HAT384_LOCK : HAT_LOCK) : NECK379 && sl === 'neck' ? NECK_LOCK : null;
+  if (!lock?.size || !G) return true;
+  const hb = hatBody(M, stage, variantMats(spId, vId, color, G.body.userData.map ? M.meshy : M.m89), variantOf(spId, vId), G); // variantMats: cached (materials.js looks)
+  return !hb || !lock.has(`${gk(k)}__${hb}`); };
+// 342 ① (0.88.1) 옷장 미리보기: an animal shown in a set of event wear (not saved) till it is let go (null); and one accessory alone (the shop's picture)
+const peek = new Map();
+export const peekWear = (id, ks) => { if (ks) { peek.set(id, ks); ks.forEach(loadAcc); } else peek.delete(id); };
+export const accModel = async k => { await loadAcc(k); const g = new THREE.Group(); for (const [n, geo] of Object.entries(accGeo[gk(k)] || {})) g.add(new THREE.Mesh(geo, accMat(k, n))); return g; }; // shared geometry and materials (kept, as the figures')
 // Load a model's stage GLBs once (all its files at the same time); habitats await this for the species they hold.
 // 27-2: a failed one (offline) is asked again next time — it stayed failed until a reload, so the habitat never opened once back online
 export const loadModel = id => loading[id] ??= (async () => {
@@ -55,7 +121,7 @@ export const loadModel = id => loading[id] ??= (async () => {
   // the legendary items this model's species hold, loaded with it
   const items = [...new Set(Object.values(SP).filter(s => s.model === id).flatMap(s => (s.legendary || []).map(l => l.item)).filter(k => LEGEND_ITEMS[k]))];
   const [itemGeo, geos, legendGeos] = await Promise.all([Promise.all(items.map(async k => [k, await meshes(LEGEND_ITEMS[k].file)])).then(Object.fromEntries), Promise.all(stages.map(st => meshes(M.files[st]))),
-    Promise.all(stages.map(st => M.legend?.[st] && Promise.all([].concat(M.legend[st]).map(meshes)).then(a => Object.assign({}, ...a))))]); // 71-2: one legendary's own parts (MODELS legend): the amber rex's bones, crystals; 183 B: a list of files for one stage
+    Promise.all(stages.map(st => M.legend?.[st] && Promise.all([].concat(M.legend[st]).map(f => meshes(f))).then(a => Object.assign({}, ...a))))]); // 71-2: one legendary's own parts (MODELS legend): the amber rex's bones, crystals; 183 B: a list of files for one stage
   for (const [i, stage] of stages.entries()) {
     const g = geos[i], S = M[stage];
     g.body.computeBoundingBox(); const b = g.body.boundingBox, H = b.max.y, cx = (b.min.x + b.max.x) / 2;
@@ -92,6 +158,10 @@ const accMats = {};
 const accMat = (id, name, c = AC(id).colors[name] || '#ffffff') => (accMats[id + name] ??= !AC(id).glow?.includes(name) ? toyMat(c, { roughness: 0.5 })
   : Object.assign(toyMat(c, { roughness: 0.5, emissive: c, emissiveIntensity: 0.55 }), { onBeforeCompile: sh => { // `glow`: lit by night only (as props.js lit)
     sh.uniforms.uNight = nightGlow; sh.fragmentShader = 'uniform float uNight;\n' + sh.fragmentShader.replace('#include <emissivemap_fragment>', '#include <emissivemap_fragment>\ntotalEmissiveRadiance *= uNight;'); } }));
+// 371 ①: a made hat's band (`inner`: the inside of the hat, its body colour darker: tools/seat-hats.mjs INNER) and its rings round an ear's hole
+// (377: `ring` one tone darker than the hat's body, not the accent: it read as a bite; `lip`: the strawhat's rounded hole edge, the body's colour)
+const dark = (h, k = 0.55) => '#' + [1, 3, 5].map(i => Math.round(parseInt(h.slice(i, i + 2), 16) * k).toString(16).padStart(2, '0')).join('');
+const hatMat = (id, name) => name === 'inner' ? accMat(id, name, dark(AC(id).colors.body)) : name === 'ring' ? accMat(id, name, dark(AC(id).colors.body, 0.8)) : name === 'lip' ? accMat(id, name, AC(id).colors.body) : accMat(id, name);
 
 // Effects round a legendary (its `effect`), sized in world units so they still read at home distance; windTime moves
 // them (still in a thumbnail). motes: gold star motes (duck, horse); moondust: silver dust drifting (rabbit);
@@ -306,26 +376,31 @@ export function makeFigure(spId, vId, stage, acc = null, color = null) {
   });
   for (const fx of [].concat(V?.effect || [])) if (FX[fx]) body.add(effect(fx, G.body.boundingBox));
   // acc: one id or a list (15-2: event wear first, then the secret one); one per slot, the first there wins
-  const on = [], taken = new Set();
+  const on = [], taken = new Set(), hb = (HAT358 || NECK379) && hatBody(M, stage, m, V, G);
   for (const k of [].concat(acc || [])) { const A = AC(k); if (!A) continue; if (!accGeo[gk(k)]) { loadAcc(k); continue; } // not here yet: dress() puts it on when it is
+    const c = `${gk(k)}__${hb}`; if (hb && (HAT358 && A.slot === 'head' && headLock(gk(k), c) || NECK379 && A.slot === 'neck' && NECK_LOCK.has(c))) continue; // 377 (나), 379: none on this one (its slot left free: 379 검토, the otter's lace)
     const at = S.attach?.[A.slot]; if (!at || taken.has(A.slot) || taken.has(A.also)) continue; taken.add(A.slot); if (A.also) taken.add(A.also); on.push([k, at]); }
   if (G.items[V?.item] && !taken.has(LEGEND_ITEMS[V.item].slot)) // the item in the look's materials (`item`; none = its body), unless a secret accessory has the slot
     for (const [name, geo] of Object.entries(G.items[V.item])) {
       const o = mesh(geo, m.item?.[name] || m.body, 3); body.add(o);
       if (name === 'body' && m.item?.halo) { const h = new THREE.Mesh(geo, haloMat(m.item.halo, m.item.haloW ?? 0.05)); h.renderOrder = 5; o.add(h); } // a glow round it
     }
+  const hatWait = [];
   for (const [acc, at] of on) { // the accessory keeps its own colours, whatever the variant; a baby's slot is sized for a baby
-    const f = sp.fit?.[gk(acc)] || {}, fit = { ...f, ...f[stage] }, a = new THREE.Group(); // data.js fit
+    const sl = AC(acc).slot, hat = HAT358 && sl === 'head', ring = NECK379 && sl === 'neck', c = `${gk(acc)}__${hb}`;
+    const hk = hb && (hat ? hatKey(gk(acc), hb) : ring ? `neck379/${c}` : null); // 358: the made-to-fit hat (379: ring), once here (dress() makes the figure again when it comes)
+    if (hk && !(hk in hatGeo)) { loadHat(hk); hatWait.push(hk); }
+    if (hk && hatGeo[hk]) { const a = new THREE.Group(); for (const [name, geo] of Object.entries(hatGeo[hk])) a.add(mesh(geo, hatMat(acc, name), 3)); body.add(a); continue; }
+    const w = wearAt(sp, stage, acc), a = new THREE.Group(); // data.js wearAt: the slot + the species' fit (min: 86-3마 the guest hat); tools/check-glitch.mjs reads the same
     for (const [name, geo] of Object.entries(accGeo[gk(acc)])) a.add(mesh(geo, accMat(acc, name), 3));
-    a.position.fromArray(at.p).add(new THREE.Vector3().fromArray(fit.p || [0, 0, 0]));
-    a.rotation.fromArray(fit.r || at.r); a.scale.setScalar(Math.max(at.s * (fit.s || 1), AC(acc).min || 0)); // min: 86-3마 the guest hat
+    a.position.fromArray(w.p); a.rotation.fromArray(w.r); a.scale.set(w.s * (w.e?.[0] ?? 1), w.s * (w.e?.[2] ?? 1), w.s * (w.e?.[1] ?? 1)); // e (347): a neck ring made an oval; e[2] (354) its band thinner
     body.add(a);
   }
   const own = m.parts?.(body, G, S, taken); // 89-4: a look's own parts (materials.js), before the merge; 152 B: they may pose with it (own.pose); 172 B: taken = slots a worn accessory has
   const skeleton = merge(body, [...(M.walk?.oneLeg ? [] : legs), ...wings]);
   const down = Math.max(0, belly(G.body) * S.s - (S.sink || 0)); // inbox 35: lying down, the belly comes down to the feet's level
   return {
-    obj: root, skeleton, under: () => underOf(G.body, S, down),
+    obj: root, skeleton, under: () => underOf(G.body, S, down), hatWait, // hatWait: 358 hats being fetched (the old one on till then)
     // p: { sq (squash), rot (nose up +), gait: 'walk' | 'hop' | 'jump' | 'slide' | 'still', ph (cycles), tuck, lie (0..1: down on its belly, legs folded forward), shut (eyes closed), dig (0..1: front paws scratching), spr (0..1: lying, legs stretched out) }
     pose(p) {
       const lie = p.lie || 0; body.position.y = -(S.sink || 0) - lie * down; eyes.geometry = p.shut ? shutEye(G.eye) : G.eye;
@@ -399,8 +474,10 @@ export function dress(rec) {
   const obj = new THREE.Group(); let fig, stage, grow = -1, pop = -1, fx = null;
   // 26-10: the arctic fox's tail curls round one side only; every other one (odd id) is its mirror image, so in a habitat some
   // show the tail on the left (z is the figure's left-right). The SDF baby's tail is straight (adults only); the Meshy body (?body=meshy) flips both
-  const accs = () => [...rec.wear || [], rec.acc].filter(Boolean), key = () => accs().map(k => k + (accGeo[gk(k)] ? '' : '?')).join();
-  const make = s => { const f = makeFigure(rec.species, rec.variant, s, accs(), rec.color); if (rec.species === 'arcticFox' && (s === 'adult' || MODELS.arcticFox.meshy) && rec.id % 2) f.obj.scale.z = -1; return f; };
+  const accs = () => [...peek.get(rec.id) ?? rec.wear ?? [], rec.acc].filter(Boolean), key = () => accs().map(k => k + (accGeo[gk(k)] ? '' : '?')).join();
+  // 386: what it has on but can't wear at this stage (hatFits: a trial's locked cell) comes off the save, the item kept (onUnfit, friends.js)
+  const make = s => { const no = [...rec.wear ?? [], rec.acc].filter(k => k && !hatFits(rec.species, rec.variant, s, k, rec.color)); if (no.length) onUnfit?.(rec, no);
+    const f = makeFigure(rec.species, rec.variant, s, accs(), rec.color); if (rec.species === 'arcticFox' && (s === 'adult' || MODELS.arcticFox.meshy) && rec.id % 2) f.obj.scale.z = -1; return f; };
   let worn; const set = s => { if (fig) { obj.remove(fig.obj); fig.skeleton?.dispose(); } stage = s; worn = key(); fig = make(s); obj.add(fig.obj); };
   set(rec.stage);
   function start() { // heights of both shapes; the sparkles round the baby, the burst at its middle
@@ -415,7 +492,7 @@ export function dress(rec) {
     appear() { pop = 0; obj.scale.setScalar(0.01); }, // out of the egg
     dispose() { fig.skeleton?.dispose(); if (fx) { fx.next.skeleton?.dispose(); for (const s of fx.g.children) s.material.dispose(); } }, // 137 A: the bone texture, when the animal leaves the scene
     update(dt) {
-      if (grow < 0 && key() !== worn) set(stage); // 26-1: an accessory came after it; 15-2: wear put on or taken off
+      if (grow < 0 && (key() !== worn || fig.hatWait.some(k => k in hatGeo))) set(stage); // 26-1: an accessory came after it; 15-2: wear put on or taken off; 358: its hat came
       if (rec.stage !== stage && grow < 0) start();
       if (grow >= 0) {
         grow += dt; const { g, sparks, burst, hb, ha, next } = fx, k = Math.min(1, Math.max(0, (grow - GLINT) / GROW)), h = hb + (ha - hb) * smooth(k);

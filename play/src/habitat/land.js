@@ -53,3 +53,16 @@ export function landOf([x0, x1, z0, z1], ok, links = [], s = 0.5) {
     },
   };
 }
+// 363 (344 B Q15 가): a prop taller than 2 m is not put down anew where the ground under it runs steeper than 0.5 m a metre: the most,
+// of 8 points r out round its middle (r at least 0.5), of the rise or fall from its middle over r. On such a bank footY's 0.6 m sink cap
+// left its low side floating (snow 눈 미끄럼 2.26 m). y(x, z): the ground; h: its height (scaled). Placed ones (saves) stay as they are
+export const STEEP = { h: 2, g: 0.5 };
+export function steepAt(y, x, z, r) { r = Math.max(r, 0.5); const y0 = y(x, z); let g = 0;
+  for (let k = 0; k < 8; k++) g = Math.max(g, Math.abs(y(x + Math.cos(k * Math.PI / 4) * r, z + Math.sin(k * Math.PI / 4) * r) - y0) / r); return g; }
+export const tooSteep = (h, y, x, z, r) => h > STEEP.h && steepAt(y, x, z, r) > STEEP.g;
+// 363 (344 B Q14, the TILT344 trial in data.js): an animal's body pitched with the ground along its length, yb·yf the ground under its back and front end
+// len apart: at most 8°, none where that runs steeper than 1 m a metre (a bank: leaning there looked like a fall). Radians, nose up +
+export const TILT = { max: 8 * Math.PI / 180, g: 1, fade: 0.25 };
+// review 3: eased out over the last fade before g (0.75..1/m: 8 deg down to 0), not 8 -> 0 at once (a nod on a bank near 1/m)
+export function pitchOf(yb, yf, len) { const s = (yf - yb) / Math.max(len, 0.2); if (!Number.isFinite(s)) return 0;
+  return Math.max(-TILT.max, Math.min(TILT.max, Math.atan(s))) * Math.max(0, Math.min(1, (TILT.g - Math.abs(s)) / TILT.fade)); }

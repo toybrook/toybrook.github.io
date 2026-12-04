@@ -104,6 +104,10 @@ export const scrub = v => typeof v === 'string' ? v.replace(/[<>"'`]|\p{Bidi_C}/
 // 199 B-11 (review 7): an egg's v / pick / sp (series.js) from a save, checked in any build: a look of the egg's own kind, not gone,
 // of its rarity (v: higher only from a gauge, p). Each field touched only when it is there, so a save without them keeps its bytes
 export function eggMarks(e) {
+  // <e346>
+  // 373 (?e346): an egg shaken or swapped to 이슬 코팅 (gone now) hatches 파스텔 법랑, the look in its place (same rarity, same knock), not a new roll
+  for (const x of [e.v, e.pick]) if (isObj(x) && x.variant === 'dew' && typeof x.species === 'string' && variantOf(x.species, 'dew')?.gone && variantOf(x.species, 'enamel')) x.variant = 'enamel';
+  // </e346>
   const T = Object.hasOwn(EGG, e.type) ? EGG[e.type] : null, look = x => isObj(x) && typeof x.species === 'string' && typeof x.variant === 'string' && !!T && T.species.includes(x.species) && variantOf(x.species, x.variant);
   const ok = (x, r) => { const v = look(x); return !!v && !v.gone && v.rarity === r && Object.hasOwn(RANK, r) && Object.hasOwn(RANK, e.rarity) && RANK[r] >= RANK[e.rarity]; };
   if (e.pick != null) { if (ok(e.pick, e.rarity)) e.pick = { species: e.pick.species, variant: e.pick.variant }; else delete e.pick; }
@@ -128,6 +132,8 @@ export function fromSave(raw, now) {
     delete S.flags.forceSec; delete S.flags.forceSecret; // 298: the ?debug next-secret flags live in a session only; a hand-edited save or backup cannot fix the next hatch
     for (const a of S.animals) { const k = key(a.species, a.variant); if (!a.pending && variantOf(a.species, a.variant) && !S.codex[k]) S.codex[k] = { at: a.born ?? now, ...a.stage === 'adult' && { adult: a.adultAt ?? a.born ?? now } }; } // 298: a save that went back to an older build and returned: the cell its animal held is filled again (the cell only: no hearts, xp, album, notice)
     if ('tour281' in S.flags && !(Number.isInteger(S.flags.tour281) && S.flags.tour281 >= -1 && S.flags.tour281 < 1e7)) delete S.flags.tour281; // 281: -1 나중에 · the day 둘러보기 was picked
+    if ('keep389' in S.flags && !(Number.isFinite(S.flags.keep389) && S.flags.keep389 > 0)) delete S.flags.keep389; // 389 ②: when the keepsake was taken
+    if ('keepLog' in S.flags) S.flags.keepLog = Array.isArray(S.flags.keepLog) ? S.flags.keepLog.filter(e => Array.isArray(e) && typeof e[0] === 'string' && e[0].length <= 48 && Number.isFinite(e[1])).slice(-10) : [];
     { const m = S.flags.mv214; if (!(isObj(m) && Number.isInteger(m.n) && m.n >= 0 && m.n < 1e6)) delete S.flags.mv214; else S.flags.mv214 = { n: m.n }; } // 229 E ①: from a save, only { n } (a whole count)
     if (S186) { const moved = !raw.flags?.s186; to186(S); to194(S); const n = to203(S); // 194 0-2, 0-5; 203 D4
       if (moved) S.flags.mv214 = { n }; } // 214 (229 E ① saved): the first open with ?rc200 of a save from before it: main.js says what changed, once (it clears the flag as the card shows; the next open has s186)
@@ -993,6 +999,7 @@ export function tidy(S) {
     if (!p.placed) delete p.sp; // 194 0-5: put away, off its spot
     if (!(Number.isInteger(p.c) && p.c > 0 && p.c < (paletteOf(P)?.length ?? 0))) delete p.c;
     if (!(Number.isInteger(p.sz) && p.sz > 0 && p.sz < SIZES.length && sizable(P))) delete p.sz;
+    if (p.fl !== undefined && (p.fl !== 1 || P.rail || P.top)) delete p.fl; // fl: 1 or nothing, always (a save from a trial build keeps a 1 as it came); none on a rail or with top spots (topAt)
     if (p.on != null && p.sz === 3) p.sz = 2; // inbox 42 F-3: 아주 크게 is too big for a top spot (it hits the next one)
     if (p.on == null && p.sl == null) { delete p.on; delete p.sl; continue; }
     const h = by.get(p.on);
@@ -1135,6 +1142,15 @@ export function accOff(S, id) {
   const a = S.animals.find(a => a.id === id); if (!a?.acc) return null;
   const k = a.acc; S.accs[k] = (S.accs[k] || 0) + 1; a.acc = null; return k;
 }
+// 386: what this friend can't wear (figure.js hatFits, a trial's locked cell) comes off: event wear back to what is free, a secret one
+// back into S.accs (nothing lost). The ones it had on, of ks
+export function unwear(S, id, ks) {
+  const a = S.animals.find(a => a.id === id); if (!a) return [];
+  const off = ks.filter(k => a.wear?.includes(k) || a.acc === k);
+  if (a.wear) { a.wear = a.wear.filter(k => !ks.includes(k)); if (!a.wear.length) delete a.wear; }
+  if (ks.includes(a.acc)) accOff(S, id);
+  return off;
+}
 export function accOn(S, id, k) {
   const a = S.animals.find(a => a.id === id); if (!a || !ACCESSORIES[k] || !(S.accs[k] > 0) || a.acc === k) return false;
   if (a.acc) accOff(S, id);
@@ -1246,7 +1262,7 @@ export const kst = s => { const m = /^(\d{4}-\d\d-\d\d)(?:[ T](\d\d:\d\d))?$/.ex
 const kstEnd = s => kst(s) + (/:/.test(String(s)) ? 0 : DAY_MS);
 const live = (m, now) => !(now < kst(m.start)) && !(now >= kstEnd(m.end));
 export const mailOpen = (S, m, now) => typeof m?.id === 'string' && !!m.id && !S.mailGot.includes(m.id) && live(m, now) && (m.before == null || S.since < kst(m.before));
-export function give(S, rw, now, rng = Math.random, at = null) { // at: the habitat on screen (a prop goes there if open)
+export function give(S, rw, now, rng = Math.random, at = null, via = '') { // at: the habitat on screen (a prop goes there if open); via: 389 ② the road (keepLog)
   const n = k => Math.max(0, Math.min(/eggs|Now|Exp/i.test(k) ? 20 : 9999, Math.floor(+rw?.[k] || 0))); // a file from outside: whole numbers, capped
   const got = { hearts: n('hearts'), candy: n('candy'), eggs: 0, extra: 0, prop: null, legend: 0, wait: 0 };
   got.hearts += got.candy * B.candy.price; got.candy = 0; // 203 D4: a candy in a gift comes as its hearts (asHearts shows it so); 227 A: in every build (a mail, code or stroll)
@@ -1266,8 +1282,18 @@ export function give(S, rw, now, rng = Math.random, at = null) { // at: the habi
   const fm = !S.myth[MY.id]?.settled, clue = !!rw?.clue && fm && !S.props.some(p => p.prop === 'campfire'); if (rw?.clue) got.clue = 1;
   if (rw?.clue && !fm) { const go = MYTHIC.find(m => S.myth[m.id]?.come != null && !S.myth[m.id].settled); [go, ...MYTHIC].some(m => m && mythStep(S, m.id, now)); }
   const P = PROP[clue ? 'campfire' : rw?.prop], hab = clue ? MY.habitat : P?.habitat ?? (open.find(h => h.id === at) ?? open[0])?.id;
-  if (P && !P.paid && hab) { S.props.push({ uid: S.nextId++, prop: P.id, hab, placed: false, x: 0, z: 0, rot: 0, ...(clue ? { cost: 0 } : {}) }); got.prop = P.id; }
+  if (P && !P.paid && hab) { S.props.push({ uid: S.nextId++, prop: P.id, hab, placed: false, x: 0, z: 0, rot: 0, ...(clue ? { cost: 0 } : {}) }); got.prop = P.id;
+    if (P.id === KEEP) S.flags.keepLog = [...(Array.isArray(S.flags.keepLog) ? S.flags.keepLog : []), [String(via || 'gift').slice(0, 48), now]].slice(-10); } // 389 ② (384② 판정 3): every keepsake given, by which road (srv · mail:id · code:CODE) and when: a manual re-grant leaves its trace
   return got;
+}
+// 389 ② 베타 기념품 받기: the server's ledger (srv.props, already through the reply reader: scrub, then shape) holds the keepsake ->
+// it goes into storage (꾸미기 › 선물) once a save; flags.keep389: when it was taken (a second sign-in or reply gives nothing). A save
+// that already holds one (an operator's mail or code) is marked and given none. -> the prop's id, or null
+export const KEEP = 'beta_trophy'; // server: src/net/betarec.js BETA.keep (not in the build, so named here too)
+export function takeKeep(S, sp, now) {
+  if (S.flags.keep389 || !(Number.isInteger(sp?.[KEEP]) && sp[KEEP] >= 1)) return null;
+  const had = S.props.some(p => p.prop === KEEP), k = had ? null : give(S, { prop: KEEP }, now, Math.random, S.flags.lastHab, 'srv').prop;
+  if (had || k) S.flags.keep389 = now || 1; return k; // not given (no open habitat yet): not marked, the next reply tries again
 }
 const newestNest = S => [...S.unlocked].reverse().map(id => HAB[id]).find(h => h?.nest && h.ready);
 export const legendRoom = S => { const h = newestNest(S); return !!h && (S.nests[h.id]?.eggs.length ?? 0) < B.nest.max; };
@@ -1285,7 +1311,7 @@ export function claimLegend(S, now) {
 // mail that can be had now (ids: only those), each once: ids kept in mailGot
 export function claimMail(S, list, now, ids, rng = Math.random) {
   const got = [];
-  for (const m of Array.isArray(list) ? list : []) if (mailOpen(S, m, now) && (!ids || ids.includes(m.id))) { S.mailGot.push(m.id); got.push({ id: m.id, title: String(m.title ?? ''), ...give(S, m.rewards, now, rng) }); }
+  for (const m of Array.isArray(list) ? list : []) if (mailOpen(S, m, now) && (!ids || ids.includes(m.id))) { S.mailGot.push(m.id); got.push({ id: m.id, title: String(m.title ?? ''), ...give(S, m.rewards, now, rng, null, 'mail:' + m.id) }); }
   return got.length ? { got, events: [{ type: 'gift', got }] } : null;
 }
 // a gift code: case and spaces don't count; once per save and once per device (used: the device's list, game.js)
@@ -1295,7 +1321,7 @@ export function useCode(S, codes, input, now, used = [], rng = Math.random) {
   if (!c || now < kst(c.start)) return { err: 'none' };
   if (S.codes.includes(k) || used.includes(k)) return { err: 'used' };
   if (!live(c, now)) return { err: 'end' };
-  S.codes.push(k); const got = [{ id: k, title: String(c.title ?? $t('선물 코드')), ...give(S, c.rewards, now, rng) }];
+  S.codes.push(k); const got = [{ id: k, title: String(c.title ?? $t('선물 코드')), ...give(S, c.rewards, now, rng, null, 'code:' + k) }];
   return { got, events: [{ type: 'gift', got }] };
 }
 // inbox 41 C 출석부: a slot a day (dayOf); none on a day before the last one's time (a clock turned back), so at most one a day.

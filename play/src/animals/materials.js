@@ -1728,6 +1728,21 @@ Object.assign(LOOKS, {
 });
 // the foil's materials out of the cache and freed (tools pages; the game keeps them for its life, as every look)
 export const disposeFoil = () => { for (const [k, s] of cache) if (k.startsWith('foil{')) { for (const m of new Set(Object.values(s))) m.dispose?.(); cache.delete(k); } };
+// <e346>
+// 346 파스텔 법랑 (?e346 trial, the dew slot: data.js): a vintage enamel mug / pin. Opaque pastel under one clear glossy coat (the
+// studio's softbox and strip lights slide over it as it turns), a thin white rim drawn in screen space: uK px in from where the surface
+// turns edge-on (nv = 0: the outline, the ears, legs, tail and a fold's own edge), so it stays a line close up and never fills a turned-away
+// belly or chest; under uM of the turn it is white anyway so a far figure keeps it. Lit a little (uE, halved by night) so the clear coat's
+// sheen can't wash it out, and round the soles (the foot ring of a mug). No drops, dots or flowers. Held in the looks cache for the page's
+// life like every look (no new owner)
+const ENAMEL346 = `float d = nv / max(fwidth(nv), 1e-4);
+  float rim = max(max(1.0 - smoothstep(uK - 1.0, uK, d), 1.0 - smoothstep(0.6 * uM, uM, nv)), 1.0 - smoothstep(0.012, 0.03, p.y));
+  diffuseColor.rgb = mix(diffuseColor.rgb, uWhite, rim * 0.95); totalEmissiveRadiance += uWhite * rim * uE * (1.0 - 0.5 * uNight);`;
+Object.assign(LOOKS, {
+  enamel346: c => { const e = b => L128(phys(b, { roughness: 0.32, clearcoat: 1, clearcoatRoughness: 0.04 }), 'enamel346', ENAMEL346, { uWhite: '#fbf8f1', uK: 5, uM: 0.04, uE: 0.3 }, { studio: 0.4 }), accent = e(dk(c.body, 0.86));
+    return { body: e(c.body), accent, hoof: accent }; },
+});
+// </e346>
 Object.assign(LOOKS, {
   wood: c => { const w = (b, g) => L127(phys(b, { roughness: 0.38, clearcoat: 0.5, clearcoatRoughness: 0.12 }), 'wood127', WOOD127, { uGrain: g }), accent = w(dk(c.body, 0.82), dk(c.grain, 0.82));
     return { body: w(c.body, c.grain), accent, hoof: accent }; },

@@ -4,6 +4,9 @@
 import { $t } from '../i18n/i18n.js';
 import { BALANCE as B, G190 } from '../game/data.js';
 import { EGG, oddsInfo } from '../game/rules.js';
+// <e346>
+import { SHARED_VARIANTS } from '../game/data.js'; // 373 (?e346)
+// </e346>
 // <sec263>
 import { SEC263, SEC263_P, SEC263_CELLS } from '../game/data.js'; import { SERIES } from '../game/series.js'; // 263 B · 267 B the series secret (trial flag)
 // </sec263>
@@ -27,6 +30,9 @@ export function oddsList(type, S) {
       : [$t('놓아 둔 소품이 끌어당기는 동물은 몫이 커져요 · 이 표는 지금 놓은 소품을 반영했어요')],
     $t('선물 알은 등급이 정해져 있고, 아직 없는 변종부터 고르게 나와요'),
   ];
+  // <e346>
+  notes.push(...SHARED_VARIANTS.filter(v => v.gone && v.odds).map(v => v.odds)); // 373 (?e346): a look out of the eggs, its line (data.js)
+  // </e346>
   let sec = [];
   // <sec263> 263 B 5절 · 267 B ⑧: the series secret, a table of its own after the nest's (which stays as it is), for a series' egg only.
   // per egg = (the series cells' share of this egg's table, the props placed counted) × SEC263_P

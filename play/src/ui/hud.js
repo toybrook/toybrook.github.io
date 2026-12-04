@@ -104,7 +104,21 @@ const noted = () => { if ([...document.querySelectorAll(NOTES)].some(shown)) not
 // dark area and shut again. A card waits HAND ms after the last touch (the poll then shows it once the player stops)
 const HAND = 1500; let handAt = 0; addEventListener('pointerdown', () => { handAt = Date.now(); }, { capture: true });
 export const resting = () => { if ([...document.querySelectorAll(CARDS)].some(shown)) upAt = Date.now(); return Date.now() - handAt < HAND || !!G.S && G.now() - G.S.since < 600e3 && Date.now() - upAt < 40e3; };
-setInterval(() => { noted(); const o = tipEl && topWindow('.tip'); if (tipEl && (!shown(tipFor) || o && !o.contains(tipFor))) { waiting.unshift({ k: tipEl.dataset.k, anchor: tipFor }); tipEl.remove(); tipEl = null; } if (tipEl) dodge(); else if (!resting()) nextTip(); }, 250); // 74: its anchor went away (a window closed without a tap): the tip waits for it again (66-1 r04); 109: or a card came up over it (레벨 5 창): the whole tip, tail too, waits under it
+// 382: a visit put 4 cards up in a row (돌아왔어요 → 부화 → 레벨 → 콤비). Two big cards in a row at most (a row ends when none was up for a
+// minute): one that comes up by itself after them (레벨 · 콤비 · 성체 · 이야기 카드: crowded()) waits as a small button in a line under the
+// top bar instead (chip), the line hidden while a window is up; a tap opens that card. What it gives was given already, only its window waits
+const BIG = NOTES + ',#ncard,#u26res,#story,#myth'; let bigN = 0, bigAt = 0, bigUp = [], chips = null;
+const bigTick = () => { const up = [...document.querySelectorAll(BIG)].filter(shown); if (up.length) bigAt = Date.now(); else if (Date.now() - bigAt > 60e3) bigN = 0; bigN += up.filter(e => !bigUp.includes(e)).length; bigUp = up; };
+export const crowded = () => (bigTick(), bigN + (bigN && G.S?.slots.some(s => s && G.now() >= s.end) ? 1 : 0) >= 2); // an egg done in the nest: its 부화 결과 is the second card (돌아왔어요 → 부화 결과), the rest wait in the line
+let more = null, opened = false; // 385: two buttons at most, the rest behind a small 「+N」 that opens the whole line
+const chipTick = () => { if (!chips) return; const bs = [...chips.querySelectorAll('[data-k]')]; if (bs.length <= 2) opened = false; bs.forEach((b, i) => { b.hidden = !opened && i >= 2; }); more.hidden = opened || bs.length <= 2; more.textContent = '+' + (bs.length - 2); chips.hidden = !bs.length || !!topWindow() || overlayOpen(); };
+export const unchip = k => { chips?.querySelector(`[data-k="${k}"]`)?.remove(); chipTick(); };
+export function chip(k, text, open) { // k: one button each (a second call only changes its words)
+  if (!chips) { chips = document.createElement('div'); chips.className = 'chips382'; more = chips.appendChild(document.createElement('button')); more.className = 'back more'; more.onclick = () => { opened = true; chipTick(); }; document.getElementById('habitat').append(chips); }
+  const b = chips.querySelector(`[data-k="${k}"]`) || chips.insertBefore(document.createElement('button'), more);
+  b.className = 'back'; b.dataset.k = k; b.textContent = text; b.onclick = () => { b.remove(); chipTick(); open(); }; chipTick();
+}
+setInterval(() => { noted(); bigTick(); chipTick(); const o = tipEl && topWindow('.tip'); if (tipEl && (!shown(tipFor) || o && !o.contains(tipFor))) { waiting.unshift({ k: tipEl.dataset.k, anchor: tipFor }); tipEl.remove(); tipEl = null; } if (tipEl) dodge(); else if (!resting()) nextTip(); }, 250); // 74: its anchor went away (a window closed without a tap): the tip waits for it again (66-1 r04); 109: or a card came up over it (레벨 5 창): the whole tip, tail too, waits under it
 export function tip(k, anchor) { // anchor: an element or a selector; shown once it is on screen and no other tip is up
   if (G.S.flags.tipsOff || G.S.flags['tip_' + k] || waiting.some(w => w.k === k) || tipEl?.dataset.k === k) return;
   if (TUT228 && TUT_SAYS.includes(k) && step181(G.S, G.now())) { G.flag('tip_' + k); return; } // 238 C ③: the tutorial's own step says it, so no tip for it after

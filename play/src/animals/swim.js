@@ -45,6 +45,7 @@ export function createActor(ctx, rec) {
     rec, look, obj: root, pickTarget: root, position: root.position,
     hold: false, // true while it hatches: stays put
     rest: () => at(),
+    st: () => play ? 'play' : held ? 'carry' : land ? 'hop' : nest ? 'nest' : 'swim', // 344 B: what it is doing (tools/glitch-live.mjs reads it: a duo play at the fountain is on purpose)
     drop(x, z, from = 0) { unplay(); unnest(); held = null; place();
       // inbox 42 E: carried and let go: its place on the water nearest there (on the water: the lane under it), if free
       const k = pond.k ?? 0.9, A = Math.atan2((z - pond.z) / k, x - pond.x), R = THREE.MathUtils.clamp((Math.hypot(x - pond.x, (z - pond.z) / k) - 1.2) / pond.r, L0, L1);

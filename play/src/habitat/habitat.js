@@ -29,7 +29,7 @@ import { tracksOf, network, railEnds, joinTurn, newTrain, moveTo, stepTrain, boa
 import { trainModel, recolor, treeCover } from './meadow/props.js';
 import { newPlay } from '../animals/play.js';
 import { blobSlot, ROOM } from '../animals/walk.js';
-import { landOf } from './land.js';
+import { landOf, tooSteep } from './land.js';
 import { mythLayer, guestLayer } from './myth.js';
 import { skyLayer } from './skyfx.js';
 import { wildLayer } from './wildLayer.js';
@@ -203,7 +203,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // 27-2 / 256 A: the shaders of root made (KHR_parallel_shader_compile links them off the main thread), done when all are ready
   // (gone = ready; 10 s at most). A friend or guest made after the curtain lifts stays hidden till then: no 100-400 ms link stall
   // on its first draw (a new species, a guest's hat or bundle)
-  let warmed = false;
+  let warmed = false, linking = 0; // 393 ②: linking > 0: the scene's shaders are being made (ready below): no frame (tick) till they are (a draw then linked them all on the main thread, 3-6 s at CPU 4x)
   // 259 A ①: the hidden parts too (compile skips them: a prop's bubbles shown on a tap linked 150-230 ms then). Not lights: their count is in the program key
   const ready = root => new Promise(done => {
     const hid = []; root.traverse(o => { if (!o.visible && !o.isLight) { hid.push(o); o.visible = true; } });
@@ -215,6 +215,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     };
     poll();
   });
+  const hold = p => { linking++; return p.finally(() => linking--); };
   const make = rec => { const sp = habitat.ctx.spawn; if (rec.at) habitat.ctx.spawn = () => [rec.at[0] + Math.random() * 2 - 1, rec.at[1] + Math.random() * 2 - 1]; // 66-1: a guest at its spot
     try { const a = moves[SP[rec.species].model].createActor(habitat.ctx, rec); actors.set(rec.id, a);
       if (warmed) { a.obj.visible = false; ready(a.obj).then(() => { a.obj.visible = true; }); } return a; } finally { habitat.ctx.spawn = sp; } };
@@ -340,7 +341,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // off, animals go round the big ones, the camera guard and the fade see them) and a rain roof under each tree; the paint
   // (S.paint) on the ground; the grass clumps under both hidden (a native's footprint, a path, sand or gravel)
   const NAT = Object.fromEntries(NATURE.map(n => [n.id, n])), nature = natureLayer(scene, habitat.ctx.heightAt, U), mask = grassMask(habitat.grass || []);
-  let propsIn = false, natSig = null, natSpots = [], natRoofs = [], paintNow = {}, paintSig = '{}', grassDirty = true, gridOn = false, brush, stroke = null, press = null, skipTap = false, sweepOn = false, box = null; // box: inbox 42 F-6 자연 정리, the rectangle being drawn
+  let propsIn = false, natSig = null, natSpots = [], natBodies = [], natRoofs = [], paintNow = {}, paintSig = '{}', grassDirty = true, gridOn = false, brush, stroke = null, press = null, skipTap = false, sweepOn = false, box = null; // box: inbox 42 F-6 자연 정리, the rectangle being drawn
   let size3 = false, panOn = false, topOn = false; // 182 ④ (the yard's 꾸미기): 3×3 brush, a finger pans instead of painting, straight down
   let growNow = 0, growPaint = {}, growSig = '', growRecs = []; const paintAt = k => paintNow[k] ?? growPaint[k]; // 66-2 명성: the path grown (syncGrow), under the player's paint
   const trailPaint = { b: habId === 'snow' ? 3 : 1, at: {} }; // 17-3: the animals' worn ways, faint 흙길 colour (terrain uPA.r; on snow 자갈) under any paint (syncWild)
@@ -483,23 +484,44 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const props = list.filter(p => p.placed && p.hab === habId && !p.nat && PR[p.prop] && !PR[p.prop].water && p.on == null), under = p => NAT[p.prop].open && props.some(q => Math.hypot(q.x - p.x, q.z - p.z) * U < PR[q.prop].r * SZ(q));
     const nats = list.filter(p => p.nat && p.placed && p.hab === habId && NAT[p.prop] && p.uid !== ed?.uid && !under(p)), sg = nats.map(p => `${p.uid},${p.x},${p.z},${p.rot}`).join(';');
     if (sg === natSig) return; natSig = sg;
+    for (const b of natBodies) habitat.ctx.crowd.delete(b);
     for (const o of natSpots) { const i = D.list.indexOf(o); if (i >= 0) D.list.splice(i, 1); if (o.twin?.on) scene.remove(o.twin.g); }
     for (const r of natRoofs) habitat.ctx.shelter.splice(habitat.ctx.shelter.indexOf(r), 1);
     const fades = nature.set(nats);
     natSpots = nats.map(p => { const N = NAT[p.prop], k = p.s || 1; return { x: p.x * U, z: p.z * U, r: N.r * k, h: N.h * k, open: !!N.open, nat: 1, prop: p.prop, uid: p.uid, fade: N.open ? null : fades.get(p.uid) }; }); // a flower patch never fades
     natRoofs = natSpots.filter(o => o.prop === 'tree' && o.h >= 3 && o.z > -22 * U).map(o => ({ x: o.x, z: o.z, r: o.r, cover: treeCover(o.h / 4.8) })); // as the trees in ctx.shelter were
+    // 344 B: a rock or a bush is a crowd.js body as a placed prop is, so they go round it. walkable lets animals over a small one (r 0.9 or less) and keeps only
+    // their middle off a big one: a cow walked through a rock (meadow 통과 201), a T. rex's long body into one (dino). Trees: their trunks are far inside walkable's ring
+    natBodies = natSpots.filter(o => o.prop === 'rock' || o.prop === 'bush').map(o => ({ x: o.x, z: o.z, yaw: 0, r: o.r, seg: [0, 0] })); for (const b of natBodies) habitat.ctx.crowd.add(b);
     D.list.push(...natSpots); habitat.ctx.shelter.push(...natRoofs); habitat.ctx.bushes = natSpots.filter(o => o.prop === 'bush'); // 17-1 겁쟁이 (walk.js hide)
     habitat.ground?.setNatAO(natSpots.filter(o => !o.open)); grassDirty = true; renderer.shadowMap.needsUpdate = true;
   }
-  const putProp = (obj, x, z, rot, P) => { obj.position.set(x, D.y(x, z, P.water), z); obj.rotation.y = rot;
+  // 344 B: a prop's foot (its lowest vertices, within 0.02 of its lowest, one a 5 cm cell, at most 128), in its own unscaled space, once per model
+  const footOf = o => o.userData.foot ??= (() => { const V = [], v = new THREE.Vector3(); let lo = 1e9, hi = -1e9; o.updateMatrixWorld(true); const inv = o.matrixWorld.clone().invert();
+    o.traverse(m => { if (!m.isMesh || m.isSprite || m.isInstancedMesh || m.userData.dome) return; for (let q = m; q && q !== o; q = q.parent) if (!q.visible || q.userData.moves) return; // not a hidden or moving part (the bubbles' spheres, the balloon's ropes before their first tick)
+      const A = m.geometry.attributes.position, M = inv.clone().multiply(m.matrixWorld);
+      for (let i = 0; i < A.count; i++) { v.fromBufferAttribute(A, i).applyMatrix4(M); V.push([v.x, v.y, v.z]); lo = Math.min(lo, v.y); hi = Math.max(hi, v.y); } });
+    const F = [...new Map(V.filter(p => p[1] < lo + 0.02).map(p => [`${Math.round(p[0] * 20)},${Math.round(p[2] * 20)}`, p])).values()]; return Object.assign(F.filter((p, i) => i % Math.ceil(F.length / 128) === 0), { h: V.length ? hi - lo : 0 }); })(); // one a 5 cm cell (a cylinder's cap repeats its middle); h: its height (0 when all of it moves: the ball)
+  // 344 B: on a slope a prop stands on the lowest ground under its foot (it was the ground under its middle: the low side floated, barn 0.43),
+  // sunk no deeper than a third of its height under its middle or 0.3 m for a low one (on a cliff the lowest ground buried a windmill 3.6 m, a slide's stairs 1.9 m; a shell row floated 7 cm at a third)
+  const footY = (obj, x, z, rot) => { const c = Math.cos(rot), s = Math.sin(rot), k = obj.scale.x, F = footOf(obj), y0 = D.y(x, z); let y = y0;
+    for (const [fx, , fz] of F) y = Math.min(y, D.y(x + (fx * c + fz * s) * k, z + (-fx * s + fz * c) * k)); return Math.max(y, y0 - Math.min(Math.max(F.h * k / 3, 0.3), 0.6)); }; // 344 B review M3: and never more than 0.6 m (a barn sank 2.26 m)
+  const putProp = (obj, x, z, rot, P) => { obj.position.set(x, P.water || P.stamp != null ? D.y(x, z, P.water) : footY(obj, x, z, rot), z); obj.rotation.y = rot;
     if (P.stamp) for (const c of obj.children) { const u = c.userData, cx = c.position.x, cz = c.position.z; u.y0 ??= c.position.y; // 28-6: each flower or rock on the ground under it;
       c.position.y = u.flat ? u.y0 - bump(x, z) : u.y0 + D.y(x + cx * Math.cos(rot) + cz * Math.sin(rot), z - cx * Math.sin(rot) + cz * Math.cos(rot)) - obj.position.y; } }; // flat (the dome, the water): from the ground round it
   // 28-5: a prop's look as saved (c: its colour, sz: its size) and its size factor; the ground under what stands on top spot k of h
   const SZ = r => sizeF(r?.P ?? PR[r?.prop], r?.sz); // r: a record, or ed (its P)
   const build = (P, r) => { if (P.ring) { const g = new THREE.Group(); for (const [x, z, q] of RING) { const o = D.model('railcurve'); o.position.set(x, 0, z); o.rotation.y = q * Math.PI / 2; g.add(o); } return g; } // inbox 37 작은 고리
     const o = D.model(P.id), c = r?.c && paletteOf(P)?.[r.c]?.[1]; if (c) recolor(o, c, P.pal === 'wood'); const f = SZ(r); if (f !== 1) o.scale.multiplyScalar(f); o.traverse(m => { if (m.userData.dome) m.visible = false; }); return o; }; // 28-6: the ground is the stamp's shape
-  const seatY = (h, k) => D.y(h.x * U, h.z * U, PR[h.prop].water) + topAt(h, k).y; // inbox 42 A: a prop's height is in metres (only x, z are saved in U)
+  // 344 B review H2: what stands on top of h stands on where h really is (footY may have sunk it under the ground at its middle; the
+  // ground there is only for one not placed yet). seatY: the drag, the load (syncProps: hosts first) and a 미리보기 on a placed one
+  const hostY = h => placed.get(h.uid)?.obj.position.y ?? D.y(h.x * U, h.z * U, PR[h.prop].water);
+  const seatY = (h, k) => hostY(h) + topAt(h, k).y; // inbox 42 A: a prop's height is in metres (only x, z are saved in U)
   const disown = obj => obj?.traverse(o => { if (o.geometry?.userData.own) o.geometry.dispose(); if (o.material?.userData?.own) o.material.dispose(); }); // 195 B-10b M2: what build() made for this model alone (toyKit merge, recolor and drape copies); shared ones carry no mark
+  // 363 (344 B Q15 가): a prop's own height (footOf h, unscaled), from a model built once for it and let go; steep: a tall one (land.js
+  // tooSteep: over 2 m) may not be put down anew on ground steeper than 0.5/m (fits: the held one, its 빨간 표시; fitAll: a layout code)
+  const HGT = {}, htOf = P => HGT[P.id] ??= (() => { const o = D.model(P.id), h = new THREE.Box3().setFromObject(o).getSize(new THREE.Vector3()).y; disown(o); return h; })(); // review 1: all of it (footOf leaves out the moving parts: a carousel's roof, a balloon came to 0.3 m)
+  const steep = (P, x, z, f = 1) => PR[P.id] === P && !P.water && P.stamp == null && !P.rail && !(ed?.home && ed.P === P && f <= ed.home.f && Math.hypot(x - ed.home.x, z - ed.home.z) < U) && tooSteep(htOf(P) * f, D.y, x, z, P.r * f); // review 5: one saved there before may go back to its own spot (no bigger)
   const unplace = e => { scene.remove(e.obj); disown(e.obj); for (const b of e.bodies) habitat.ctx.crowd.delete(b); for (const o of [e.spot, ...e.more ?? []]) { const i = D.list.indexOf(o); if (i >= 0) D.list.splice(i, 1); } if (e.roof) habitat.ctx.shelter.splice(habitat.ctx.shelter.indexOf(e.roof), 1); if (e.spot.twin?.on) scene.remove(e.spot.twin.g);
     const st = e.obj.userData.play, i = habitat.ctx.play.indexOf(st); if (st) st.gone = true; if (i >= 0) habitat.ctx.play.splice(i, 1); }; // 28-2: whoever is on it gets off
   // a placed prop's crowd.js bodies: itself, or (open: walked over or under) only its model's posts (userData.posts, turned with it)
@@ -515,10 +537,14 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   function syncGhosts(list) {
     const sg = JSON.stringify(list); if (sg === ghostSig) return; ghostSig = sg; ghostNow = list;
     for (const o of [...ghosts.children]) { ghosts.remove(o); disown(o); o.traverse(m => { if (m.material) [m.material].flat().forEach(x => x.dispose()); }); } // 195 B-10b M5: its geometry too
+    const base = new Map(); // a 미리보기's y, for one on top of it
     for (const g of list) {
       const P = PR[g.prop]; if (!P) continue;
       const obj = build(P, g); obj.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.material) o.material = Array.isArray(o.material) ? o.material.map(seeThrough) : seeThrough(o.material); });
-      putProp(obj, g.x * U, g.z * U, g.rot, P); obj.position.y += g.y || 0; obj.traverse(m => { if (m.userData.dome) m.visible = true; }); ghosts.add(obj); // 28-5 y: on top of another prop; 28-6: a stamp's shape
+      putProp(obj, g.x * U, g.z * U, g.rot, P); obj.traverse(m => { if (m.userData.dome) m.visible = true; }); ghosts.add(obj); // 28-6: a stamp's shape
+      if (g.y == null) { base.set(g, obj.position.y); continue; } // 28-5 y: on top of another prop (rules.js: at its top spot), placed or a 미리보기 (before it in the list)
+      const h = [...propList.filter(q => placed.has(q.uid)), ...list.filter(q => base.has(q))].find(h => PR[h.prop]?.top?.some((t, k) => { const s = topAt(h, k); return Math.abs(s.x - g.x) < 1e-3 && Math.abs(s.z - g.z) < 1e-3; }));
+      obj.position.y = (h ? placed.get(h.uid)?.obj.position.y ?? base.get(h) : obj.position.y) + g.y;
     }
   }
   // 24-2: may each of items ({ prop, x, z } as saved) stand on the board as it is now, as if nothing were placed yet (each one let in
@@ -530,7 +556,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       return items.map(it => {
         const N = NAT[it.prop], P = N ?? PR[it.prop]; if (!P) return false; if (it.sl) return true; // 28-5: on top of another prop (rules.js seats it)
         const x = it.x * U, z = it.z * U, home = !skip && N && natSpots.find(o => o.prop === it.prop && Math.hypot(o.x - x, o.z - z) < 0.5 * U); // a tree etc. where this board grew one: it stays (not for a group moved: it is checked like a prop)
-        const r = N ? N.r * (it.s || 1) : P.r * SZ(it), ok = !!home || (P.rail ? railFits(P, x, z, it.rot ?? 0, true) : D.placeable(x, z, r, !!P.water));
+        const r = N ? N.r * (it.s || 1) : P.r * SZ(it), ok = !!home || (P.rail ? railFits(P, x, z, it.rot ?? 0, true) : D.placeable(x, z, r, !!P.water) && (!!N || !steep(P, x, z, SZ(it)))); // 363 Q15: a code's tall prop not onto a steep bank
         if (ok) D.list.push(...P.rail ? railSpots(P, x, z, it.rot ?? 0) : [{ x, z, r: home ? home.r : r, water: !!P.water, open: !!P.open, nat: N ? 1 : 0 }]); return ok;
       });
     } finally { D.list.splice(0, D.list.length, ...keep); }
@@ -584,14 +610,14 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     // 28-7: a board put aside (the map, or 땅 넓히기 building the next board on the same shared layout lists) does not sync;
     // play.attach -> draw syncs it again when it is back. Before, the old board pushed its nature spots into the new board's list (unseen blockers)
     if (!active) return;
-    propList = list; spotPaint(); syncStamps(); syncNat(list); syncGhosts(ghost || []); growNow = grow; syncGrow(grow, list); // 66-2
+    propList = list; spotPaint(); syncStamps(); syncNat(list); growNow = grow; syncGrow(grow, list); // 66-2
     const ps = JSON.stringify(paint || {}); if (ps !== paintSig) { paintSig = ps; paintNow = paint || {}; habitat.ground?.setPaint({ ...growPaint, ...paintNow }, trailPaint); syncLines(); grassDirty = true; }
     scat?.set(scNow = sc || [], paintNow);
     const want = new Map(list.filter(p => p.placed && p.hab === habId && !p.nat && PR[p.prop] && p.uid !== ed?.uid && (p.on == null || p.on !== ed?.uid)).map(p => [p.uid, p])); // 28-5: what stands on the held one goes with it
-    const sigOf = r => `${r.x},${r.z},${r.rot},${r.c || 0},${r.sz || 0},${r.on ?? ''},${r.sl ?? ''}${yd && r.on == null ? ',' + wallTop(r.x * U, r.z * U) : ''}`;
+    let sigOf = r => `${r.x},${r.z},${r.rot},${r.c || 0},${r.sz || 0},${r.on ?? ''},${r.sl ?? ''}${yd && r.on == null ? ',' + wallTop(r.x * U, r.z * U) : ''}`;
     let changed = false;
     for (const [uid, e] of placed) { const r = want.get(uid); if (!r || sigOf(r) !== e.sig) { unplace(e); placed.delete(uid); changed = true; } }
-    for (const [uid, r] of want) if (!placed.has(uid)) {
+    for (const [uid, r] of [...want].sort(([, a], [, b]) => (a.on != null) - (b.on != null))) if (!placed.has(uid)) { // 344 B review H2: what is under first (seatY reads where it stands)
       const P = PR[r.prop], obj = build(P, r), x = r.x * U, z = r.z * U, f = SZ(r), h = r.on != null && list.find(o => o.uid === r.on);
       const wt = !h && P.small && wallTop(x, z); // 195 B-8 1-2: a small one on a 돌담 cell stands on its top (no body, no spot: the wall's spot keeps others off)
       putProp(obj, x, z, r.rot, P); if (P.rail) drape(obj, P, x, z, r.rot); if (h) obj.position.y = seatY(h, r.sl); else if (wt) obj.position.y = wt; scene.add(obj);
@@ -605,9 +631,10 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       for (const b of e.bodies) habitat.ctx.crowd.add(b); if (!e.top) D.list.push(e.spot, ...e.more ?? []); if (e.roof) habitat.ctx.shelter.push(e.roof); placed.set(uid, e); changed = true;
       if (propsIn) habitat.ctx.fresh.push({ uid, x, z, r: P.r * f, until: performance.now() + 60e3 }); // 17-1 호기심쟁이 (walk.js peek): put down just now, for a minute
     }
-    propsIn = true;
+    propsIn = true; syncGhosts(ghost || []); // after the placed ones: a 미리보기 on top of one stands where it is (344 B review H2)
     if (changed) { renderer.shadowMap.needsUpdate = true; syncSets(); syncTrain(); syncGlow(); } // the shadow map is drawn once; props change it
-    if (changed && playing() && ![...placed.values()].some(e => e.prop === 'musicbox')) music(true); // 28-3: the music box put away: its tune stops
+    let tune = changed && playing() && ![...placed.values()].some(e => e.prop === 'musicbox'); // 28-3: the music box put away: its tune stops
+    if (tune) music(true);
     wildGround(); // 17-3
   }
   // 194-7 (?th194, glow.js): a pool of light on the ground under each lit theme prop (P.glow: its radius, colour; the model's userData.glowAt:
@@ -618,7 +645,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     if (!glows) return; const out = [], all = YARD && habId === 'yard';
     for (const e of placed.values()) {
       const P = PR[e.prop]; if (e.top || !(P.glow && e.obj.userData.glowAt || all && P.light)) continue; e.obj.updateMatrixWorld(true);
-      if (P.glow && e.obj.userData.glowAt) { e.obj.localToWorld(_gv.copy(e.obj.userData.glowAt)); out.push({ x: _gv.x, y: D.y(_gv.x, _gv.z) + 0.015, z: _gv.z, s: P.glow.r * e.obj.scale.x, c: P.glow.col }); continue; }
+      if (P.glow && e.obj.userData.glowAt) { for (const v of [].concat(e.obj.userData.glowAt)) { e.obj.localToWorld(_gv.copy(v)); out.push({ x: _gv.x, y: D.y(_gv.x, _gv.z) + 0.015, z: _gv.z, s: P.glow.r * Math.abs(e.obj.scale.x), c: P.glow.col }); } continue; } // 385: glowAt may be a list (one pool under each glowing stone)
       e.obj.traverseVisible(o => { if (!o.userData.glow) return; o.getWorldPosition(_gv); const gy = D.y(_gv.x, _gv.z);
         out.push({ x: _gv.x, y: gy + 0.015, z: _gv.z, s: Math.min(4.5, Math.max(1.6, 1.5 * (_gv.y - gy))), c: o.userData.glow }); });
     }
@@ -721,8 +748,8 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     }
   }
   // 195 B-8 1-2 겹쳐 놓기 (the yard): an A띠 low one (fine.js OVER) may stand in another prop's spot, and others in its (not on a line, the water, an animal)
-  const fits = (P, x, z, f = 1) => { if (P.rail) return railFits(P, x, z, ed?.rot ?? 0); const ov = yd && F.OVER.has(P.id);
-    return D.placeable(x, z, P.r * f, P.water, ov) && free(yd ? F.crowdFor(habitat.ctx.crowd, ov) : habitat.ctx.crowd, { x, z, yaw: 0, r: P.r * f, seg: [0, 0] }, x, z); };
+  const flatFits = (P, x, z, f = 1) => { const ov = yd && F.OVER.has(P.id); return D.placeable(x, z, P.r * f, P.water, ov) && free(yd ? F.crowdFor(habitat.ctx.crowd, ov) : habitat.ctx.crowd, { x, z, yaw: 0, r: P.r * f, seg: [0, 0] }, x, z); };
+  let fits = (P, x, z, f = 1) => P.rail ? railFits(P, x, z, ed?.rot ?? 0) : flatFits(P, x, z, f) && !steep(P, x, z, f); // 363 Q15
   // 28-5 쌓기: the free top spot of a placed prop here nearest x, z (within reach), for a small prop held: { h (its record), k, x, z } or null
   function seatNear(x, z) {
     let best = null, bd = 1e9;
@@ -754,18 +781,19 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     if (!sh && yd && !A && !st && !wt && !(!ed.nat && F.OVER.has(ed.P.id))) { const m = magnetAt(x, z, ed.P.r * SZ(ed)); if (m && fits(ed.P, m.x, m.z, SZ(ed))) { ({ x, z } = m); mg = m.d; } }
     if (mg && mg !== magnet) buzz(8); magnet = mg; // 살짝 떨림, once as it snaps on
     Object.assign(ed, { x, z, ok: sh ? !!sp : st || wt ? true : fits(ed.P, x, z, SZ(ed)), on: st ? st.h.uid : null, sl: st ? st.k : null, sp: sp ? sp.id : undefined });
+    ed.why = !ed.ok && !sh && !st && !wt && !A && !ed.P.rail && !ed.P.lm && flatFits(ed.P, x, z, SZ(ed)) ? 'steep' : null; // (review 6: only when the slope is all that is wrong) // 363 Q15: red for the slope (decor.js says so)
     if (ed.P.stamp) { syncStamps(); syncNat(propList); ed.obj.traverse(m => { if (m.userData.dome) m.visible = !ed.ok; }); } // 28-6
     putProp(ed.obj, x, z, ed.rot, ed.P); const y0 = st ? seatY(st.h, st.k) : wt ? wt.top : ed.obj.position.y; ed.obj.position.y = y0 + 0.25; // lifted while held
     mark.position.set(x, y0 + 0.05, z); if (A?.ring) mark.scale.set(4.4, 1, 4.4); else if (A) mark.scale.set(A.tiles.length > 1 && A.ax ? 4 : 2, 1, A.tiles.length > 1 && !A.ax ? 4 : 2); else mark.scale.setScalar(st || wt ? 0.35 * U : ed.P.r * SZ(ed));
     const c = ed.ok ? '#4fcf5a' : '#ff4545'; markMat.color.set(c); edgeMat.color.set(c);
-    if (A) railDots(); spotPaint(); ui.onEdit?.(ed.ok);
+    if (A) railDots(); spotPaint(); ui.onEdit?.(ed.ok, ed.why);
   }
   // pick up a prop: a placed one from its spot, one put away onto the open spot nearest the middle of the screen
   function editProp(rec, at, near) { // at: a 미리보기 ({ x, z, rot } as saved) a prop just taken out starts on; near: the same, but the open spot nearest it
     endEdit(); if (rec.placed) at = null;
     const N = rec.nat && NAT[rec.prop], P = N ? { id: rec.prop, name: N.name, r: N.r * (rec.s || 1), open: !!N.open } : rec.ring ? RING_P : PR[rec.prop], e = placed.get(rec.uid); if (!P) return;
     if (e) { unplace(e); placed.delete(rec.uid); renderer.shadowMap.needsUpdate = true; }
-    ed = { uid: rec.uid, P, nat: !!N, rot: (at ?? near)?.rot ?? rec.rot ?? 0, c: N ? 0 : (at?.c ?? rec.c) || 0, sz: N ? 0 : (at?.sz ?? rec.sz) || 0 }; if (spotHeld()) { ed.sz = 0; ed.rot = Math.round(ed.rot / (Math.PI / 2)) % 4 * Math.PI / 2; } ed.base = ed.rot; ed.auto = !rec.placed && !at && !near; heldModel(rec); scene.add(mark); // 194 0-5: on a 꾸미기 자리 quarter turns, no size // 28-5 a 미리보기's look first
+    ed = { uid: rec.uid, P, nat: !!N, rot: (at ?? near)?.rot ?? rec.rot ?? 0, c: N ? 0 : (at?.c ?? rec.c) || 0, sz: N ? 0 : (at?.sz ?? rec.sz) || 0 }; if (spotHeld()) { ed.sz = 0; ed.rot = Math.round(ed.rot / (Math.PI / 2)) % 4 * Math.PI / 2; } ed.base = ed.rot; ed.home = rec.placed && !N ? { x: rec.x * U, z: rec.z * U, f: SZ(ed) } : null; ed.auto = !rec.placed && !at && !near; heldModel(rec); scene.add(mark); // 194 0-5: on a 꾸미기 자리 quarter turns, no size // 28-5 a 미리보기's look first
     if (N) syncNat(propList); else if (P.top) syncProps(); // its spot on the board goes while it is held; 28-5: what stands on it goes with it
     moveEdit(...(rec.placed ? [rec.x * U, rec.z * U] : at ? [at.x * U, at.z * U] : nearest((x, z) => fits(P, x, z, SZ(ed)), near && [near.x * U, near.z * U])));
     back ??= { at: controls.target.clone(), radius: camera.position.distanceTo(controls.target), phi: sph.setFromVector3(off.copy(camera.position).sub(controls.target)).phi };
@@ -1184,6 +1212,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   let watch = false; // 26-4 보러 가기 (look): following until the screen is touched (사진 모드: drags circle it, as a tapped one)
   let focus = null, near = 6, lift = 0.8, glide = null, facing = false, goingHome = false, aim = null, tw = null; // aim: a point to glide to { at, radius, phi? }; tw: the 정면 move
   let extra = 0, zoomed = false, rEnd = 0; // following: distance added so a side view fits the screen; off once the user pinches
+  // 347 입혀 보기 (ui/event.js tryCam): one view for every friend: 3/4 from its face (TRY_TURN), 20 deg above, its whole body 35% of the
+  // screen height, drawn in the upper middle (the view moved down TRY_UP of the screen: the bar is at the bottom); the friends between
+  // the camera and it are hidden till the try-on ends (props fade as when following)
+  let tryK = null; const TRY_PHI = THREE.MathUtils.degToRad(70), TRY_FILL = 0.35, TRY_TURN = 0.6, TRY_UP = 0.16;
+  const viewUp = () => tryK ? camera.setViewOffset(W(), H(), 0, TRY_UP * H(), W(), H()) : camera.clearViewOffset();
+  function tryOff() { if (!tryK) return; for (const a of tryK.hid) a.obj.visible = true; tryK = null; viewUp(); }
   let clear = 0, in154 = false; const box154 = new THREE.Box3(); // inbox 154 D: how far the camera keeps from the followed one's middle till the user takes the camera (its box's diagonal: 2x its half size)
   // inbox 154 D: along the unit ray o + s dir, where it enters the ball (c, m); NaN if it misses
   const meet = (o, dir, c, m) => { const b = dir.dot(v3.subVectors(o, c)); return -b - Math.sqrt(b * b - v3.lengthSq() + m * m); };
@@ -1209,6 +1243,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // following: nearest = where it fills 70% of the screen height, aim at its middle, start at 1.4x the nearest
   function setFocus(a) {
     if (a && a === focus) return; // a pat while following keeps the view
+    if (tryK && a !== tryK.a) tryOff(); // 347: another one followed (or none): the try-on view goes
     focus = a; watch = false; trainCam = false; if (a) homeOn = false, aim = null; goingHome = false; facing = false; glide = tw = null; zoomed = false; extra = 0; // the camera stays put: its side room becomes plain distance; 168: following replaces a glide to a point (a stale aim left goal null)
     if (a) { lift = 0.5 * height(a); near = fit(a, NEAR_FILL, FRONT_PHI, faceOf(a)); glide = { radius: GLIDE * near }; clear = box154.setFromPoints(pts).getSize(v3).length(); } // fit's corners: its body, not its FX
     controls.zoomToCursor = !a; // following: zoom toward the animal
@@ -1217,7 +1252,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   const toggle = () => overview(!(wide && !focus && !away())); // the button: at the whole board -> the friends; else -> the whole board
   // 정면: an eased move (slow start, slow stop) to its face over FRONT_T; after that it keeps to its face as it turns
   function front() {
-    if (!focus) return;
+    if (!focus) return; tryOff(); // 347: 정면 during a try-on: the usual view
     off.copy(camera.position).sub(controls.target); sph.setFromVector3(off);
     facing = true; glide = { radius: fit(focus, FRONT_FILL, FRONT_PHI, faceOf(focus)), phi: FRONT_PHI };
     tw = { t: 0, r: sph.radius, p: sph.phi, th: sph.theta, at: controls.target.clone() }; extra = 0;
@@ -1268,6 +1303,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   for (const ev of ['pointerdown', 'pointermove']) container.addEventListener(ev, unguard, { capture: true, ...sig });
   // 67-2: the floor under a tree or a prop, kept till it moves or the stamps change (asked for each animal every frame: 2% of a frame)
   const floorOf = o => o.fy?.[0] === o.x && o.fy[1] === o.z && o.fy[2] === stampSig ? o.fy[3] : (o.fy = [o.x, o.z, stampSig, habitat.floor(o.x, o.z)])[3];
+  // 347: a prop (its round and height, as guard below sees it) on the line from the camera spot C to T, or round the camera spot; not one T is in
+  const inSolid = (C, T) => [habitat.solid, D.list].some(L => L.some(o => {
+    if (o.water || (o.nat && o.open) || (T.x - o.x) ** 2 + (T.z - o.z) ** 2 < o.r * o.r) return false;
+    const ex = T.x - C.x, ez = T.z - C.z, k = THREE.MathUtils.clamp(((o.x - C.x) * ex + (o.z - C.z) * ez) / (ex * ex + ez * ez || 1), 0, 1), r = o.r + (k ? 0 : 0.5);
+    return (C.x + ex * k - o.x) ** 2 + (C.z + ez * k - o.z) ** 2 < r * r && C.y + (T.y - C.y) * k < floorOf(o) + (o.h ?? 1.2) + 0.3;
+  }));
   function guard() {
     const C = camera.position, T = controls.target; real.copy(C); let hard = false;
     for (let pass = 0; pass < 3; pass++) {
@@ -1277,7 +1318,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
         // starting at full depth once below its top
         const dx = C.x - o.x, dz = C.z - o.z, R0 = o.r + 0.5; if (dx * dx + dz * dz >= R0 * R0) continue; // inbox 36: far off (the floor lookup costs)
         const up = C.y - floorOf(o) - (o.h ?? 1.2) - 0.3;
-        if (o.water || (o.nat && o.open) || up >= R0 || (T.x - o.x) ** 2 + (T.z - o.z) ** 2 < R0 * R0) continue; // above it, or looking at something in it (22-1: or a flower patch)
+        if (o.water || (o.nat && o.open) || up >= R0 || (T.x - o.x) ** 2 + (T.z - o.z) ** 2 < R0 * R0 || tryK && o.fade) continue; // above it, or looking at something in it (22-1: or a flower patch)
         const R = up > 0 ? Math.sqrt(R0 * R0 - up * up) : R0, c = dx * dx + dz * dz - R * R;
         if (c >= -1e-6) continue; // outside
         const ex = T.x - C.x, ez = T.z - C.z, a = ex * ex + ez * ez, b = 2 * (ex * dx + ez * dz);
@@ -1319,7 +1360,8 @@ export async function startHabitat(container, ui, habId, records = [], { level =
         t.renderOrder = depth ? 1.1 : 1.2; tw.g.add(t);
         if (depth) continue;
         tw.mats.push(mat);
-        tw.swap.push(on => { if (!m.isInstancedMesh) return void (m.visible = on); for (let i = 0; i < n; i++) { if (on) t.getMatrixAt(i, m4); m.setMatrixAt(i0 + i, on ? m4 : ZERO); } m.instanceMatrix.needsUpdate = true; });
+        tw.swap.push(on => {
+          if (!m.isInstancedMesh) return void (m.visible = on); for (let i = 0; i < n; i++) { if (on) t.getMatrixAt(i, m4); m.setMatrixAt(i0 + i, on ? m4 : ZERO); } m.instanceMatrix.needsUpdate = true; });
       }
     };
     for (const [m, i0, n] of o.fade) m.isInstancedMesh ? copy(m, i0, n) : m.traverse(c => c.isMesh && copy(c));
@@ -1347,6 +1389,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       if (C.y + (F - C.y) * k > a.obj.position.y + height(a) + 0.1) continue; // even the line to its feet passes over it
       a.shoo(nx, nz, (b.x - T.x) * nx + (b.z - T.z) * nz);
     }
+    if (tryK) for (const a of actors.values()) { // 347: one in the way of the try-on view is hidden (it may not step aside in time), back when it ends
+      const b = a.body; if (a === focus || !b || !a.obj.visible) continue;
+      const k = ((b.x - C.x) * ex + (b.z - C.z) * ez) / L2;
+      if (k <= 0 || k >= 1 || gapTo(b, C.x, C.z, T.x, T.z) > b.r + 1.5 * focus.body.r || C.y + (F - C.y) * k > a.obj.position.y + height(a) + 0.1) continue;
+      a.obj.visible = false; tryK.hid.add(a);
+    }
   }
   // inbox 63: in the free view too, a prop between the camera and any animal on screen (its middle) fades the same way
   // 238 B: a placed prop (whole meshes, not tree instances) fades only when its solid parts really cover that middle: its cylinder
@@ -1357,21 +1405,21 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // cylinder (footprint r) missed a model that reaches past it (a tower, a gazebo roof) seen low. Now the cheap test takes the prop's own
   // box, then 5 rays (the middle and four round it, as the camera sees the animal) and it fades when 2 or more meet solid parts
   // (tools/fade-sweep.mjs: 잘못 흐림 / 놓친 가림 against the pixels really hidden).
-  const box3 = new THREE.Box3(), pt = new THREE.Vector3(), cr = new THREE.Vector3(), cu = new THREE.Vector3(), PTS = [[0, 0], [-0.5, 0.25], [0.25, 0.5], [0.5, -0.25], [-0.25, -0.5]]; // no two in a row or a column (a thin post or bar meets one), inside the body (wider: rays past its sides and between its legs)
+  const box3 = new THREE.Box3(), pt = new THREE.Vector3(), cr = new THREE.Vector3(), cu = new THREE.Vector3(), PTS = [[0, 0], [-0.5, 0.25], [0.25, 0.5], [0.5, -0.25], [-0.25, -0.5]], PTS_TRY = [[0, 0], [-1, 0.6], [1, 0.6], [-1, -0.6], [1, -0.6], [0, 0.9], [0, -0.9]]; // no two in a row or a column (a thin post or bar meets one), inside the body (wider: rays past its sides and between its legs)
   const reach = o => o.rch ??= (box3.makeEmpty(), o.fade.forEach(([m]) => box3.expandByObject(m)), box3.isEmpty() ? [o.r + 0.5, o.h + 0.3]
     : [Math.max(o.r, Math.hypot(Math.max(box3.max.x - o.x, o.x - box3.min.x), Math.max(box3.max.z - o.z, o.z - box3.min.z))) + 0.3, Math.max(o.h, box3.max.y - floorOf(o)) + 0.1]);
   function covers(o, C, T) {
     if (!o.fade.every(([m]) => m.isObject3D && !m.isInstancedMesh) || (C.x - o.x) ** 2 + (C.z - o.z) ** 2 < (o.r + 0.5) ** 2) return hides(o, C, T); // trees: the cylinder (their shape); the camera inside (154 D)
     const [R, top] = reach(o), hh = Math.max(0.12, T.y - T.a.obj.position.y), w = T.a.body?.r ?? hh; let k = 0;
     cr.setFromMatrixColumn(camera.matrixWorld, 0); cu.setFromMatrixColumn(camera.matrixWorld, 1);
-    for (const [s, t] of PTS) if (hides(o, C, pt.copy(T).addScaledVector(cr, s * w).addScaledVector(cu, t * hh), R, top) && hitsSolid(o, C, pt) && ++k >= 2) return true;
+    for (const [s, t] of tryK ? PTS_TRY : PTS) if (hides(o, C, pt.copy(T).addScaledVector(cr, s * w).addScaledVector(cu, t * hh), R, top) && hitsSolid(o, C, pt) && ++k >= (tryK ? 1 : 2)) return true; // 347 입혀 보기: any of its whole body
     return false;
   }
   function hitsSolid(o, C, T) {
     const L = rd.subVectors(T, C).length(); rc.set(C, rd.divideScalar(L)); rc.far = L; rc.camera = camera; // (a halo sprite needs the camera)
     return o.fade.some(([m]) => rc.intersectObject(m, true).some(h => h.object.isMesh && !h.object.material.transparent && drawn(h.object))); // not a light pool, a halo or glass
   }
-  const drawn = m => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; }; // 239 A: rays meet hidden meshes too (an unseen tap target round a thin prop: 하늘 망원경, 작품)
+  let drawn = m => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; }; // 239 A: rays meet hidden meshes too (an unseen tap target round a thin prop: 하늘 망원경, 작품)
   const mids = []; let fadeN = 0, fadeDt = 0, fading = false; // 212 C P4: the free view's check (props x every animal) every 3rd frame, dt summed; every frame while one fades in or out, and when following (one animal: cheap; 154 D's guard needs it at once)
   const middle = (a, v) => { v.a = a; if (a === focus) return v.copy(controls.target); v.copy(a.obj.position).setY(a.obj.position.y + 0.5 * SIZE.unit * (SIZE[a.rec.species] ?? 0.5) * (a.rec.stage === 'baby' ? SIZE.baby : 1)); ndc3.copy(v).project(camera); return Math.abs(ndc3.x) > 1 || Math.abs(ndc3.y) > 1 || ndc3.z > 1 ? null : v; }; // its middle (data.js sized); 238 B: on the screen only
   const fadesFor = (o, v) => !o.play?.seats.includes(v.a) && covers(o, camera.position, v); // 28-2: not the play prop it is on
@@ -1384,7 +1432,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       if (want === 1 && !o.twin?.on) continue;
       const tw = twinOf(o);
       if (!tw.on) { tw.on = true; scene.add(tw.g); tw.swap.forEach(f => f(false)); }
-      if (want === FADE && in154 && (camera.position.x - o.x) ** 2 + (camera.position.z - o.z) ** 2 < (o.r + 0.5) ** 2) tw.k = FADE; // 154 D: the camera drawn inside it (guard), no 0.3 s of its inside
+      if (want === FADE && (in154 || tryK) && (camera.position.x - o.x) ** 2 + (camera.position.z - o.z) ** 2 < (o.r + 0.5) ** 2) tw.k = FADE; // 154 D: the camera drawn inside it (guard), no 0.3 s of its inside
       tw.k = want < tw.k ? Math.max(want, tw.k - dt * 2.5) : Math.min(want, tw.k + dt * 2.5); // 1 <-> 0.25 in 0.3 s
       for (const m of tw.mats) m.opacity = tw.k; if (tw.k !== want) fading = true;
       if (tw.k === 1) { tw.on = false; scene.remove(tw.g); tw.swap.forEach(f => f(true)); }
@@ -1401,7 +1449,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const goal = focus ? glide : aim ? { radius: aim.radius, phi: aim.phi ?? 0.5, theta: aim.theta } : decorOn ? { radius: HOME.wide * 0.85, phi: 0.5, theta: 0 } : HOME; // decorating: closer, more from above
     off.copy(camera.position).sub(controls.target); sph.setFromVector3(off);
     const face = focus && faceOf(focus);
-    if (facing && goal) goal.theta = face; // 91: following with no glide (the user took the camera) leaves goal null
+    if (facing && goal) goal.theta = face + (tryK ? tryK.turn : 0); // 91: following with no glide (the user took the camera) leaves goal null
     if (tw) { // 정면: eased from where it was; the target eases onto the (moving) animal the same way
       tw.t = calm() ? 1 : Math.min(1, tw.t + dt / FRONT_T); const u = smooth(tw.t);
       sph.radius = tw.r + (goal.radius - tw.r) * u; sph.phi = tw.p + (goal.phi - tw.p) * u; sph.theta = tw.th + wrap(goal.theta - tw.th) * u;
@@ -1451,12 +1499,13 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   }
 
   let active = true, lastTag = '', noteAt = 0;
-  function setActive(on) { if (!on) flushSteps(); lastTag = null; active = on; renderer.domElement.style.display = on ? '' : 'none'; clock.getDelta(); fN = fT = slow = good = 0; camState = null; if (!on) ambience(null); else if (DEBUG) window.__hab = dbg; } // paused (and hidden: another habitat may share the container) while the world map is shown; inbox 154 B: lastTag null makes the next frame send this board's tag (or none) again
+  function setActive(on) { if (!on) flushSteps(); lastTag = null; active = on; renderer.domElement.style.display = on ? '' : 'none'; clock.getDelta(); fN = fT = slow = good = 0; camState = null; if (!on) ambience(null); else if (DEBUG) window.__hab = dbg;
+  } // paused (and hidden: another habitat may share the container) while the world map is shown; inbox 154 B: lastTag null makes the next frame send this board's tag (or none) again
   const clock = new THREE.Clock();
   function tick(id = loop) {
     if (dead || id !== loop) return;
     rafOf.requestAnimationFrame(() => tick(id));
-    if (!active) return;
+    if (linking) clock.getDelta(); /* the wait is no slow frame (perf) */ if (!active || linking) return; // 393 ②: still while the shaders link (under the curtain or the cloud): the mist, the glide in, the walks start when it is seen (review)
     const now = performance.now(), iv = 1000 / fpsCap(); gapS += (Math.min(now - lastRaf, 100) - gapS) * 0.1; lastRaf = now;
     if ((PREFS.smooth !== true || PREFS.saver || deskOn) && gapS < iv * 0.7) { if (now - lastDraw < iv - 4) return; lastDraw = Math.max(lastDraw + iv, now - 4); } // 26-3 배터리 절약; 212 C P2: 60 a second unless 설정 › 부드럽게(120). lastDraw steps by iv (not now): a 144 Hz screen draws 60, not 72; only on a screen 1.4 times faster than the cap (a 60 or 75 Hz screen draws every frame: capped, 75 Hz drew 56 with hitches and 60.05 Hz dropped a frame every 10 s)
     const raw = clock.getDelta(), dt = Math.min(PREFS.saver || deskOn ? 0.075 : 0.05, raw), t = clock.elapsedTime; // 15 fps: steps of 1/15 s keep the walk at speed
@@ -1522,7 +1571,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   function project(obj, lift = 2.4) { const v = obj.position.clone(); v.y += lift; v.project(camera); const r = renderer.domElement.getBoundingClientRect(); return [r.left + (v.x + 1) / 2 * r.width, r.top + (1 - v.y) / 2 * r.height]; }
   function resize() {
     pr = Math.min(pr, maxPR()); renderer.setPixelRatio(pr); renderer.setSize(W(), H());
-    camera.aspect = W() / H(); camera.updateProjectionMatrix();
+    camera.aspect = W() / H(); camera.updateProjectionMatrix(); viewUp();
     HOME.wide = homeRadius(); setHome(); controls.maxDistance = allRadius() * 1.15;
   }
   window.addEventListener('resize', resize, sig);
@@ -1581,7 +1630,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     for (let i = 0; i < 24; i++) { const th = th0 + (i % 2 ? -1 : 1) * Math.ceil(i / 2) * Math.PI / 12; if (clear(th)) { theta = th; break; } }
     aim = { at: new THREE.Vector3(THREE.MathUtils.clamp(ax + d * Math.sin(theta), ...panX), 0, THREE.MathUtils.clamp(az + d * Math.cos(theta), ...panZ)), radius: R, phi, theta };
   }
-  tick();
+  hold(ready(scene)); tick(); // 393 ②: what is built so far starts linking now (off the main thread), the first frame waits for it
   if (DEBUG) Object.assign(dbg, { showZone, topView, setFocus, fx, artView, overview });
   return {
     resize, overview: toggle, near281(x, z) { setFocus(null); goingHome = homeOn = false; aim = { at: new THREE.Vector3(THREE.MathUtils.clamp(x * U, ...panX), 0, THREE.MathUtils.clamp(z * U, ...panZ)), radius: homeFit(0) * YARD_NEAR, phi: sph.setFromVector3(off.copy(camera.position).sub(controls.target)).phi, rate: 8 }; }, /* 294: after 놓기, one glide to the placed props at the yard's usual distance (~0.6 s) */ front, setActive, sync, drop, syncProps, decor, revealed: mistTick.done, artSpot, // 17-2
@@ -1592,12 +1641,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     // program in a timer: a material let go meanwhile (a habitat built again) or a context given back (new renderer.properties) threw
     // 'isReady' of undefined there, uncaught, and the curtain never lifted. Here gone = ready, and it always ends (10 s at most)
     // 256 A: the first guest's ground (land.js, ~2 s on a slow phone the first time) made here too, under the curtain
-    warm: () => { try { habitat.ctx.land(''); } catch { /* made when a guest comes, as before */ } warmed = true; return ready(scene); },
+    warm: () => { try { habitat.ctx.land(''); } catch { /* made when a guest comes, as before */ } warmed = true; return hold(ready(scene)); },
     natives: habitat.natives && { list: habitat.natives.list.map(n => ({ ...n, x: n.x / U, z: n.z / U })), rings: habitat.natives.rings }, // 22-1: for the save (main.js)
     pose: () => ({ target: controls.target.clone(), position: camera.position.clone() }),
     // 24-1 사진 모드: the wider camera band; shot(ratio): this frame drawn again at that pixel ratio, copied out (a 2D canvas)
     // inbox 42 G: the preview is fitted under the panel by photo.js (a CSS transform; taps read the canvas rect), the view itself is whole
-    canvas: renderer.domElement, snap(on) { snapOn = on; },
+    canvas: renderer.domElement, snap(on) { snapOn = on; if (on) tryOff(); }, // 347: 사진 모드 takes no try-on view (its offset, the hidden ones)
     sky: () => ({ hour: hourNow(), kind: weatherNow(habId).kind }), // 15-1: what a photo shows (the event album)
     // 16-2 하늘 보기: on, the target goes up 6 m and the camera down to ~2.7 m, 24 m back: looking 8 deg up over the friends at the sky; off, home
     skyView(on) { skyOn = on; skyAt = 0; if (!on) return void overview(); setFocus(null); goingHome = homeOn = false; trainCam = false;
@@ -1615,6 +1664,16 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     dispose() { dead = true; ac.abort(); unkit(pileObj); unkit(site?.obj);
       glows?.dispose(); scat?.dispose(); spotMesh?.geometry.dispose(); spotMat?.dispose(); /* 194 0-5 */ habitat.dispose?.(); for (const g of guests) g.dispose(); controls.dispose(); unhook(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); boxEl.remove(); perfEl?.remove(); }, // replaced (21-3b, main.js)
     look(id) { const a = actors.get(id); if (!a) return false; setFocus(a); front(); watch = true; return true; }, // inbox 20: follow one and turn to its face (friends list, 「연못에서 보기」); 26-4 a touch lets go
+    tryCam(id) { if (id == null) return void (tryK && (tryOff(), setFocus(null))); const a = actors.get(id); if (!a) return false; // 347 입혀 보기: on (its id) / off (null: and not followed)
+      setFocus(a); front(); let turn = TRY_TURN, r = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + turn); // 347: the first of these turns with no prop (a tree, a hay roll) round the camera or before it, else the usual one (props in the way fade)
+      for (const t of [TRY_TURN, -TRY_TURN, 2 * TRY_TURN, -2 * TRY_TURN, 0]) { const d = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + t); if (!inSolid(v3.setFromSphericalCoords(d, TRY_PHI, faceOf(a) + t).add(at), at)) { turn = t; r = d; break; } }
+      tryK = { a, hid: new Set(), turn }; glide.radius = r; glide.phi = TRY_PHI; viewUp();
+      // 403: opened right after the trip to its habitat (event.js tryOpen: nav.go) its model is still coming: the first fit measured a part of it
+      // (1.2 lift: the reindeer's head off the top; or close on its body). Fit again, its middle too, each frame till the measure holds 0.5 s (10 s at most)
+      { let n = 0, still = 0; const again = () => { if (dead || tryK?.a !== a || glide == null || ++n > 600 || still > 30) return; const l = 0.5 * height(a), d0 = glide.radius; if (Math.abs(l - lift) > 0.02 * lift) lift = l;
+        const d = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + tryK.turn); if (Math.abs(d - d0) > 0.02 * d) { glide.radius = d; still = 0; } else still++; requestAnimationFrame(again); }; requestAnimationFrame(again); }
+      return true; },
+    trying: () => !!tryK, // 347: ui/event.js ends its bar when the view went (꾸미기, 하늘 보기, 기차, 사진 모드)
     centreOn(id) { const a = actors.get(id); if (!a) return false; centre(a.obj.position); return true; }, // 236 B (?tut228) Q14 나: the tutorial brings an animal off screen back (no follow)
     unfollow: () => { trainCam = false; setFocus(null); }, followed: () => trainCam ? 'train' : focus?.rec.id ?? null, // 26-4 사진 모드 따라가기
     hasTrain: () => !!train, followTrain() { if (!train) return false; setFocus(null); Object.assign(trainAim, { radius: 9, phi: 1 }); goingHome = false; trainCam = true; return true; }, // 28-4

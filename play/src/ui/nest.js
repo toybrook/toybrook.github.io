@@ -229,6 +229,7 @@ export function initNest(nav) {
     // <sec263>
     stageEl.classList.toggle('sec263', sec); if (sec) st.glow.style.setProperty('--gc', '#ffd24a');
     // </sec263>
+    let hand = false; // 384: true while the 2611 hand trial holds the egg (set in the block below, out of every build)
     await sleep(400); if (tok !== run) return;
     if (r.sure) {
       await gaugeIn(r.rarity); if (tok !== run) return;
