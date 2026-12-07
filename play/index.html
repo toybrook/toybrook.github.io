@@ -2,7 +2,7 @@
 <html lang="ko" data-ui187="1">
 <head>
 <meta charset="utf-8">
-<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oBhLSLEdjZCBWwfuYlZWzyLVwyeIArB8VbWCYZBIJD4=' 'sha256-nJx4Y3lLVKg0y8M6fXjXQHkSLRVKUn14IAUGxqS8NDs=' 'sha256-qIBhMnDZtucNCgkMBJUE5U/r+YgzEuZ8hFV1X1q1zWo=' 'sha256-av/cMI4buR42DUrytfcd09+QH33VMq/PAZd5halEyyM=' 'sha256-47SYuv52ST9yQ76ncm8OHvWn4zem0EXrZt9l4WuC2XY=' 'sha256-LekQCI00JEaZLRMdEJfXDTJ26YaczH8pYQPetF2atRA=' 'sha256-wabEu7wxXZdehYV/UoP0UNd2tbCy56PVa+yY4DFd0so=' 'sha256-m2HeyogCp9/OyjjO68ATE4LY4EtU5n3XvLpXYYaDINg=' 'wasm-unsafe-eval' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cloud.umami.is https://gateway.umami.is; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
+<meta http-equiv="Content-Security-Policy" content="default-src 'self'; script-src 'self' 'sha256-oBhLSLEdjZCBWwfuYlZWzyLVwyeIArB8VbWCYZBIJD4=' 'sha256-nJx4Y3lLVKg0y8M6fXjXQHkSLRVKUn14IAUGxqS8NDs=' 'sha256-qIBhMnDZtucNCgkMBJUE5U/r+YgzEuZ8hFV1X1q1zWo=' 'sha256-fNmhyUtm85DgREiI3gfRBj1urp+YMAB6qm5u12LESYE=' 'sha256-av/cMI4buR42DUrytfcd09+QH33VMq/PAZd5halEyyM=' 'sha256-47SYuv52ST9yQ76ncm8OHvWn4zem0EXrZt9l4WuC2XY=' 'sha256-LekQCI00JEaZLRMdEJfXDTJ26YaczH8pYQPetF2atRA=' 'sha256-wabEu7wxXZdehYV/UoP0UNd2tbCy56PVa+yY4DFd0so=' 'sha256-m2HeyogCp9/OyjjO68ATE4LY4EtU5n3XvLpXYYaDINg=' 'wasm-unsafe-eval' https://cloud.umami.is; style-src 'self' 'unsafe-inline'; img-src 'self' data: blob:; media-src 'self' data: blob:; connect-src 'self' data: blob: https://cloud.umami.is https://gateway.umami.is; worker-src 'self' blob:; object-src 'none'; base-uri 'self'; form-action 'self'">
 <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
 <meta name="theme-color" content="#f5dcbc">
 <meta name="color-scheme" content="light only">
@@ -12,12 +12,13 @@
 <link rel="stylesheet" href="src/style.css">
 <link rel="stylesheet" href="src/ui187.css">
 <script>/* 303 ui2611 ?ui2611: the new look 단계 1 (fonts/fonts.css, fonts/fonts-ja.css: 316 ja M PLUS Rounded 1c, src/ui2611.css, src/ui/ui2611.js); ?q=low, 그래픽 낮음 or no backdrop-filter: opaque panels (data-ui2611="low"). tools/build-web.mjs: UI2611 false takes this script and the files out; UI880 (0.88.0) runs it without ?ui2611. No gfx kept yet: config.js picks low at 2 GB or less */ { /* release build: 0.88.0, the ui2611 look for everyone */ const d = document.documentElement, s = location.search; let g = null; try { g = JSON.parse(localStorage.getItem('toyhabitat.prefs') || '{}').gfx; } catch { /* broken prefs */ } d.dataset.ui2611 = /[?&]q=low\b/.test(s) || g === 'low' || g == null && navigator.deviceMemory <= 2 || !CSS.supports('backdrop-filter', 'blur(1px)') && !CSS.supports('-webkit-backdrop-filter', 'blur(1px)') ? 'low' : '1'; const css = h => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: h })), fonts = () => { css('fonts/fonts.css'); css('fonts/fonts-ja.css'); }; css('src/ui2611.css'); /* 381 ①: a new visitor gets the fonts once main.js has put up the first screen (toy:first; the start card up first in the system font, then font-display swap); one with the service worker (the files cached) at once */ navigator.serviceWorker?.controller ? fonts() : addEventListener('toy:first', fonts, { once: true }); addEventListener('toy:first', () => import('./src/ui/ui2611.js'), { once: true }); /* 381 ①: after the first screen too (its thumbs.js pulls figure·mythic·growth, about 130 KB, that raced the last modules on 4G); it reads the game when it runs */ }</script>
+<script>/* hatch373 384: 부화 결과 화면 = 373 안2 확정(흐린 서식지 무대 + 테이프 메모 카드, 안1의 형광펜 이름·시리즈 칸 줄), 359 (가) 수첩(ui356 안2, 2t (나) 아님)이 켜진 때 늘 (src/hatch373/hatch373.css, src/hatch373/hatch373.js, nest.js <hatch373> 등장 0.6초·확정 알 1.2초). 손글씨는 ui356 스크립트가 받은 fonts/ui356/hand.css(OFL). 406 ①: 기본 모습(ui2611, ?ui=1~4 시안 아님)에서도 켬 — 그때는 손글씨 fonts/ui356/hand.css를 이 스크립트가 받음(첫 화면 뒤, ui356 스크립트와 같은 때). tools/build-web.mjs: HATCH373 false면 이 스크립트·src/hatch373/·nest.js <hatch373> 줄이 빌드에서 빠짐 */ { const d = document.documentElement, u = d.dataset.ui356; if (d.dataset.ui2611 && (u == null || u === '2') && !d.dataset.ui356t) { d.dataset.hatch373 = '1'; document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'src/hatch373/hatch373.css' })); if (u == null) { const f = () => document.head.append(Object.assign(document.createElement('link'), { rel: 'stylesheet', href: 'fonts/ui356/hand.css' })); navigator.serviceWorker?.controller ? f() : addEventListener('toy:first', f, { once: true }); } addEventListener('DOMContentLoaded', () => import('./src/hatch373/hatch373.js')); } }</script>
 <link rel="icon" href="assets/icons/icon-192.png">
 <link rel="apple-touch-icon" href="assets/icons/icon-180.png">
 <link rel="manifest" href="manifest.webmanifest">
 <meta name="apple-mobile-web-app-title" content="토이브룩">
 <script>/* inbox 62: was this page served by a service worker (src/ui/offline.js) */ self.swAt = !!navigator.serviceWorker?.controller;</script>
-<meta name="build" content="toybrook-0.88.1-375d7e92">
+<meta name="build" content="toybrook-0.88.2-99a9561f">
 <script type="importmap">{ "imports": { "three": "./vendor/three.module.min.js" } }</script>
 <script>/* inbox 61 A: a first visit (no save) goes from 시작 straight to its first egg: the 3D code it needs is asked for now */
 try { if (!localStorage.getItem('toyhabitat.save')) for (const u of ['vendor/three.module.min.js', 'src/habitat/habitat.js', 'src/ui/play.js', 'src/habitat/meadow/props.js', 'vendor/GLTFLoader.js'])
@@ -31,7 +32,7 @@ try { if (!localStorage.getItem('toyhabitat.save')) for (const u of ['vendor/thr
 </div>
 <div class="wrap"><div class="stage" id="stage">
   <!-- 26-1: until the world map is up. The bar: what has arrived of the first screen's files (data-bytes: tools/build-web.mjs writes it) -->
-  <div class="boot" id="boot" data-bytes="1621221" role="progressbar" aria-label="불러오는 중"><div><b>토이브룩</b><p class="lbar"><i></i></p><p class="ltip"></p></div></div>
+  <div class="boot" id="boot" data-bytes="1623809" role="progressbar" aria-label="불러오는 중"><div><b>토이브룩</b><p class="lbar"><i></i></p><p class="ltip"></p></div></div>
   <script>(() => { const b = document.getElementById('boot'), i = b.querySelector('i'), N = +b.dataset.bytes; let k = 0;
     (function f() { if (!b.isConnected || document.getElementById('intro')?.hidden === false) return; /* 176: not under the intro card (170 A keeps #boot there) */ const n = performance.getEntriesByType('resource').reduce((s, e) => s + (e.decodedBodySize || 0), 0);
       k = Math.max(k, Math.min(0.97, n / N)); i.style.width = (k * 100).toFixed(1) + '%'; setTimeout(f, 100); })(); })();</script>
@@ -106,7 +107,8 @@ try { if (!localStorage.getItem('toyhabitat.save')) for (const u of ['vendor/thr
     <h2>새 소식 <small data-ver></small></h2>
     <ul>
       <li data-upd><i aria-hidden="true">🔄</i><span>새 판이 나오면 위에 「새로 고침」 띠가 떠요</span></li>
-      <li data-top><i aria-hidden="true">✨</i><span>새 판 0.88.1: 새 재질 「파스텔 법랑」이 이슬 코팅 자리에 같은 확률로 나오고, 동물마다 꼭 맞는 모자와 목 장식이 생겼어요. 첫눈 옷장이 그림 카드와 미리보기로 바뀌고 입혀 볼 동물이 가운데에 잘 보여요. 눈 이글루 문을 고치고, 모든 치장이 목에 꼭 맞고 볏·뿔·귀를 덮거나 뚫지 않게 자리를 고쳤어요</span></li>
+      <li data-top><i aria-hidden="true">✨</i><span>새 판 0.88.2: 새 부화 화면이 켜지고, 큰 단추는 한 번에 하나만 떠요. 입어 보기를 열면 동물이 바로 보여요</span></li>
+      <li><i aria-hidden="true">✨</i><span>새 판 0.88.1: 새 재질 「파스텔 법랑」이 이슬 코팅 자리에 같은 확률로 나오고, 동물마다 꼭 맞는 모자와 목 장식이 생겼어요. 첫눈 옷장이 그림 카드와 미리보기로 바뀌고 입혀 볼 동물이 가운데에 잘 보여요. 눈 이글루 문을 고치고, 모든 치장이 목에 꼭 맞고 볏·뿔·귀를 덮거나 뚫지 않게 자리를 고쳤어요</span></li>
       <li><i aria-hidden="true">✨</i><span>새 판 0.88.0: 화면을 새로 단장했어요</span></li>
       <li><i aria-hidden="true">🔤</i><span>둥근 새 글꼴과 부드러운 크림색 판으로 모든 화면이 바뀌었어요</span></li>
       <li><i aria-hidden="true">🥚</i><span>새 부화 무대: 등급 색 빛 속에서 알이 열리고, 「모두 까기」로 남은 알을 한 번에 까서 한 장에 모아 봐요</span></li>

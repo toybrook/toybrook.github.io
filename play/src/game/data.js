@@ -1421,8 +1421,10 @@ for (const p of PROPS) { p.list = p.price; if (p.price > 0) p.price = Math.max(5
 // slots (need: hab, night, sky (photo.js SKIES), prop placed in that habitat), all filled = its prop. news, mail: once a run.
 // Fixed rewards, nothing random, nothing paid; the odds and pity never change for one. next (241 A): the sheet's 한 줄 달력 「다음: name M월 D일」
 // (KST 'MM-DD' of the run's year), shown while it is after the run's end
+// 406 ④: 겨울 별빛 축제가 시작하는 날(KST 'MM-DD') 한 곳. 첫눈 시트의 「다음: …」 예고와 LANTERN.start가 이 값을 읽음 — 날짜를 바꿀 때는 이 줄만
+export const FEST_START = '12-15'; // 408 ①: 12-22 -> 12-15 (출시 목록 합의 「겨울 별빛 축제 12/15쯤」)
 export const EVENTS = [
-  { id: 'firstsnow', name: $t('첫눈'), icon: '❄️', start: '11-28', days: 14, next: { name: $t('겨울 별빛 축제'), at: '12-22' }, // 241 A: 12-05 -> 11-28 (~12-11 23:59)
+  { id: 'firstsnow', name: $t('첫눈'), icon: '❄️', start: '11-28', days: 14, next: { name: $t('겨울 별빛 축제'), at: FEST_START }, // 241 A: 12-05 -> 11-28 (~12-11 23:59)
     coin: { name: $t('눈송이'), icon: '❄️', hearts: 2 },
     earn: { day: 15, pet: 5, pile: 7, luck: 0.15 },
     // 15-2 look: the weather odds (snow in every habitat; the snow habitat clearer, for its aurora nights, x aurora bright), cover:

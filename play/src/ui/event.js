@@ -76,8 +76,12 @@ async function tryOpen(a) {
   const h = a.stored ? null : habitatOf(a), T = tryOn = { a, now: spare ? [...was, spare] : [...was], w0: was.join(), h, back: at() };
   box.hidden = true; tryDraw(); bar.hidden = false; document.body.classList.add('evtrying');
   if (!h) return;
-  if (h !== at()) await nav?.go(h);
-  if (tryOn !== T) return; T.on = at() === h; T.cam = !!(T.on && hab()?.tryCam?.(a.id)); if (!T.cam) toast($t('지금은 볼 수 없어요'));
+  if (h !== at()) { // 406 ③: the camera goes to the friend as soon as the habitat's animals are out (main.js enter sets api before warm), not after warm's ~5 s on slow 4G
+    const was = hab(), go = nav?.go(h); let done = false; go?.then?.(() => { done = true; }, () => { done = true; });
+    while (!done && tryOn === T && !T.cam) { await new Promise(r => requestAnimationFrame(r)); if (at() === h && hab() && hab() !== was) T.cam = !!hab().tryCam?.(a.id); }
+    await go;
+  }
+  if (tryOn !== T) return; T.on = at() === h; if (!T.on) T.cam = false; else if (!T.cam) T.cam = !!hab()?.tryCam?.(a.id); if (!T.cam) toast($t('지금은 볼 수 없어요'));
 }
 function tryEnd(save, stay) { // stay: ended on its own (tick), no going back: the user went elsewhere
   const T = tryOn; if (!T) return; tryOn = null; const { a, now } = T, was = a.wear || []; // off first: the saves below tick

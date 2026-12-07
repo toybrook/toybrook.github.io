@@ -1092,7 +1092,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // 158 (160 A: public): the next 신수 of this habitat (MYTHIC152: the unicorn in the meadow, the white deer on the snow)
   const guests = MYTHIC.slice(1).filter(m => m.habitat === habId).map(m => guestLayer(m, { scene, ctx: habitat.ctx, ui, open, nearest, view, puff }));
   const label = a => `${a.rec.nm ? a.rec.nm + ' · ' : ''}${kindName(a.rec)} · ${STAGE_NAME[a.look.stage]}`;
-  const height = a => new THREE.Box3().setFromObject(a.look.obj).max.y - a.obj.position.y;
+  // 406 ③: its model's own height (data.js MODELS, sized): for a look with nothing to measure yet (an empty box gave -Infinity)
+  const roughH = a => { const m = MODELS[SP[a.rec.species]?.model]?.[a.look?.stage]; return m ? m.h * m.s - (m.sink || 0) : 1; };
+  const height = a => { const b = new THREE.Box3().setFromObject(a.look.obj), r = roughH(a), h = b.isEmpty() ? 0 : b.max.y - a.obj.position.y; return h < 0.5 * r ? r : h; }; // 406 ③: under half its model's height = a part of it in so far (Slow 4G: the legs alone): its model's height
 
   // tap an animal: a pat, and the camera follows it. Twice quickly (inbox 14): 정면 on an animal, or the ground there to the middle.
   // A tap is one finger that didn't move; two-finger gestures never count.
@@ -1228,9 +1230,10 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // (the corners of its parts' boxes projected; a few rounds, the size goes as 1/distance). Big or small, the same share of the screen.
   const fitCam = new THREE.PerspectiveCamera(), pts = [], at = new THREE.Vector3(), v3 = new THREE.Vector3();
   function fit(a, fill, phi, theta) {
-    pts.length = 0; a.look.obj.updateMatrixWorld(true);
+    pts.length = 0; a.look.obj.updateWorldMatrix(true, true); // 406 ③: its parents too (before the first frame drawn after the trip they still had the old place: the first distance came out 4.3 for 22)
     a.look.obj.traverse(o => { if (!o.isMesh || o.isSkinnedMesh || !o.visible && !o.userData.stand) return; const g = o.geometry; if (!g.boundingBox) g.computeBoundingBox(); const b = g.boundingBox;
       for (let i = 0; i < 8; i++) pts.push(new THREE.Vector3(i & 1 ? b.max.x : b.min.x, i & 2 ? b.max.y : b.min.y, i & 4 ? b.max.z : b.min.z).applyMatrix4(o.matrixWorld)); });
+    const ys = pts.map(q => q.y - a.position.y), h0 = roughH(a); fit.real = pts.length > 0 && Math.max(...ys) >= 0.5 * h0 && Math.min(...ys) <= 0.3 * h0; if (!fit.real) { const p = a.position, h = h0; pts.push(new THREE.Vector3(p.x, p.y, p.z), new THREE.Vector3(p.x, p.y + h, p.z)); } // 406 ③: no part to measure yet, or a part of it (top under half its model's height, or nothing near its feet: the head alone came first, a close-up on 4G): its model's height with what came
     fitCam.copy(camera); at.set(a.position.x, a.position.y + lift, a.position.z);
     let d = 4 * lift + 2;
     for (let i = 0; i < 6; i++) {
@@ -1665,13 +1668,17 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       glows?.dispose(); scat?.dispose(); spotMesh?.geometry.dispose(); spotMat?.dispose(); /* 194 0-5 */ habitat.dispose?.(); for (const g of guests) g.dispose(); controls.dispose(); unhook(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); boxEl.remove(); perfEl?.remove(); }, // replaced (21-3b, main.js)
     look(id) { const a = actors.get(id); if (!a) return false; setFocus(a); front(); watch = true; return true; }, // inbox 20: follow one and turn to its face (friends list, 「연못에서 보기」); 26-4 a touch lets go
     tryCam(id) { if (id == null) return void (tryK && (tryOff(), setFocus(null))); const a = actors.get(id); if (!a) return false; // 347 입혀 보기: on (its id) / off (null: and not followed)
-      setFocus(a); front(); let turn = TRY_TURN, r = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + turn); // 347: the first of these turns with no prop (a tree, a hay roll) round the camera or before it, else the usual one (props in the way fade)
+      setFocus(a); front(); tryK = { a, hid: new Set(), turn: TRY_TURN }; viewUp(); let turn = TRY_TURN, r = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + turn); // 406 ③: the view offset first (the fit reads the camera's projection: without it the first distance came out 13.6 for 22) // 347: the first of these turns with no prop (a tree, a hay roll) round the camera or before it, else the usual one (props in the way fade)
       for (const t of [TRY_TURN, -TRY_TURN, 2 * TRY_TURN, -2 * TRY_TURN, 0]) { const d = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + t); if (!inSolid(v3.setFromSphericalCoords(d, TRY_PHI, faceOf(a) + t).add(at), at)) { turn = t; r = d; break; } }
-      tryK = { a, hid: new Set(), turn }; glide.radius = r; glide.phi = TRY_PHI; viewUp();
+      tryK.turn = turn; glide.radius = r; glide.phi = TRY_PHI; viewUp();
+      // 406 ③: no 0.7 s glide from where the camera was (from the habitat's far view it passed over empty ground): at once on it, at this
+      // first distance (its model's height while the model is coming); the measures below ease it from there
+      tw = null; controls.target.set(a.position.x, a.position.y + lift, a.position.z); camera.position.copy(controls.target).add(v3.setFromSphericalCoords(r, TRY_PHI, faceOf(a) + turn));
       // 403: opened right after the trip to its habitat (event.js tryOpen: nav.go) its model is still coming: the first fit measured a part of it
       // (1.2 lift: the reindeer's head off the top; or close on its body). Fit again, its middle too, each frame till the measure holds 0.5 s (10 s at most)
-      { let n = 0, still = 0; const again = () => { if (dead || tryK?.a !== a || glide == null || ++n > 600 || still > 30) return; const l = 0.5 * height(a), d0 = glide.radius; if (Math.abs(l - lift) > 0.02 * lift) lift = l;
-        const d = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + tryK.turn); if (Math.abs(d - d0) > 0.02 * d) { glide.radius = d; still = 0; } else still++; requestAnimationFrame(again); }; requestAnimationFrame(again); }
+      // 406 ③: 15 s at most by the clock (600 frames was 20 s at 30 fps); a measure from its model's height alone (no part yet) never counts as holding
+      { const t0 = performance.now(); let still = 0; const again = () => { if (dead || tryK?.a !== a || glide == null || performance.now() - t0 > 15000 || still > 30) return; const l = 0.5 * height(a), d0 = glide.radius; if (Math.abs(l - lift) > 0.02 * lift) lift = l;
+        const d = fit(a, TRY_FILL, TRY_PHI, faceOf(a) + tryK.turn); if (Math.abs(d - d0) > 0.02 * d) { glide.radius = d; still = 0; } else if (fit.real) still++; requestAnimationFrame(again); }; requestAnimationFrame(again); }
       return true; },
     trying: () => !!tryK, // 347: ui/event.js ends its bar when the view went (꾸미기, 하늘 보기, 기차, 사진 모드)
     centreOn(id) { const a = actors.get(id); if (!a) return false; centre(a.obj.position); return true; }, // 236 B (?tut228) Q14 나: the tutorial brings an animal off screen back (no follow)

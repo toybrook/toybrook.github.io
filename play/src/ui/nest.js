@@ -28,6 +28,9 @@ import { openOdds } from './odds.js';
 const $ = id => document.getElementById(id);
 const nameOf = kindName;
 const sleep = ms => new Promise(r => setTimeout(r, ms));
+// <hatch373>
+const H373 = typeof document !== 'undefined' && !!document.documentElement.dataset.hatch373; // 384 (373 안2): the hatch in 0.6 s (확정 알 1.2 s), a tap skips it, 움직임 줄이기: none (hatchSlot below); src/hatch373/ draws the card
+// </hatch373>
 const RC201 = !!document.documentElement.dataset.ui187; // 202 B (?rc200 다듬기): the nest's 20 places and the gauges' bars
 const gaugesOf = type => Object.keys(pityOf(type)).sort((a, b) => RANK[a] - RANK[b]); // 75: each egg kind its own
 // the habitat an egg type comes from (the hatch slots are shared, so a pond egg can hatch in the meadow)
@@ -176,6 +179,10 @@ export function initNest(nav) {
     const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
     if (cur) {
       const { look, egg } = cur;
+      // <hatch373>
+      if (cur.k373) cur.t0 = now - cur.k373(now) * 1000; // 373: the egg's clock played fast (hatchSlot)
+      if (H373 && cur.p373 !== look.fig) { cur.p373 = look.fig; look.obj.traverse(o => { if (o.isPoints) o.visible = false; }); } // 376 ⑦: no sparkles round the figure here (전설·은하 too; the habitat's and the codex's keep theirs)
+      // </hatch373>
       if (egg && cur.t0 != null) {
         const k = (now - cur.t0) / 1000;
         if (k >= HATCH.pop && !look.obj.visible) { look.obj.visible = true; look.appear(); }
@@ -230,6 +237,39 @@ export function initNest(nav) {
     stageEl.classList.toggle('sec263', sec); if (sec) st.glow.style.setProperty('--gc', '#ffd24a');
     // </sec263>
     let hand = false; // 384: true while the 2611 hand trial holds the egg (set in the block below, out of every build)
+    // <hatch373> 384 (373 안2): the shell cracks and the figure is set down in 0.4 s (the egg's clock from just before the crack, 3.6x),
+    // the card then and its stamp in 0.2 s (src/hatch373/): 0.6 s. A guaranteed egg first: its full gauge flies in and the egg becomes
+    // the guaranteed one, 0.6 s more (376 ⑤: 1.2 s in all). A tap (a click: the card comes after the finger is up, so that tap never lands on
+    // its button): in the upgrade, on to the 0.6 s hatch at once; in the hatch, the figure and the card at once. 움직임 줄이기 (calm()): no beats.
+    // No flash, no light. With the hand trial on the 2611 stage the hand holds the egg as before (376 code review ⑦: its own beats, below; `hand`)
+    if (H373 && !hand) {
+      const c = cur, K0 = HATCH.crack - 0.05, SPD = 3.6; let skip = calm(), up = !!r.sure && !skip, go, cut, a = null;
+      const skipped = new Promise(res => { go = res; }), cutP = new Promise(res => { cut = res; });
+      let t1 = performance.now(); const at = s => Promise.race([sleep(Math.max(0, t1 + s * 1000 - performance.now())), skipped]);
+      const end = () => { if (c.egg) { st.scene.remove(c.egg.group); c.egg.dispose(); c.egg = null; } c.k373 = null; c.look.obj.visible = true; }; // 376 ⑥: this hatch's, not whatever cur is by then
+      const tap = e => {
+        if (tok !== run || e.target === el || e.target.closest?.('[data-close]')) return; // 닫기 · the backdrop: closes quietly, as before
+        if (up) { up = false; a?.finish(); cut(); return; }
+        if (skip) return; skip = true; end(); go();
+      };
+      if (skip) { end(); go(); } else el.addEventListener('click', tap, true);
+      try {
+        if (r.sure) {
+          if (up) { const f = gaugeIn(r.rarity); a = [...document.querySelectorAll('.flyg')].pop()?.getAnimations()[0] ?? null; if (a) a.playbackRate = 1100 / 450; await Promise.race([f, cutP]); if (tok !== run) return; }
+          shown = { ...shown, [r.rarity]: 0 }; drawGauges();
+          if (c.egg) { st.scene.remove(c.egg.group); c.egg.dispose(); c.egg = makeEgg(eggMat(r.rarity), light, { sec }); st.scene.add(c.egg.group); } // now it is the guaranteed egg
+          if (up) { await Promise.race([sleep(150), cutP]); if (tok !== run) return; }
+          up = false;
+        }
+        t1 = performance.now(); if (!skip) { c.k373 = now => K0 + (now - t1) / 1000 * SPD; sfx('tok'); }
+        await at((HATCH.pop - K0) / SPD); if (tok !== run) return;
+        sfx('hatch'); if (sec) sfx('level'); cry(r.animal); shown = null; drawGauges();
+        await at((HATCH.end - K0) / SPD); if (tok !== run) return;
+        end(); card(r.animal, r);
+      } finally { el.removeEventListener('click', tap, true); }
+      return;
+    }
+    // </hatch373>
     await sleep(400); if (tok !== run) return;
     if (r.sure) {
       await gaugeIn(r.rarity); if (tok !== run) return;

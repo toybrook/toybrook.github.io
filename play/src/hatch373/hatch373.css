@@ -1,0 +1,134 @@
+/* 384 부화 결과 화면 (373 안2 확정 + 안1의 형광펜 이름·시리즈 칸 줄): a page of the 359 (가) notebook set down on the desk.
+   The habitat stays behind, out of focus; the figure stands in front of it on a soft shadow; under it a ruled index card taped down,
+   the name highlighted, the rarity's mark on its corner (hatch373.js mark(): 연필 동그라미 · 고무 도장 · 포일 스티커 · 밀랍 봉인 + 옆 손글씨),
+   the series' cells in the card, the new cell a sticker. No light, no rays, no sparkles (nest.js <hatch373> hides the figure's own), no glowing disc.
+   #nest#nest#nest:has(#nstage:not([hidden])) = the stage is shown (synchronous: nest.js stageOn sizes the canvas right after); it outranks ui2611/ui356's :has() rules without !important.
+   Words stay the game's (nest.js card()); this file only places and dresses them. */
+:root[data-hatch373]{--h3-bg:#FFFDF6;--h3-rule:#DDD8CE;--h3-grid:#E7E2D8;--h3-tab:#EFEAE0;--h3-ink:#33302B;--h3-ink3:#6E675E;--h3-acc:#D8452E;--h3-accT:#B93A26;--h3-mint:#BFE3D0;--h3-lem:#F6E27A;--h3-kraft:#CFB089;
+  --h3-fh:'Gaegu','Yomogi',var(--u26-fj,sans-serif);
+  --h3-cut:drop-shadow(1.5px 0 0 #fff) drop-shadow(-1.5px 0 0 #fff) drop-shadow(0 1.5px 0 #fff) drop-shadow(0 -1.5px 0 #fff) drop-shadow(0 1px 1.5px rgba(51,48,43,.35))}
+:root[data-hatch373]:lang(ja){--h3-fh:'Yomogi',var(--u26-fj,sans-serif)}
+:root[data-hatch373]:lang(ja) #nest :is(.nname,.h373ch b,.h373mk text,.h373word,.nbtns button){font-synthesis:weight}
+#nest#nest#nest{--h3-rc:#8A8178}
+#nest#nest#nest[data-h373r=rare]{--h3-rc:#2F6FB5}
+#nest#nest#nest[data-h373r=heroic]{--h3-rc:#6A4EB8}
+#nest#nest#nest[data-h373r=legendary]{--h3-rc:#C48A1C}
+
+/* what goes: rays, sparkles, the disc, the glow and flash, the ✦ round 치장 발견, the dots of the series line (the cells say it) */
+#nest#nest#nest:has(#nstage:not([hidden])) :is(.u26rays,.u26sp,.u26ped,.u26ser,.nglow,.nsecret i){display:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .nstage::after,#nest#nest#nest:has(#nstage:not([hidden])) .nstage::before{display:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .nstage.secret{box-shadow:none}
+/* the rarity's word: the mark draws it; the chip stays for a screen reader (the mark is aria-hidden) */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nchips{position:absolute;width:1px;height:1px;margin:-1px;padding:0;overflow:hidden;clip:rect(0 0 0 0);clip-path:inset(50%);white-space:nowrap;border:0}
+
+/* the desk: the habitat out of focus behind */
+#nest#nest#nest:has(#nstage:not([hidden])){background:rgba(247,240,226,.42);-webkit-backdrop-filter:blur(9px) saturate(.85);backdrop-filter:blur(9px) saturate(.85)}
+#nest#nest#nest:has(#nstage:not([hidden])) .nsheet{position:absolute;inset:0;top:0;padding:0;border-radius:0;background:none;box-shadow:none;overflow:visible;color:var(--h3-ink);font-family:var(--u26-fj,inherit)}
+#nest#nest#nest:has(#nstage:not([hidden])) .chead{top:var(--sa-t);right:4px;padding:12px 0 0}
+/* 376 ⑧: the close X on a paper disc, readable over any habitat */
+#nest#nest#nest:has(#nstage:not([hidden])) .chead [data-close]{color:var(--h3-ink);border:1.5px solid var(--h3-ink);border-radius:50%;background:var(--h3-bg);box-shadow:0 1px 3px rgba(51,48,43,.3)}
+#nest#nest#nest:has(#nstage:not([hidden])) .u26top{top:calc(14px + var(--sa-t));left:14px;right:58px;align-items:flex-start}
+#nest#nest#nest:has(#nstage:not([hidden])) .ntop{left:0;right:0;top:calc(112px + var(--sa-t));height:min(360px,43dvh);margin:0;border:0;border-radius:0;background:none;box-shadow:none;transform:none;overflow:visible}
+#nest#nest#nest:has(#nstage:not([hidden])) .ntop::before{display:none}
+/* where it stands: a soft shadow on the desk, not a disc */
+#nest#nest#nest:has(#nstage:not([hidden])) .ntop::after{content:'';position:absolute;z-index:0;left:50%;top:calc(73% - 10px);width:190px;height:26px;margin-left:-95px;border-radius:50%;background:radial-gradient(closest-side,rgba(51,40,30,.3),rgba(51,40,30,0));pointer-events:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .nstage{z-index:1}
+#nest#nest#nest:has(#nstage:not([hidden])) .nlow{left:calc(16px + var(--sa-l));right:calc(16px + var(--sa-r));top:auto;bottom:calc(16px + var(--sa-b))}
+
+/* the index card: white, blue rules, a red head line, two strips of tape, set down a little crooked */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard:not([hidden]){position:relative;flex:none;display:flex;flex-direction:column;align-items:stretch;padding:12px 18px 14px;overflow:visible;text-align:left;color:var(--h3-ink);transform:rotate(-.8deg);box-shadow:0 2px 3px rgba(51,48,43,.18),0 10px 22px rgba(51,48,43,.18);
+  background:linear-gradient(#E9A99B,#E9A99B) 0 50px/100% 1.5px no-repeat,repeating-linear-gradient(transparent 0 23px,#D3E0E9 23px 24px) 0 51px/100% calc(100% - 51px) no-repeat,#fff}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard:not([hidden])::before,#nest#nest#nest:has(#nstage:not([hidden])) .ncard:not([hidden])::after{content:'';position:absolute;top:-11px;width:64px;height:22px;background:var(--h3-mint);opacity:.88;pointer-events:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard:not([hidden])::before{left:18px;transform:rotate(-6deg)}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard:not([hidden])::after{left:44%;transform:rotate(4deg)} /* clear of the mark on the right corner (the side word sits above the tape's line) */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard>*{order:1}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .h373cells{order:2}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .u26rw{order:3}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard #ngauges{order:4}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns{order:5}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nload{order:6}
+/* the name: hand-written, two lines at most (ja names are long), a lemon highlighter stroke under it (안1) */
+#nest#nest#nest:has(#nstage:not([hidden])) .nname{margin:0;padding-right:82px;min-height:38px;font-family:var(--h3-fh);font-weight:700;font-size:calc(30px*var(--fs));line-height:1.25;color:var(--h3-ink);white-space:normal;-webkit-line-clamp:2;line-clamp:2;
+  text-decoration:underline;text-decoration-color:var(--h3-lem);text-decoration-thickness:.38em;text-underline-offset:-.22em;text-decoration-skip-ink:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .nname small{display:inline-block;margin-left:6px;font-family:var(--u26-fj,inherit);font-weight:400;font-size:calc(14px*var(--fs));color:var(--h3-ink3)}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard :is(.nwhy,.nsecret){margin:4px 0 0;padding:0;font-size:calc(13px*var(--fs));line-height:1.4;color:var(--h3-ink3);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nwhy{margin-top:8px;line-height:24px}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nwhy.away{color:var(--h3-accT);white-space:normal}
+/* 치장 발견!: a kraft tag with a punched hole, the words the game's */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nsecret{white-space:normal}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nsecret em{display:table;margin:0 0 4px;padding:2px 10px 2px 17px;background:radial-gradient(circle at 9px 50%,var(--h3-bg) 2.6px,rgba(51,48,43,.5) 3.1px,transparent 3.6px),var(--h3-kraft);-webkit-background-clip:border-box;background-clip:border-box;-webkit-text-fill-color:currentColor;color:#3A2D1C;font-family:var(--h3-fh);font-weight:700;font-size:calc(15px*var(--fs));clip-path:polygon(7px 0,100% 0,100% 100%,7px 100%,0 50%);transform:rotate(-3deg);animation:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nsecret small{display:block;margin-top:2px;opacity:1}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .u26rw{justify-content:flex-start;margin:8px 0 0;font-size:calc(13px*var(--fs));color:var(--h3-ink)}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .u26rw span+span::before{background:var(--h3-ink3)}
+#nest#nest#nest:has(#nstage:not([hidden])) .nlow:has(>#ncard:not([hidden])) #ngauges{margin-top:8px;padding-top:0;gap:6px}
+#nest#nest#nest:has(#nstage:not([hidden])) .nlow:has(>#ncard:not([hidden])) #ngauges .gauge{background:none;border:1.5px dashed #B9B1A4;border-radius:8px;box-shadow:none;color:var(--h3-ink)}
+#nest#nest#nest:has(#nstage:not([hidden])) .nlow:has(>#ncard:not([hidden])) #ngauges .gauge b{white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+:root[data-hatch373]:lang(ja) #nest#nest#nest:has(#nstage:not([hidden])) .nlow:has(>#ncard:not([hidden])) #ngauges .gauge b{font-size:calc(12px*var(--fs));letter-spacing:-.03em} /* 373 판정 6: レジェンドのかけら in one line */
+#nest#nest#nest:has(#nstage:not([hidden])) .nlow:has(>#ncard:not([hidden])) #ngauges .gauge svg{filter:contrast(1.6) brightness(.85)} /* 373 판정 23 */
+/* the buttons: (가)'s — red flat 10px for 서식지로 보내기 / 확인, ink words for the rest; the words are the game's text */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns{margin-top:auto;padding-top:10px;gap:0}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns .go{min-height:48px;height:auto;border:0;border-radius:10px!important;background:var(--h3-acc);color:#fff;box-shadow:none;font-family:var(--h3-fh);font-weight:700;font-size:calc(19px*var(--fs))}
+:root[data-hatch373]:lang(ja) #nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns .go{font-family:var(--u26-fj,inherit);font-size:calc(17px*var(--fs))} /* 373 판정 17: Yomogi is too thin on red */
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns .go:active{background:var(--h3-accT)}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .nbtns .sb{min-height:44px;border:1.5px solid #B9B1A4;border-radius:8px;background:none;color:var(--h3-ink3);font-size:calc(15px*var(--fs));text-decoration:none} /* 373 판정 16: a pencil box shows where to tap */
+#nest#nest#nest:has(#nstage:not([hidden])) .u26all{height:44px;margin-left:auto;margin-top:4px;padding:0 10px;border:1.5px solid var(--h3-ink);border-radius:10px;background:#fff;box-shadow:0 1px 2px rgba(51,48,43,.2);color:var(--h3-ink);font-family:var(--h3-fh);font-weight:700;font-size:calc(15px*var(--fs))}
+#nest#nest#nest:has(#nstage:not([hidden])) :focus-visible{outline:2.5px solid var(--h3-ink);outline-offset:2px}
+
+/* the marks (hatch373.js mark()); on the card: its right corner, half off the card */
+.h373mark{position:absolute;z-index:3;pointer-events:none}
+#nest#nest#nest:has(#nstage:not([hidden])) .ncard .h373mark{right:2px;top:-40px;width:92px;height:92px;transform:rotate(8deg)}
+.h373mk{display:block;width:100%;height:100%;overflow:visible}
+.h373mk text{font-family:var(--h3-fh);font-weight:700;letter-spacing:.02em}
+.h373mk-common .loop{stroke:#4A4640;stroke-width:3;stroke-linecap:round}
+.h373mk-common text,.h373mk-other text{fill:#4A4640}
+.h373mk-rare{mix-blend-mode:multiply;opacity:.92}
+.h373mk-rare .ink :is(circle,path){stroke:#2F6FB5}
+.h373mk-rare .ink text{fill:#2F6FB5}
+.h373mk-heroic{filter:drop-shadow(0 1.5px 1.5px rgba(51,48,43,.35))}
+.h373mk-heroic .rim{fill:#fff;stroke:#fff;stroke-width:8;stroke-linejoin:round}
+.h373mk-heroic .emb{stroke:rgba(75,53,146,.45);stroke-width:1.3;stroke-dasharray:2.5 3}
+.h373mk-heroic text{fill:#3E2A84}
+.h373mk-legendary{filter:drop-shadow(0 2px 1.5px rgba(51,48,43,.35))}
+.h373mk-legendary .disc{fill:none;stroke:rgba(90,58,8,.5);stroke-width:2.2}
+.h373mk-legendary .lip{fill:none;stroke:rgba(255,232,176,.55);stroke-width:1}
+.h373mk-legendary .dot{fill:rgba(90,58,8,.45)}
+/* 376 ③: the crown pressed into the wax (a dark press, a light lip under it), no word in it */
+.h373mk-legendary .crown{fill:rgba(90,52,4,.55);stroke:rgba(70,40,2,.7);stroke-width:1.2;stroke-linejoin:round}
+.h373mk-legendary .crown.sh{fill:none;stroke:rgba(255,236,190,.75);stroke-width:1.2}
+/* …and its word written beside the seal by hand, in the seal's amber ink (aria-hidden: the chip says it) */
+.h373word{position:absolute;z-index:3;right:94px;top:-34px;margin:0;font-family:var(--h3-fh);font-weight:700;font-size:calc(22px*var(--fs));line-height:1;white-space:nowrap;color:#8A5A0C;rotate:-5deg;text-shadow:0 0 2px var(--h3-bg),0 0 4px var(--h3-bg);pointer-events:none}
+:root[data-hatch373]:lang(ja) .ncard .h373word{font-size:calc(20px*var(--fs))}
+
+/* the cells (안1): the series' twelve in a row in the card, numbered; owned = a pencil tick, this one (owned) = circled, the new one = the figure's sticker */
+.h373cells{margin:10px 0 0;min-width:0}
+.h373ch{display:flex;align-items:baseline;gap:8px;margin:0 0 4px;font-size:calc(12px*var(--fs));color:var(--h3-ink3)}
+.h373ch b{font-family:var(--h3-fh);font-weight:700;font-size:calc(16px*var(--fs));color:var(--h3-ink);white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+.h373row{display:grid;grid-template-columns:repeat(12,minmax(0,1fr));gap:3px;margin:0;padding:0;list-style:none}
+.h373row li{position:relative;aspect-ratio:1;border:1.2px dashed #C9C2B6;border-radius:4px;background:var(--h3-bg)}
+.h373row li small{position:absolute;left:2px;top:0;font-size:7.5px;line-height:1.2;color:#9A9286}
+.h373row li.got{border-style:solid;border-color:var(--h3-rule);background:var(--h3-tab) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M5 11l3.4 3.2L15.5 5.5' fill='none' stroke='%234A4640' stroke-width='2' stroke-linecap='round' stroke-linejoin='round'/%3E%3C/svg%3E") center 60%/62% no-repeat}
+.h373row li.this{border:1.2px solid var(--h3-rule);background:var(--h3-tab) url("data:image/svg+xml,%3Csvg xmlns='http://www.w3.org/2000/svg' viewBox='0 0 20 20'%3E%3Cpath d='M4 11C3 6 8 3 12 3.6S18 8 16.6 13 9 18 5.4 15.6 3.4 9 9 5' fill='none' stroke='%23D8452E' stroke-width='1.6' stroke-linecap='round'/%3E%3C/svg%3E") center/88% no-repeat}
+.h373row li.new{z-index:1;border:1.5px solid var(--h3-ink);background:var(--h3-lem)}
+.h373row li.new img{position:absolute;left:50%;width:120%;height:120%;top:58%;translate:-50% -50%;object-fit:contain;filter:var(--h3-cut);transform:rotate(-4deg);animation:h373land .2s cubic-bezier(.3,1.4,.6,1) both}
+.h373row:has(>li:only-child){grid-template-columns:56px;margin:4px 0 10px} /* no series: one cell, the sticker in it, room under it (373 판정 5·11) */
+.h373row:has(>li:only-child) li.new img{width:108%;height:108%;top:50%}
+.h373cells:has(>.h373row>li:only-child){position:relative}
+.h373memo{position:absolute;left:70px;right:0;top:4px;height:56px;display:flex;align-items:center;margin:0;font-family:var(--h3-fh);font-weight:700;font-size:calc(17px*var(--fs));line-height:1.2;color:var(--h3-ink3);text-wrap:balance;rotate:-1.5deg;overflow:hidden} /* 389: the note right of the one cell, on the card's lines; absolute so the card is no taller; two lines at most (ja) */
+:root[data-hatch373]:lang(ja) .h373memo{font-size:calc(15px*var(--fs))}
+@keyframes h373land{from{transform:scale(1.5) rotate(-12deg) translateY(-6px);opacity:0}to{transform:rotate(-4deg);opacity:1}}
+@keyframes h373stamp{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}
+.h373mark>svg,.h373word{animation:h373stamp .18s cubic-bezier(.2,.9,.4,1) both}
+html.calm :is(.h373mark>svg,.h373word,.h373row li.new img){animation:none} /* html.calm = 움직임 줄이기 (its setting, else the OS's prefers-reduced-motion) */
+
+/* 모두 까기 (ui2611.js results): each row gets its mark on the right, the coloured dot goes */
+[data-hatch373] .u26res>div{border-radius:4px 4px 0 0;background:repeating-linear-gradient(transparent 0 31px,var(--h3-grid) 31px 32px) 0 0/100% 100%,var(--h3-bg);color:var(--h3-ink)} /* 373 판정 13: a ruled page, one line each */
+[data-hatch373] .u26res ul{gap:0}
+[data-hatch373] .u26res h2{font-family:var(--h3-fh);font-weight:700}
+[data-hatch373] .u26res li{padding-right:62px;border-radius:0;background:none;box-shadow:none;border-bottom:1.2px solid var(--h3-rule)}
+[data-hatch373] .u26res li .u26rr{position:absolute;width:1px;height:1px;overflow:hidden;clip:rect(0 0 0 0);white-space:nowrap} /* the mark says it (the legendary one's crown: the word is this, read aloud); the word stays for screen readers */
+[data-hatch373] .u26res li .h373mark{right:8px;top:50%;width:48px;height:48px;margin-top:-24px;font-style:normal}
+[data-hatch373] .u26res li img{border-radius:0;background:none;filter:var(--h3-cut)}
+[data-hatch373] .u26res li .new{border-radius:3px;background:var(--h3-lem);color:var(--h3-ink);font-family:var(--h3-fh);font-weight:700}
+[data-hatch373] #u26res#u26res .nbtns .go{border:0;box-shadow:none;border-radius:10px;background:var(--h3-acc);font-family:var(--h3-fh);font-weight:700;font-size:calc(18px*var(--fs))}
+[data-hatch373] .u26res li.h373lg{padding-right:136px}
+[data-hatch373] .u26res li .h373word{right:60px;top:50%;margin-top:-9px;font-size:calc(17px*var(--fs));font-style:normal;rotate:-4deg}

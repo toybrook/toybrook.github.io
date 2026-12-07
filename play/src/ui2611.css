@@ -83,6 +83,8 @@ html.ja[data-ui2611]{--u26-fj:'U26 Jua Latin','M PLUS Rounded 1c','Hiragino Maru
 [data-ui2611] .u26time{padding:0 14px;border:0;background:var(--u26-panel);-webkit-backdrop-filter:var(--u26-blur);backdrop-filter:var(--u26-blur);box-shadow:var(--u26-sh);color:var(--u26-ink2);font-size:calc(13px*var(--fs));font-variant-numeric:tabular-nums;cursor:pointer}
 [data-ui2611] .u26time::before{content:'';width:15px;height:15px;background:var(--u26-ink3);-webkit-mask:var(--u26-clock) center/contain no-repeat;mask:var(--u26-clock) center/contain no-repeat}
 [data-ui2611] .npill [hidden]{display:none}
+[data-ui2611] .npill .u26go:not([hidden])~.back{display:none} /* 406 ② (398): 「알 N개 바로 까기」가 있으면 「부화 시작」은 숨김 — 큰 단추는 하나만 (다 깐 뒤 빈 칸이 생기면 「부화 시작」이 나옴) */
+[data-ui2611] #stage:has(>section:not([hidden]):not(.scene),>#habitat>section:not([hidden])) #nestPill{display:none!important} /* 406 ② (398): 시트·창(둥지·이벤트·도감·우편·돌아왔어요…)이 하나라도 열려 있으면 두 단추 다 숨김 (hud.js overlayOpen과 같은 기준 + #stage 바로 아래 창) */
 
 /* ── ② 부화 무대 (the nest's stage is open: #nstage shown). Colours: 303 deep · light · text per rarity ── */
 [data-ui2611] .u26st{display:none}

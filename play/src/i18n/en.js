@@ -1892,6 +1892,7 @@ export default {
  "연못 알에 두 번째 전설 6종: 흑진주 오리·에메랄드 등껍질 거북·금박 레진 수달·흑요석 백조·네온 플라밍고·문스톤 카피바라": "Six new second Legendaries in the Pond egg: Black Pearl Duck, Emerald Shell Turtle, Gold Leaf Resin Otter, Obsidian Swan, Neon Flamingo, Moonstone Capybara",
  "초원 알에 새 전설: 무지개 티타늄 말": "A new Legendary in the Meadow egg: Rainbow Titanium Horse",
  "설원 알에 새 전설: 극야 곰": "A new Legendary in the Snowfield egg: Polar Night Bear",
+ "새 판 0.88.2: 새 부화 화면이 켜지고, 큰 단추는 한 번에 하나만 떠요. 입어 보기를 열면 동물이 바로 보여요": "New in 0.88.2: the new hatching screen is on, only one big button shows at a time, and try-on shows the friend right away",
  "새 판 0.88.1: 새 재질 「파스텔 법랑」이 이슬 코팅 자리에 같은 확률로 나오고, 동물마다 꼭 맞는 모자와 목 장식이 생겼어요. 첫눈 옷장이 그림 카드와 미리보기로 바뀌고 입혀 볼 동물이 가운데에 잘 보여요. 눈 이글루 문을 고치고, 모든 치장이 목에 꼭 맞고 볏·뿔·귀를 덮거나 뚫지 않게 자리를 고쳤어요": "New in 0.88.1: a new finish, Pastel Enamel, hatches in Dewdrop's place at the same odds, and there are hats and neck pieces made to fit each friend. The First Snow wardrobe now has picture cards and a try-on preview that shows the friend clearly in the middle. The snow igloo door is fixed, and every accessory now fits snugly round the neck without covering or poking through combs, horns or ears",
  "새 판 0.88.0: 화면을 새로 단장했어요": "New in 0.88.0: a fresh new look",
  "둥근 새 글꼴과 부드러운 크림색 판으로 모든 화면이 바뀌었어요": "A new rounded font and soft cream panels on every screen",

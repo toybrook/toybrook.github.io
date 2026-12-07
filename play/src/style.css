@@ -628,6 +628,7 @@ i.fav{font-style:normal;color:#e0a21a;margin-right:3px}
 .evtry span button{min-height:44px;padding:0 12px;border:1px solid #d6bb93;border-radius:999px;background:#fff6e6;color:#6b4a2b;font:inherit;font-size:calc(13px*var(--fs));font-weight:700;cursor:pointer}.evtry span button[aria-pressed=true]{background:#fff;box-shadow:0 0 0 2px #c04e1c inset;color:#b0670f}.evtry span button:disabled{opacity:.45}
 .evtry .nbtns{margin:0}.evtry .nbtns button:disabled{opacity:.5}
 .evtrying #habitat .npill{display:none!important} /* 347: the 부화·성체 사진 row under the tag hides while the try-on bar is up */
+.evtrying #habitat .tag{display:none!important} /* 406 ③: the name tag too — the bar's title names it already, and on a 375×812 phone the tag sat on the bar's top edge (seen tilted there; not reproduced: its transform is translateX only) */
 .evcard{position:relative;overflow:hidden}.evcard>*:not(.flakes){position:relative} .evcard .note{text-wrap:balance}html.ja .evcard .note{word-break:auto-phrase!important} /* 240 E: no lone 「す」/「ます」 on the last line (ja; pretty still left 「ます」); auto-phrase: ja balances at phrase breaks where Chrome can, normal elsewhere */
 .flakes{position:absolute;inset:0;margin:0;pointer-events:none}.flakes i{position:absolute;top:-1.2em;font-style:normal;color:#9cc7e8;font-size:calc(14px*var(--fs));animation:evfall 4s linear infinite;will-change:transform}
 @keyframes evfall{to{transform:translateY(380px) rotate(200deg)}}
