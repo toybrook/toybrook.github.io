@@ -1,11 +1,22 @@
 // Small DOM overlays: toast message, tap heart, sleep "z".
-import { $t, LANG } from '../i18n/i18n.js';
+import { $t, LANG, esc } from '../i18n/i18n.js';
 const toastEl = document.getElementById('toast');
 let toastT;
+// 254 B: the festival's emoji drawn (style.css .fic: an emoji font differs or is missing from device to device): text -> [text | <i class="fic">]
+const FIC = { '🔥': 'fire', '🏮': 'lantern', '🎐': 'sky', '✨': 'spark', '📷': 'cam', '❔': 'what' };
+export const icons = s => String(s ?? '').split(/(🔥|🏮|🎐|✨|📷|❔)/u).filter(Boolean).map(p => { if (!FIC[p]) return p;
+  const i = document.createElement('i'); i.className = 'fic f-' + FIC[p]; i.setAttribute('aria-hidden', 'true'); return i; });
+export const iconHtml = s => FIC[s] ? `<i class="fic f-${FIC[s]}"></i>` : esc(s); // for the innerHTML spots: a known emoji drawn, else escaped
 
 // ms = 0: stays until the next toast or hideToast(); small: a quieter, smaller line
+// 414 ⑤: a big card (축제 · 첫눈 시작 카드, 돌아왔어요 …) up: a toast not from the player's hand on it waits till it closes (held), and one up
+// when a card comes over it goes away and comes back after (413: the 튤립 화분 toast lay on the festival's card)
+let held = null, last = null, under = null;
+const bigCard = () => [...document.querySelectorAll(BIG)].find(shown);
 export function toast(text, ms = 2200, small = false) {
-  toastEl.textContent = text; toastEl.classList.add('on'); toastEl.classList.toggle('small', small);
+  const bc = bigCard(); if (bc && Date.now() - handAt > HAND) { held = [text, ms, small]; return; }
+  held = null; last = [text, ms, small]; under = bc;
+  toastEl.replaceChildren(...icons(text)); toastEl.classList.add('on'); toastEl.classList.toggle('small', small);
   toastEl.style.top = ''; // 64-A: below any top-row button it would cover (첫날 할 일, 진열장 …)
   const st = stageEl(), s = window.__stageScale || 1, sr = st.getBoundingClientRect();
   const btns = [...st.querySelectorAll('.scene:not(.hidden) button, .tip')].filter(b => shown(b) && b.offsetParent && !b.closest('.scene > section,[role=dialog]')).map(b => b.getBoundingClientRect()).filter(r => r.width && r.top < sr.top + sr.height * .4);
@@ -24,7 +35,7 @@ export function toast(text, ms = 2200, small = false) {
   }
   clearTimeout(toastT); if (ms) toastT = setTimeout(hideToast, ms);
 }
-export const hideToast = () => toastEl.classList.remove('on');
+export const hideToast = () => { held = null; toastEl.classList.remove('on'); }; // 414 review: a toast put away on purpose (play.js leave, decor) does not come back after a card
 // inbox 102: news in turn, one line at a time (small): each waits for the one before it to go
 // 330 ②-1: say is the habitat's news (기뻐해요 ♥ · 알 · 산책 …): with a window up (보관함 · 도감 …) it waits for it to close (it covered the
 // window's head), then each in turn; the hearts are counted already. What a window's own buttons did is toast(), at once
@@ -35,7 +46,11 @@ export const say = (text, ms = 3000, small = true) => { line = line.then(clear).
 
 function fx(cls, text, x, y, ms) {
   const e = document.createElement('div'); e.className = 'fx ' + cls; e.textContent = text;
-  e.style.left = x + 'px'; e.style.top = y + 'px'; (document.documentElement.dataset.ui2611 && document.getElementById('stage') || document.body).appendChild(e); setTimeout(() => e.remove(), ms); // 328 ①-4: in 2611 into #stage (.wrap is fixed: its own layer), so z 999 is under the top bar's 1000; in body it went over all of #wrap
+  e.style.left = x + 'px'; e.style.top = y + 'px'; let host = document.body;
+  // <ui2611>
+  if (document.documentElement.dataset.ui2611) host = document.getElementById('stage') || host; // 328 ①-4: in 2611 into #stage (.wrap is fixed: its own layer), so z 999 is under the top bar's 1000; in body it went over all of #wrap
+  // </ui2611>
+  host.appendChild(e); setTimeout(() => e.remove(), ms);
 }
 
 export const heart = (x, y, cls = '') => fx('heart ' + cls, '♥', x, y, 1300); // cls 'rim': 176 the 정 레벨-up hearts, a white rim over pink friends
@@ -75,13 +90,15 @@ const TOPS = ['#desk', '#ask', '.tip', '#intro', '#news', '#lvup', '#zoneCard', 
 // <ui2611>
 if (document.documentElement.dataset.ui2611) TOPS.unshift('#u26res'); // 316 ②: the 모두 까기 result card (src/ui/ui2611.js) is the top window: Esc · back close it, not the nest under it
 // </ui2611>
+// <y360>
+import { Y360 } from '../game/data.js';
+if (Y360) TOPS.unshift('#yards360', '#lock361', '#swap360'); // 361 검토: 나의 뜰 sheets are top windows (the phone's back, guard)
+// </y360>
 const SHUT = '[data-close],[data-shut],[data-done],[data-cancel]';
 const shown = el => el && !el.hidden && !el.closest('[hidden]') && !el.closest('.scene.hidden') && !el.closest('[data-lock]'); // 64-A: ui/first.js locks
 // 248 B: a window card (.intro.pop: 첫눈 이벤트 · 우편함 · 설정 …) is up: the bubble over an animal or 손님 goes under it (it was drawn on top)
 export const cardUp = () => [...document.querySelectorAll('.intro.pop')].some(shown);
 export const topWindow = (skip) => { for (const q of TOPS) { if (q === skip) continue; const el = document.querySelector(q); if (shown(el) && el.querySelector(SHUT)) return el; } return null; };
-// 264 B ③: a guest's note (도착·선물 띠, 손님의 의뢰) waits while a card or sheet is up (the name card, 둥지, 확인 cards …) and comes after it closes; a minute on: dropped
-export const whenClear = (f, t = Date.now()) => topWindow() ? void (Date.now() - t < 60000 && setTimeout(() => whenClear(f, t), 500)) : f();
 export function closeTop() {
   const el = topWindow(); if (el) { el.querySelector(SHUT).click(); return true; }
   const b = document.getElementById('bubble'); if (!b.hidden) { b.hidden = true; return true; }
@@ -118,7 +135,7 @@ export function chip(k, text, open) { // k: one button each (a second call only 
   const b = chips.querySelector(`[data-k="${k}"]`) || chips.insertBefore(document.createElement('button'), more);
   b.className = 'back'; b.dataset.k = k; b.textContent = text; b.onclick = () => { b.remove(); chipTick(); open(); }; chipTick();
 }
-setInterval(() => { noted(); bigTick(); chipTick(); const o = tipEl && topWindow('.tip'); if (tipEl && (!shown(tipFor) || o && !o.contains(tipFor))) { waiting.unshift({ k: tipEl.dataset.k, anchor: tipFor }); tipEl.remove(); tipEl = null; } if (tipEl) dodge(); else if (!resting()) nextTip(); }, 250); // 74: its anchor went away (a window closed without a tap): the tip waits for it again (66-1 r04); 109: or a card came up over it (레벨 5 창): the whole tip, tail too, waits under it
+setInterval(() => { noted(); bigTick(); chipTick(); const bc = bigCard(); if (bc && bc !== under && toastEl.classList.contains('on')) { const h = held ?? last; hideToast(); held = h; } else if (held && !bc) { const h = held; held = null; toast(...h); } const o = tipEl && topWindow('.tip'); if (tipEl && (!shown(tipFor) || o && !o.contains(tipFor))) { waiting.unshift({ k: tipEl.dataset.k, anchor: tipFor }); tipEl.remove(); tipEl = null; } if (tipEl) dodge(); else if (!resting()) nextTip(); }, 250); // 74: its anchor went away (a window closed without a tap): the tip waits for it again (66-1 r04); 109: or a card came up over it (레벨 5 창): the whole tip, tail too, waits under it
 export function tip(k, anchor) { // anchor: an element or a selector; shown once it is on screen and no other tip is up
   if (G.S.flags.tipsOff || G.S.flags['tip_' + k] || waiting.some(w => w.k === k) || tipEl?.dataset.k === k) return;
   if (TUT228 && TUT_SAYS.includes(k) && step181(G.S, G.now())) { G.flag('tip_' + k); return; } // 238 C ③: the tutorial's own step says it, so no tip for it after

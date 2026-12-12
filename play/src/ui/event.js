@@ -8,7 +8,7 @@ import * as G from '../game/game.js';
 import { PROP, HAB, SP, RAR, EARNED, habitatOf, kindName, variantOf, kst } from '../game/rules.js';
 import { BALANCE, EVENTS, EV_ACC, ACCESSORIES, HABITATS, asHearts } from '../game/data.js';
 import { WEATHER, calm } from '../config.js';
-import { topWindow, overlayOpen, resting, toast, crowded, chip as hudChip, unchip } from './hud.js';
+import { topWindow, overlayOpen, resting, toast, crowded, chip as hudChip, unchip, iconHtml } from './hud.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id), box = $('event'), btn = $('evBtn'), KEY = 'toyhabitat.cal', DAY = 864e5;
@@ -105,7 +105,7 @@ function draw() {
     : tab === 'wear' ? wardrobe(e)
     : tab === 'track' ? $t('<ol>{0}</ol>\n<p class="note">모은 {1} {2}개</p>', e.track.map((s, i) => `<li class="${i < R.step ? 'done' : i === nx ? 'next' : ''}"><b>${esc(c.icon)} ${s.at}</b><span>${rew(s)}</span>${i < R.step ? '<em>✓</em>' : ''}</li>`).join(''), c.name, R.got)
     : $t('<ol>{0}</ol>\n<p class="note">사진 모드로 찍으면 한 칸씩 채워져요 · 다 채우면 「{1}」{2}</p>', e.album.slots.map(s => `<li class="${R.shots[s.id] ? 'done' : ''}"><i aria-hidden="true">${R.shots[s.id] ? '📷' : '❔'}</i><span>${s.name}<small>${hint(s.need)}</small></span>${R.shots[s.id] ? '<em>✓</em>' : ''}</li>`).join(''), PROP[e.album.prop].name, R.cover ? $t(' 받았어요') : '');
-  box.innerHTML = $t('<div><h2>{0} {1} 이벤트</h2><p class="note evc">{2} 모은 {3} <b>{4}</b>개 · {5}</p>\n<div class="evtabs" role="tablist">{6}</div>{7}\n<div class="nbtns"><button class="go" data-close>닫기</button></div></div>', esc(e.icon), esc(e.name), esc(c.icon), esc(c.name), R.got, left(R), TABS.filter(([k]) => k !== 'wear' || e.shop.some(i => i.wear)).map(([k, n]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}"${tab === k ? ' class="on"' : ''}>${n}</button>`).join(''), body);
+  box.innerHTML = $t('<div><h2>{0} {1} 이벤트</h2><p class="note evc">{2} 모은 {3} <b>{4}</b>개 · {5}</p>\n<div class="evtabs" role="tablist">{6}</div>{7}\n<div class="nbtns"><button class="go" data-close>닫기</button></div></div>', iconHtml(e.icon), esc(e.name), iconHtml(c.icon), esc(c.name), R.got, left(R), TABS.filter(([k]) => k !== 'wear' || e.shop.some(i => i.wear)).map(([k, n]) => `<button role="tab" aria-selected="${tab === k}" data-tab="${k}"${tab === k ? ' class="on"' : ''}>${n}</button>`).join(''), body);
   const cl = document.createElement('p'); cl.className = 'note evcal'; cl.textContent = cal(R, e); box.querySelector('.evc')?.after(cl); // 241 A: textContent
   box.dataset.step = 'win';
   // 246 A ②: the track opens at the next slot (165 sat at the list's bottom edge and read as the last; 205~330 are under it)
@@ -117,12 +117,12 @@ function draw() {
 }
 const flakes = () => calm() ? '' : `<p class="flakes" aria-hidden="true">${Array.from({ length: 14 }, (_, i) => `<i style="left:${(i * 37) % 100}%;animation-delay:${-(i * 0.61) % 4}s">❄</i>`).join('')}</p>`;
 function card(L) { // the start card
-  box.innerHTML = $t('<div class="evcard">{0}<h2>{1} {2} 이벤트가 시작됐어요</h2><p class="note">{3} ~ {4}</p>\n<p class="note">{5}</p><p class="note">{6} 매일 처음 오면 {7} {8}개, 동물을 쓰다듬어 하트 {9}개마다 1개{10}{11} · 모을수록 보상 길이 열려요</p>\n<div class="nbtns"><button class="sb" data-close>나중에</button><button class="go" data-open>보러 가기</button></div></div>', flakes(), esc(L.e.icon), esc(L.e.name), md(L.R.start), md(L.R.end - 1), esc(L.e.news), esc(L.e.coin.icon), esc(L.e.coin.name), L.e.earn.day, L.e.earn.pet, L.e.earn.luck ? $t('(가끔 1개 더)') : '', L.e.piles ? $t(', 하루 {0}번 생기는 눈더미를 누르면 {1}개', L.e.piles.length, L.e.earn.pile) : '');
+  box.innerHTML = $t('<div class="evcard">{0}<h2>{1} {2} 이벤트가 시작됐어요</h2><p class="note">{3} ~ {4}</p>\n<p class="note">{5}</p><p class="note">{6} 매일 처음 오면 {7} {8}개, 동물을 쓰다듬어 하트 {9}개마다 1개{10}{11} · 모을수록 보상 길이 열려요</p>\n<div class="nbtns"><button class="sb" data-close>나중에</button><button class="go" data-open>보러 가기</button></div></div>', flakes(), iconHtml(L.e.icon), esc(L.e.name), md(L.R.start), md(L.R.end - 1), esc(L.e.news), iconHtml(L.e.coin.icon), esc(L.e.coin.name), L.e.earn.day, L.e.earn.pet, L.e.earn.luck ? $t('(가끔 1개 더)') : '', L.e.piles ? $t(', 하루 {0}번 생기는 눈더미를 누르면 {1}개', L.e.piles.length, L.e.earn.pile) : '');
   box.dataset.step = 'start'; box.hidden = false; G.evSeen(L.key, 'seen'); sfx('bell');
 }
 function endCard(key, R) {
   const e = EV(R.id), c = e.coin;
-  box.innerHTML = $t('<div class="evcard"><h2>{0} {1} 이벤트가 끝났어요</h2><p class="note">모은 {2} {3}개 · 보상 길 {4}/{5}칸</p>\n{6}\n<div class="nbtns"><button class="go" data-close>좋아요</button></div></div>', esc(e.icon), esc(e.name), esc(c.name), R.got, R.step, e.track.length, R.left ? $t('<p class="note got">남은 {0} {1}개 → ♥{2}</p>', c.name, R.left, R.paid) : '');
+  box.innerHTML = $t('<div class="evcard"><h2>{0} {1} 이벤트가 끝났어요</h2><p class="note">모은 {2} {3}개 · 보상 길 {4}/{5}칸</p>\n{6}\n<div class="nbtns"><button class="go" data-close>좋아요</button></div></div>', iconHtml(e.icon), esc(e.name), esc(c.name), R.got, R.step, e.track.length, R.left ? $t('<p class="note got">남은 {0} {1}개 → ♥{2}</p>', c.name, R.left, R.paid) : '');
   box.dataset.step = 'end'; box.hidden = false; G.evSeen(key, 'told'); sfx('grown');
 }
 const EV = id => EVENTS.find(e => e.id === id), ev = () => { const L = G.event(); return L?.e.own ? null : L; }; // 238 E2: own (238 E2): ui/fest.js shows it, not this window
@@ -156,9 +156,9 @@ function tick() { // after every game tick: the pill, the weather, the 새 소�
   const k = L ? `${L.e.icon}|${soon(L.R)}` : ''; // 74: no coin count on screen (♥ and Lv only)
   if (k !== pillWas) {
     pillWas = k; btn.hidden = !O;
-    if (O) { btn.innerHTML = `<span aria-hidden="true">${esc(L.e.icon)}</span>${esc(L.e.name)}${soon(L.R) ? $t('<small>곧 끝나요</small>') : ''}`; btn.setAttribute('aria-label', $t('{0} 이벤트', L.e.name)); }
+    if (O) { btn.innerHTML = `<span aria-hidden="true">${iconHtml(L.e.icon)}</span>${esc(L.e.name)}${soon(L.R) ? $t('<small>곧 끝나요</small>') : ''}`; btn.setAttribute('aria-label', $t('{0} 이벤트', L.e.name)); }
     const ul = document.querySelector('#news ul'), li = ul?.querySelector('[data-ev]');
-    if (L && ul && !li) (ul.querySelector('[data-upd]') ?? ul).insertAdjacentHTML(ul.querySelector('[data-upd]') ? 'afterend' : 'afterbegin', $t('<li data-ev><i aria-hidden="true">{0}</i><span>{1} ({2}까지)</span></li>', esc(L.e.icon), esc(L.e.news), md(L.R.end - 1)));
+    if (L && ul && !li) (ul.querySelector('[data-upd]') ?? ul).insertAdjacentHTML(ul.querySelector('[data-upd]') ? 'afterend' : 'afterbegin', $t('<li data-ev><i aria-hidden="true">{0}</i><span>{1} ({2}까지)</span></li>', iconHtml(L.e.icon), esc(L.e.news), md(L.R.end - 1)));
     if (!L) li?.remove();
   }
   if (O) { const was = stepWas[L.key]; stepWas[L.key] = L.R.step;
@@ -169,6 +169,10 @@ let evChip = false; // 382
 const busy = () => !bar.hidden || topWindow() || overlayOpen() || !$('loading').hidden && !$('loading').closest('.scene.hidden') || $('tabOff') || document.body.classList.contains('photo') || document.hidden || !at() || resting();
 setInterval(() => {
   if (!G.S) return;
+  // 414 ④: a start / end card (첫눈 · 축제, fest.js shares the box) stayed over a sheet opened under it (도감 …): it goes, as 나중에 / 좋아요
+  // (seen / told was set when it came up; the festival's stays in its pill). Not for another card come up by itself (레벨 · 돌아왔어요 …)
+  const o = !box.hidden && /^(start|end)$/.test(box.dataset.step) && (topWindow('#event') || overlayOpen());
+  if (o && (o === true || !o.matches('.tip,#news,#ret,#lvup,#zoneCard,#artCard,#grown,#homeHint,#ncard,#u26res,#story,#myth'))) box.querySelector('[data-close]')?.click();
   const L = ev(), end = Object.entries(G.S.events).find(([, R]) => R.over && !R.told && (R.seen || R.paid > 0) && !EV(R.id)?.own);
   if (evChip && !(L && !L.R.seen || end)) { evChip = false; unchip('ev'); } // 382: ended unseen: its line goes too
   if (!box.hidden || !(L && !L.R.seen || end) || busy()) { quiet = 0; return; }

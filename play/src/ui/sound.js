@@ -7,8 +7,9 @@
 // (iPhone needs one), everything stops while the tab is hidden, and a habitat's files are fetched when it is entered (not with the
 // first screen). Light: no three.js (the first screen has it).
 import { $t } from '../i18n/i18n.js';
-import { DEBUG, PREFS } from '../config.js';
-import { HABITATS, YARD_HAB } from '../game/data.js';
+import { DEBUG, PREFS, QUALITY } from '../config.js';
+import { HABITATS, YARD_HAB, HOLD, ZONES } from '../game/data.js';
+import { ringIn } from '../habitat/zones.js';
 import { LOOP, BEDS, SPRITES, SHOTS } from './sound-map.js';
 import { variantOf } from '../game/rules.js';
 import { TOY_FAMS, TOY, MYTH_FAM, toyGate, toyRate, TOY_URL } from './toy-sound.js';
@@ -121,6 +122,10 @@ function roar(R, { at, rate = 1, gain = 0.8, delay = 0, call = false } = {}) {
   return true;
 }
 const say = (V, o) => V.roar ? roar(V.roar, o) : play(V.call, o); // a call: its recording, or a dinosaur's made one
+// 333 울림 바위: a parasaurolophus calling in the cliffs (the jungle only: none while HOLD.dino, so none in the release build) is
+// echoed once, 0.35 s later at 40%, from the same spot. None when muted (no sound at all), on 낮음 graphics or 배터리 절약
+export const echoOf = (sp, x, z, o) => sp === 'parasaurolophus' && cur.hab === 'dino' && !HOLD.dino && !PREFS.mute && !PREFS.saver && QUALITY.gfx !== 'low'
+  && ZONES.dino[ringIn('dino', x, z) - 1]?.id === 'cliffs' ? { ...o, gain: o.gain * 0.4, delay: (o.delay || 0) + 0.35, call: false } : null;
 
 // the effects (s: when, from now). Each at most twice at once, and not again within 50 ms (taps in a row stay quiet).
 const FX = {
@@ -241,9 +246,9 @@ const VOICE = {
   chicken: { call: 'hen', b: 1.4, bird: 1, gain: 0.7 }, duck: { call: 'duck', b: 1.3, bird: 1 }, turtle: { b: 1.4 }, otter: { b: 1.6 }, swan: { call: 'duck', rate: 0.72, b: 1.1, bird: 1 },
   flamingo: { call: 'duck', rate: 0.82, b: 1.2, bird: 1 }, capybara: { b: 1.15 }, penguin: { call: 'penguin', b: 1.3, bird: 1 }, polarBear: { call: 'breath', rate: 0.62, b: 0.7 },
   seal: { call: 'breath', rate: 0.9, b: 1.05 }, arcticFox: { b: 1.6 }, reindeer: { call: 'breath', rate: 0.8, b: 0.9 }, snowyOwl: { call: 'owl', rate: 1.15, b: 1.3, bird: 1, gain: 0.5 },
-  // 176 the jungle's: made calls (roar), the big ones low and long, the pteranodon a high squeak
+  // 176 the jungle's: made calls (roar), the big ones low and long; 331 the parasaurolophus a horn's low round 「뿌우」 (a soft triangle held nearly level, long: its crest a wind pipe)
   triceratops: { roar: [210, 1.5, 0.5], b: 0.9 }, brachiosaurus: { roar: [120, 1.3, 0.9, 'triangle'], b: 0.7, gain: 1 }, stegosaurus: { roar: [250, 1.4, 0.4], b: 1 },
-  ankylosaurus: { roar: [170, 1.25, 0.45], b: 0.85 }, tRex: { roar: [140, 1.6, 0.75], b: 0.75 }, pteranodon: { roar: [680, 1.35, 0.3, 'square'], b: 1.3, gain: 0.6 },
+  ankylosaurus: { roar: [170, 1.25, 0.45], b: 0.85 }, tRex: { roar: [140, 1.6, 0.75], b: 0.75 }, parasaurolophus: { roar: [185, 1.05, 0.95, 'triangle'], b: 0.85, gain: 1 },
 };
 const QUIET = new Set(['carry', 'drop', 'jump', 'play', 'sleep', 'nuzzle']); // no steps (held up, falling, on a prop, ...)
 const mem = new WeakMap(), pm = new WeakMap(), lastCall = {}; // each animal's and play prop's own, the species' last call
@@ -256,8 +261,8 @@ function animal(a, now) {
   if (d < NEAR && dd < 0.5 && !QUIET.has(st)) { if ((m.d += dd) > (a.body?.r || 0.4) + 0.35) { m.d = 0; const k = W.ground(p.x, p.y, p.z); if (k) play('step_' + k, { at: [p.x, p.y, p.z], ref: 1.5, gain: 0.3, rate: rnd(0.9, 1.1) * baby }); } }
   else m.d = 0;
   // now and then its call: 260 C (235 C Q1 OK) the recorded ones no longer, only the dinosaurs' made ones (fewer at night; never two of a species within SP_GAP, never more than MAX_CALLS at once)
-  if (now > m.call) { m.call = now + rnd(60, 150) * (cur.night > 0.5 ? 2.5 : 1);
-    if (V.roar && st !== 'sleep' && st !== 'carry' && now - (lastCall[a.rec.species] ?? -99) > SP_GAP && say(V, { at: at(), ref: 6, rate: (V.rate || 1) * baby * rnd(0.92, 1.08), gain: V.gain ?? 0.8, call: true })) lastCall[a.rec.species] = now; }
+  if (now > m.call) { m.call = now + rnd(60, 150) * (cur.night > 0.5 ? 2.5 : 1); let o;
+    if (V.roar && st !== 'sleep' && st !== 'carry' && now - (lastCall[a.rec.species] ?? -99) > SP_GAP && say(V, o = { at: at(), ref: 6, rate: (V.rate || 1) * baby * rnd(0.92, 1.08), gain: V.gain ?? 0.8, call: true })) { lastCall[a.rec.species] = now; const e = echoOf(a.rec.species, p.x, p.z, o); if (e) say(V, e); } }
   // asleep: slow breaths; grazing: small bites (near only)
   if (d < NEAR && now > m.br && (st === 'sleep' || st === 'graze')) {
     if (st === 'sleep') { m.br = now + rnd(3.2, 4.4); play('breath', { at: at(), ref: 2, rate: V.b * 0.8 * baby * rnd(0.95, 1.05), gain: 0.3, lp: 1500 }); }

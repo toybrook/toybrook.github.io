@@ -252,6 +252,14 @@ html.calm[data-ui2611] :is(.u26rays,.u26sp i),[data-ui2611=low] :is(.u26rays,.u2
   [data-ui2611] #habitat>.bar .u26grp:has(>#serBtn:not([hidden])) .back.new::after{right:calc(50% - 17px)} /* 325 ②: the 40px button keeps its new-dot inside (overflow:hidden cut it) */
   [data-ui2611]:lang(ja) #habitat>.bar #habName b{white-space:normal;line-height:1.05;font-size:calc(15px*var(--fs))} /* 325 ②: わたしの庭 on two lines like ぜんたい/を見る, not わたしの… */
 }
+/* 330 ⑥ · 336: up to 430 (was 400; 414 · 428 phones too: en Meadow was cut at 414) the right icons go icon-only (the words hidden by font-size 0: still read out, aria-label as it was; each stays 44×44)
+   and the group loses its side padding, so the name pill keeps Meadow whole at 360 (ko · ja fit already) */
+@media (max-width:430px){
+  [data-ui2611] #habitat>.bar .u26grp{padding:0}
+  [data-ui2611] #habitat>.bar .u26grp :is(#overview,#serBtn,#mailBtn,#prefsBtn){max-width:44px;height:44px;font-size:0!important}
+  [data-ui2611]:lang(en) #habitat>.bar .u26pill #habName{padding-right:5px}
+  [data-ui2611]:lang(en) #habitat>.bar .u26pill #hearts{gap:3px;padding-left:6px}
+}
 /* 소식·우편·축제·손님 목록 줄 (.news li) · 축제 탭 · 코드 칸 */
 [data-ui2611] .news li{border:0;border-radius:18px;background:var(--u26-card);color:var(--u26-ink);font-family:var(--u26-fj);font-weight:var(--u26-fw,400)}
 [data-ui2611] .news li :is(small,p){font-family:var(--u26-fg)}

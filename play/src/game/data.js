@@ -11,7 +11,7 @@
 // Pure data: no DOM, no three.js, so tools/check-eggs.mjs can import it in Node.
 import { $t } from '../i18n/i18n.js';
 
-import { GUEST_PROPS } from './guests-data.js'; // 66-1
+import { GUEST_PROPS, PROP_TAGS } from './guests-data.js'; // 66-1; 255 E-22 PROP_TAGS
 import { WEAR_FIT } from './wear-fit.js'; // 345
 export const SCHEMA_VERSION = 16; // shape of the save; bump with a migration in rules.js (16: 199 A (188) S.myth[id].come, the mythics' order gone (rules.js mythTo16); 15: 184 ④ S.yard, the 나의 뜰 part (game/yard.js yardPart; before, its own key toyhabitat.yard), shape checked in rules.js tidyYard; 14: 170 B 정 레벨 a.j, S.jAt; 13: 152 D S.myth by MYTHIC id; 2: pity, album, animal acc/pending; 3: animal color, colors seen; 4: display, props; 5: growth gauge, 꼬마 사탕, codex baby/adult; 6: habitat expansion; 7: natives as props, ground paint; 8: 정원사 레벨 xp; 9: 도전 과제 ach, title, stats; 10: 28-1 zones, props past the open ground put away; 11: inbox 42 the board 1.5x, props moved together in groups; 12: 95 kept accessories S.accs, animal s = hatched secret)
 export const CONTENT_VERSION = 9; // bump when the lists below change (3: launch materials, one legendary each; marble and gold left the lists; 4: colour ids glitter gold -> violet, amber yellow -> honey; 5: meadow rabbit, pig, chicken; 6: meadow sheep, cow; 7: pond (turtle, otter, swan, flamingo, capybara; the duck moved from the meadow); 8: snow (penguin, polar bear, seal, arctic fox, reindeer, snowy owl); 9: dino (triceratops, brachiosaurus, stegosaurus, ankylosaurus, T. rex, pteranodon))
@@ -298,7 +298,7 @@ export const LEGEND_ITEMS = {
 // inbox 42 C2: unit 4.5 -> 3.375 (the animals x0.75 against the world; the trees, rocks and big props grew instead: NAT_K, PROPS k)
 // inbox 63: 3.375 -> 4.05 (x0.9 of 0.71: too small to see on the wide board); NAT_K and the board stay, small props keep their size
 // 194 0-2~0-4 trial flag (?s186, docs/decor-redesign.md 2장·3장 크기 기준표): the size table (props x K186, natives x NAT186, band, the
-// 아주 크게 clip), the animals' order (SIZE186), the home camera x1.15 (CAM186, ?s186&cam=110|115|120). Photos only until the user OKs
+// 아주 크게 clip), the animals' order (SIZE186), the home camera x1.15 (habitat.js; 405: the ?cam= knob and CAM186 gone). Photos only until the user OKs
 // it; off in every build (build-web.mjs S186). Without it nothing here changes. 199 E: ?rc200 (the release candidate) turns it on too
 export const S186 = true; // release build: 199 E RC200, the size table on for everyone
 // 203 D4 (?rc200): no 꼬마 사탕; a reward's candy shown (and given, rules.js give) as its hearts. 227 A: in every build (a mail or code
@@ -308,14 +308,12 @@ export const SIZE = {
   unit: 4.05, baby: 0.75,
   horse: 1.00, cow: 0.95, polarBear: 1.05, reindeer: 0.95, flamingo: 0.85, sheep: 0.70, pig: 0.60, swan: 0.60, capybara: 0.55, // the polar bear is also the longest
   penguin: 0.55, seal: 0.45, arcticFox: 0.45, rabbit: 0.48, chicken: 0.44, otter: 0.40, snowyOwl: 0.40, duck: 0.30, turtle: 0.30, // the seal lies down
-  brachiosaurus: 1.60, triceratops: 0.85, stegosaurus: 0.85, tRex: 1.05, ankylosaurus: 0.60, pteranodon: 0.45, // 14-3 dino: to the neck's top, the frill's, the plates', the crest's
+  brachiosaurus: 1.60, triceratops: 0.85, stegosaurus: 0.85, tRex: 1.05, ankylosaurus: 0.60, pteranodon: 0.45, parasaurolophus: 0.89, // 14-3 dino: to the neck's top, the frill's, the plates', the crest's
   firemane: 1.40, // 14-1 신수 (MYTHIC)
 };
 // 194 0-3 (2-2): chicken < duck < sheep < horse < cow (duck 0.30 was below the chicken, the cow as tall as the horse)
 export const SIZE186 = { chicken: 0.40, duck: 0.42, cow: 1.03 };
 if (S186) Object.assign(SIZE, SIZE186);
-// 194 0-4: the home camera's distance x this (habitat.js atShare); x1.15 the design's, 1.10 / 1.20 to judge by
-export const CAM186 = 1.15; // release build: 199 E RC200
 // a stage in model units -> scale s, and sink / r / seg in world units (legs and attach stay in model units)
 export const sized = (id, stage, m) => {
   const s = SIZE.unit * SIZE[id] * (stage === 'baby' ? SIZE.baby : 1) / (m.h - (m.sink || 0));
@@ -356,6 +354,11 @@ export const SDF_REF = {
   },
   horse: horseModel('d'),
 };
+// 330 ②·331 파라사우롤로푸스 (tools/bake-dino163.mjs parasaurolophus: the triceratops' dino163 body, a duck bill, the crest's root
+// out of the skull's back; the baby its own file): the bake's values, for MODELS below and the ?m89 block
+const PA330 = {
+  adult: { h: 2.853, r: 0.656, seg: [-1.322, 1.42], legs: { hip: 0.6, x: [0.46, -0.48], z: 0.34 }, fade: { o: [1.695, 1.804, 0], n: [0.989, -0.148, 0], w: 0.064 }, attach: { head: { p: [1.159, 2.474, 0], r: [0, 0, -0.1], s: 1.2 }, neck: { p: [0.78, 1.56, 0], r: [0, 0, -0.6], s: 1.3 }, back: { p: [-0.15, 1.828, 0], r: [0, 0, 0], s: 1.2 }, eye: { p: [1.271, 2.113, 0], r: [0, 0, 0], s: 1 } } },
+  baby: { h: 2.391, r: 0.593, seg: [-1.006, 1.135], legs: { hip: 0.42, x: [0.32, -0.36], z: 0.3 }, fade: { o: [1.364, 1.453, 0], n: [0.989, -0.148, 0], w: 0.061 }, attach: { head: { p: [0.951, 2.056, 0], r: [0, 0, -0.1], s: 1.25 }, neck: { p: [0.62, 1.24, 0], r: [0, 0, -0.6], s: 1.15 }, back: { p: [-0.1, 1.488, 0], r: [0, 0, 0], s: 1 }, eye: { p: [1.052, 1.692, 0], r: [0, 0, 0], s: 1.1 } } } };
 export const MODELS = {
   duck: SDF_REF.duck,
   horse: SDF_REF.horse,
@@ -514,6 +517,15 @@ export const MODELS = {
     baby: sized('pteranodon', 'baby', { h: 1.399, r: 0.322, seg: [-0.217, 0.338], legs: { hip: 0.26, x: [-0.18], z: 0.2 }, wing: [0.2, 0.76, 0.26], attach: { head: { p: [0.4, 1.33, 0], r: [0, 0, -0.1], s: 1.0 }, neck: { p: [0.28, 0.88, 0], r: [0, 0, -0.6], s: 1.1 }, back: { p: [-0.08, 0.84, 0], r: [0, 0, 0.35], s: 0.9 }, eye: { p: [0.5, 1.2, 0], r: [0, 0, 0], s: 1.0 } } }), // inbox 70: on all fours
     adult: sized('pteranodon', 'adult', { h: 1.608, r: 0.33, seg: [-0.28, 0.428], legs: { hip: 0.32, x: [-0.22], z: 0.2 }, wing: [0.26, 0.86, 0.26], attach: { head: { p: [0.52, 1.45, 0], r: [0, 0, -0.1], s: 0.8 }, neck: { p: [0.38, 1.0, 0], r: [0, 0, -0.6], s: 1.0 }, back: { p: [-0.1, 0.92, 0], r: [0, 0, 0.42], s: 0.9 }, eye: { p: [0.62, 1.33, 0], r: [0, 0, 0], s: 0.7 } } }),
   },
+  // 330 ②: the jungle's sixth under its own id (the pteranodon's is not reused: no species wears the entry above, kept for the
+  // PT323 archive below). The triceratops' walk; walk.spread without wings = up on its hind legs a little, now and then (327).
+  // Its files come into a build with the jungle's opening (tools/build-web.mjs skip: dino163_ only when the jungle opens; ?m89: the same bake's
+  // pilot89_dino163_ files). 337 ① (launch2 답 ⑥): one public name, dino163_* (the old parasaurolophus_* byte copies gone)
+  parasaurolophus: {
+    move: 'walk', walk: { hop: 0, pace: 0.7, trot: 0.8, roam: 0.45, dig: 0.25, spread: 0.1 }, paints: ['mouth'],
+    files: { baby: 'assets/models/dino163_parasaurolophus_baby.glb', adult: 'assets/models/dino163_parasaurolophus_adult.glb' },
+    baby: sized('parasaurolophus', 'baby', PA330.baby), adult: sized('parasaurolophus', 'adult', PA330.adult),
+  },
 };
 
 // 89: the Meshy bodies (82-86) are back out of the game: every species wears its SDF body (MODELS above, as in 0.79.0). Kept for
@@ -560,7 +572,7 @@ export const PAT = {
   cow: ['head', 'rump'], chicken: ['back', 'head'], turtle: ['head', 'back'], otter: ['head', 'rump'], swan: ['back', 'head'],
   flamingo: ['back', 'rump'], capybara: ['head', 'rump'], penguin: ['head', 'back'], polarBear: ['back', 'head'], seal: ['head', 'rump'],
   arcticFox: ['head', 'rump'], reindeer: ['back', 'head'], snowyOwl: ['head', 'back'], triceratops: ['head', 'rump'],
-  brachiosaurus: ['back', 'head'], stegosaurus: ['head', 'back'], ankylosaurus: ['head', 'rump'], tRex: ['back', 'head'], pteranodon: ['back', 'head'],
+  brachiosaurus: ['back', 'head'], stegosaurus: ['head', 'back'], ankylosaurus: ['head', 'rump'], tRex: ['back', 'head'], parasaurolophus: ['head', 'rump'],
 };
 export const PART_NAME = { head: $t('머리'), back: $t('등'), rump: $t('엉덩이') };
 // 69-2 자라며 배우는 몸짓: a baby on land (walk.js) picks these up as its growth gauge passes `at` (shown once: play.js)
@@ -793,9 +805,11 @@ export const SPECIES = [
       gradient: [{ id: 'sunset', name: $t('노을'), body: '#ffd08a', second: '#c25c3a' }, { id: 'lime', name: $t('라임'), body: '#f0f8b0', second: '#5aa040' }, { id: 'aurora', name: $t('오로라'), body: '#9ff0c8', second: '#a585f0', seldom: true }],
     },
     legendary: [{ id: 'amberbone', name: $t('호박 속 뼈대'), mat: 'amberbone', effect: 'motes' }] },
-  { id: 'pteranodon', fit: { wings: { r: [0, 0, 0.15], p: [0.06, 0.1, 0] } }, name: $t('프테라노돈'), habitat: 'dino', model: 'pteranodon', colors: { accent: '#b5603c', hoof: '#7a6450', beak: '#dcc48e' },
+  // 330 ②·331 (사용자 결정: 색 b): the pteranodon's slot (same place in the list, same 26 cells, same chances) under a new id; orange with
+  // a cream crest, bill and claws first; the two partner colours proposed (330pa.md), the patterns' colours as the slot's before
+  { id: 'parasaurolophus', name: $t('파라사우롤로푸스'), habitat: 'dino', model: 'parasaurolophus', colors: { accent: '#f8e8c2', hoof: '#f8e8c2', beak: '#f8e8c2', paint: { mouth: '#3b2c26' } },
     palette: {
-      solid: [{ id: 'brown', name: $t('갈색'), body: '#8f7a62' }, { id: 'sand', name: $t('모래'), body: '#e6cfa0', accent: '#c25c3a' }, { id: 'white', name: $t('흰색'), body: '#f8f6f0', accent: '#f39ac0', seldom: true }],
+      solid: [{ id: 'orange', name: $t('주황'), body: '#ee7a26' }, { id: 'navy', name: $t('남색'), body: '#3b5aa8' }, { id: 'grape', name: $t('포도'), body: '#8e5cc4', accent: '#f7c22e', seldom: true }],
       twotone: [{ id: 'sky', name: $t('하늘'), body: '#8fa8d0', second: '#f4f8ff' }, { id: 'coral', name: $t('산호'), body: '#e89080', second: '#fff4ee' }, { id: 'mint', name: $t('민트'), body: '#7fd6c0', second: '#f4fffa', seldom: true }],
       spots: [{ id: 'grey', name: $t('잿빛'), body: '#e4e6ec', second: '#6e737b' }, { id: 'sky', name: $t('하늘'), body: '#f4f9ff', second: '#86b8e0' }, { id: 'starry', name: $t('별밤'), body: '#3e5a7a', second: '#f6f0c8', seldom: true }],
       stripes: [{ id: 'lavender', name: $t('라벤더'), body: '#d2c4f0', second: '#ffffff' }, { id: 'lemon', name: $t('레몬'), body: '#fbe7a0', second: '#fffaf0' }, { id: 'ink', name: $t('먹색'), body: '#ffffff', second: '#3a3436', seldom: true }],
@@ -818,36 +832,13 @@ export const YARD = S186; // release build: 194 0-6, the yard from the first day
 export const ADI184 = false; // release build: the 184 ⑤ interstitial stays off
 // 230 C (inbox 230): the material swatches, two prop themes, the event mockup. Trial only (?x230), off in the release build
 export const X230 = false; // release build: the 230 C trial stays off
-// 238 E2 (묶음 3): the event (EVENTS LANTERN) behind ?fest until the user OKs it; off in every build (build-web.mjs)
-export const FEST = false; // release build: the 238 E2 festival stays off
+// 238 E2 (묶음 3): the event (EVENTS LANTERN) behind ?fest until the user OKs it; on in the web build, off in the app and Toss builds (build-web.mjs FEST_ON = !APP; 402)
+export const FEST = true; // release build: E-11 묶음 3, the festival on (its dates: the device clock, KST)
 // 230 C1: the material swatches (expansion-230.md 16장), each a look given whole to makeFigure (rules.js FIGS lets these objects
 // through, as MYTHIC152's). No SPECIES slot, no egg, no pool, no save: the trial page only. Korean names only (never shipped)
 export const X230V = X230 ? [
-  { id: 'enamel230', m: 'M1', name: '법랑', rarity: 'rare', sp: 'pig', colors: [{ id: 'white', body: '#f3efe6', navy: '#1c2a55', rim: 1 }] },
-  { id: 'enamel230', m: 'M1', name: '법랑 (테 없음)', rarity: 'rare', sp: 'pig', colors: [{ id: 'plain', body: '#f3efe6', navy: '#1c2a55', rim: 0 }] },
-  { id: 'castiron230', m: 'M9', name: '무쇠 주물', rarity: 'rare', sp: 'pig', colors: [{ id: 'black', body: '#1f1e20', worn: '#8e8e94' }] },
-  { id: 'thermo230', m: 'M3', name: '온도 변색 도료', rarity: 'rare', sp: 'duck', colors: [{ id: 'coral', a: '#ff8e86', b: '#6a63d8' }] },
-  { id: 'onggi230', m: 'M17', name: '옹기', rarity: 'rare', sp: 'turtle', colors: [{ id: 'brown', body: '#4a2614', edge: '#a0602e', clay: '#b38160' }] },
-  { id: 'seaglass230', m: 'M21', name: '바다 유리', rarity: 'rare', sp: 'otter', colors: [{ id: 'bottle', tint: '#2f8a46', frost: '#86c290' }] },
-  { id: 'beeswax230', m: 'M25', name: '밀랍', rarity: 'rare', sp: 'rabbit', colors: [{ id: 'honey', body: '#e2a645', wax: '#ffb44a' }] },
-  { id: 'tinprint230', m: 'M10', name: '인쇄 양철', rarity: 'heroic', sp: 'chicken', colors: [{ id: 'red', red: '#d4372c', cream: '#f2e6c8', navy: '#22305e', gold: '#f0b630' }] },
-  { id: 'mirror230', m: 'M11', name: '거울 조각', rarity: 'heroic', sp: 'arcticFox', colors: [{ id: 'silver', body: '#e9edf3', grout: '#46464c' }] },
-  { id: 'terrazzo230', m: 'M18', name: '테라초', rarity: 'heroic', sp: 'cow', colors: [{ id: 'cream', body: '#f1ebe0' }] },
-  { id: 'marblebead230', m: 'M22', name: '유리 구슬', rarity: 'heroic', sp: 'otter', colors: [{ id: 'trio', r1: '#e23a26', r2: '#f2bb12', r3: '#2266e0' }] },
-  { id: 'woodresin230', m: 'M24', name: '나무·레진 이음', rarity: 'heroic', sp: 'horse', colors: [{ id: 'blue', body: '#c99c66', grain: '#a2723f', deep: '#0b3a86', light: '#3aa2ec' }] },
-  { id: 'rattan230', m: 'M28', name: '라탄 엮음', rarity: 'heroic', sp: 'sheep', colors: [{ id: 'honey', a: '#dcb57c', b: '#c49558', gap: '#4e321a' }] },
-  { id: 'baekja230', m: 'M19', name: '백자', rarity: 'rare', sp: 'seal', colors: [{ id: 'white', body: '#f4f2ea', pool: '#bfd3da' }] }, // inbox 232 F R13: a sample only (year 1 adds no new limited material)
-  // 233 A: the second try of the five that failed and of M22 (new slots, 14..19; the ones above stay as they were)
-  { id: 'enamel233', m: 'M1', name: '법랑 2', rarity: 'rare', sp: 'pig', colors: [{ id: 'cobalt', body: '#2a5aa8' }] },
-  { id: 'castiron233', m: 'M9', name: '무쇠 주물 2', rarity: 'rare', sp: 'pig', colors: [{ id: 'black', body: '#2e2d30', worn: '#9a9aa0' }] },
-  { id: 'thermo233', m: 'M3', name: '온도 변색 도료 2', rarity: 'rare', sp: 'duck', colors: [{ id: 'coral', a: '#ff7f74', b: '#5c55cc' }] },
-  { id: 'seaglass233', m: 'M21', name: '바다 유리 2', rarity: 'rare', sp: 'otter', colors: [{ id: 'bottle', tint: '#5aa878', frost: '#b4dcc4' }] },
-  { id: 'beeswax233', m: 'M25', name: '밀랍 2', rarity: 'rare', sp: 'rabbit', colors: [{ id: 'honey', body: '#d8962e', wax: '#ffb44a' }] },
-  { id: 'marblebead233', m: 'M22', name: '유리 구슬 2', rarity: 'heroic', sp: 'otter', colors: [{ id: 'duo', r1: '#e2442c', r2: '#2a6ad8' }] },
 ] : [];
-// 194-7 trial flag (?th194, docs/decor-redesign.md 5-3 ②⑤⑥, 7-2): the first theme's six pieces (숲속 오두막) in the yard; on in the
-// release build only with RC250 (build-web.mjs TH)
-export const TH194 = true; // release build: E-7 bundle 2 (RC250), 숲속 오두막 on
+// 194-7 (docs/decor-redesign.md 5-3 ②⑤⑥, 7-2): the first theme's six pieces (숲속 오두막) in the yard; public since E-7 bundle 2 (405: ?th194 gone)
 // 199 B-11 trial flag (?g190, docs/game-purpose.md 12장): 초원 시리즈 1탄, 교환 도장, 의뢰 1건, 물어오기·흔들어 보기 (game/series.js);
 // in the release build only with RC250 (build-web.mjs G190)
 export const G190 = true; // release build: E-7 bundle 2 (RC250), 시리즈 · 의뢰 on
@@ -857,6 +848,7 @@ export const TUT228 = true; // release build: E-7 bundle 2 (RC250), the tutorial
 // 238 E1 trial flag (?h232, docs/design/heart-sink-232.md 4, 6): ♥ 쓸 곳, the yard's steps 7..9 (on the S186 ladder) and the
 // 이어지는 조각 brushes bought a piece at a time (BRUSHES piece); in the release build only with RC250 (build-web.mjs H232)
 export const H232 = true; // release build: E-7 bundle 2 (RC250), ♥ 쓸 곳 on (the ladder: YD247 below)
+export const X235 = false; // release build: the 235 B trial stays off
 export const TILT344 = true; // release build: 403 the 363 Q14 slope lean public (0.88.1)
 // bigIds: measured 2026-11-20 (decorModel triangles over 8,000; the median prop 2,258; rails aside)
 // the yard's steps 0..6 (5-1; 4..6 since 184 ④): open land cells [across x, along z], props / natives / animals at once; price: ♥
@@ -1052,14 +1044,26 @@ if (M89 || WN198) for (const st of ['adult', 'baby']) MODELS.reindeer.legend[st]
 // no cheek point); the stegosaurus' tail spikes their own 'spike' mesh (paint.spike: the commons ivory; every other look the plates' horn).
 // The legendaries' crystals on these frills / plates (their own gem files). The 'mouth' mesh is the dark nostrils (the shared and
 // other looks have no 'mouth': theirs is the body's material, as the T. rex's nostrils)
+const PT323 = null; // 323/324 trial, 327 ① 보관(HOLD): the pteranodon is dropped; its two new bodies' files and code kept, seen only with ?m89&hold=ptA | ?m89&hold=ptB (off in the build; 330 ②: then the parasaurolophus' slot wears MODELS.pteranodon)
+// 327 ② trial, 331 (사용자 결정: b): the parasaurolophus' two colour takes. b (orange, cream crest and bill) is the species' own first
+// colour now; a (deep teal, yellow crest and bill) is kept behind the flag's a only (photos; off in the build)
+const PA327 = null;
+// 323 ① / 324: its whole body again, two takes (tools/bake-dino163.mjs ptera323): A sky blue, the folded wings a coral cape; B sand,
+// sitting up, terracotta wings. Its first colour and its accent (crest, membrane: materials.js memb163 membAccent) for these photos only
+const PT323D = PT323 && { A: { body: '#56b0e8', accent: '#f4705a',
+    adult: { h: 1.533, r: 0.281, seg: [-0.346, 1.177], legs: { hip: 0.25, x: [-0.22], z: 0.17 }, wing: [0.16, 0.5, 0.21], fade: { o: [0.935, 1.027, 0], n: [0.984, -0.177, 0], w: 0.055 }, attach: { head: { p: [0.538, 1.325, 0], r: [0, 0, -0.1], s: 1 }, neck: { p: [0.3, 0.84, 0], r: [0, 0, -0.63], s: 0.95 }, back: { p: [-0.1, 0.698, 0], r: [0, 0, 0.3], s: 0.8 }, eye: { p: [0.635, 1.16, 0], r: [0, 0, 0], s: 0.9 } } },
+    baby: { h: 1.248, r: 0.236, seg: [-0.321, 0.758], legs: { hip: 0.21, x: [-0.1848], z: 0.1428 }, wing: [0.1344, 0.42, 0.1764], fade: { o: [0.748, 0.87, 0], n: [0.984, -0.177, 0], w: 0.046 }, attach: { head: { p: [0.451, 1.157, 0], r: [0, 0, -0.1], s: 1.15 }, neck: { p: [0.252, 0.7056, 0], r: [0, 0, -0.63], s: 0.85 }, back: { p: [-0.08, 0.588, 0], r: [0, 0, 0.3], s: 0.72 }, eye: { p: [0.555, 0.971, 0], r: [0, 0, 0], s: 1.15 } } } },
+  B: { body: '#e0ae62', accent: '#c8553a',
+    adult: { h: 1.663, r: 0.322, seg: [-0.237, 0.996], legs: { hip: 0.2, x: [-0.02], z: 0.23 }, wing: [0.12, 0.55, 0.22], fade: { o: [0.795, 1.157, 0], n: [0.984, -0.177, 0], w: 0.055 }, attach: { head: { p: [0.398, 1.455, 0], r: [0, 0, -0.1], s: 1 }, neck: { p: [0.14, 0.9, 0], r: [0, 0, -0.63], s: 0.95 }, back: { p: [-0.1, 0.798, 0], r: [0, 0, 0.3], s: 0.8 }, eye: { p: [0.495, 1.29, 0], r: [0, 0, 0], s: 0.9 } } },
+    baby: { h: 1.357, r: 0.271, seg: [-0.188, 0.605], legs: { hip: 0.168, x: [-0.0168], z: 0.1932 }, wing: [0.1008, 0.462, 0.1848], fade: { o: [0.63, 0.979, 0], n: [0.984, -0.177, 0], w: 0.046 }, attach: { head: { p: [0.333, 1.266, 0], r: [0, 0, -0.1], s: 1.15 }, neck: { p: [0.1176, 0.756, 0], r: [0, 0, -0.63], s: 0.85 }, back: { p: [-0.08, 0.674, 0], r: [0, 0, 0.3], s: 0.72 }, eye: { p: [0.437, 1.081, 0], r: [0, 0, 0], s: 1.15 } } } } }[PT323];
 if (M89) {
-  const f = (id, st) => `assets/models/pilot89_dino163_${id}_${st}.glb`, D = {
+  const f = (id, st) => `assets/models/pilot89_dino163_${id === 'pteranodon' && PT323 ? id + '_' + PT323 : id}_${st}.glb`, D = {
     triceratops: {
-      adult: { h: 2.734, r: 1.104, seg: [-0.527, 1.026], legs: { hip: 0.56, x: [0.46, -0.48], z: 0.34 }, fade: { o: [2.034, 0.984, 0], n: [0.989, -0.148, 0], w: 0.041 }, attach: { head: { p: [1.211, 1.753, 0], r: [0, 0, -0.1], s: 1.3 }, neck: { p: [0.8, 1.18, 0], r: [0, 0, -1], s: 1.5 }, back: { p: [-0.15, 1.762, 0], r: [0, 0, 0], s: 1.2 }, eye: { p: [1.45, 1.407, 0], r: [0, 0, 0], s: 1.2 } } },
-      baby: { h: 2.093, r: 0.793, seg: [-0.499, 0.947], legs: { hip: 0.38, x: [0.32, -0.36], z: 0.3 }, fade: { o: [1.646, 0.804, 0], n: [0.989, -0.148, 0], w: 0.034 }, attach: { head: { p: [0.9, 1.525, 0], r: [0, 0, -0.1], s: 1.4 }, neck: { p: [0.64, 0.93, 0], r: [0, 0, -1], s: 1.32 }, back: { p: [-0.1, 1.438, 0], r: [0, 0, 0], s: 1 }, eye: { p: [1.17, 1.14, 0], r: [0, 0, 0], s: 1.35 } } } },
+      adult: { h: 2.734, r: 1.104, seg: [-0.527, 1.026], legs: { hip: 0.56, x: [0.46, -0.48], z: 0.34 }, fade: { o: [1.944, 0.978, 0], n: [0.989, -0.148, 0], w: 0.068 }, attach: { head: { p: [1.211, 1.753, 0], r: [0, 0, -0.1], s: 1.3 }, neck: { p: [0.8, 1.18, 0], r: [0, 0, -1], s: 1.5 }, back: { p: [-0.15, 1.762, 0], r: [0, 0, 0], s: 1.2 }, eye: { p: [1.45, 1.407, 0], r: [0, 0, 0], s: 1.2 } } },
+      baby: { h: 2.093, r: 0.793, seg: [-0.499, 0.947], legs: { hip: 0.38, x: [0.32, -0.36], z: 0.3 }, fade: { o: [1.554, 0.806, 0], n: [0.989, -0.148, 0], w: 0.056 }, attach: { head: { p: [0.9, 1.525, 0], r: [0, 0, -0.1], s: 1.4 }, neck: { p: [0.64, 0.93, 0], r: [0, 0, -1], s: 1.32 }, back: { p: [-0.1, 1.438, 0], r: [0, 0, 0], s: 1 }, eye: { p: [1.17, 1.14, 0], r: [0, 0, 0], s: 1.35 } } } },
     stegosaurus: {
-      adult: { h: 1.898, r: 0.642, seg: [-1.116, 1.047], legs: { hip: 0.54, x: [0.42, -0.44], z: 0.33 }, fade: { o: [1.613, 0.778, 0], n: [0.981, -0.196, 0], w: 0.033 }, attach: { head: { p: [0.993, 1.244, 0], r: [0, 0, -0.1], s: 1.05 }, neck: { p: [0.72, 0.96, 0], r: [0, 0, -1.3], s: 1.2 }, back: { p: [-0.1, 1.808, 0], r: [0, 0, 0], s: 1.15 }, eye: { p: [1.161, 0.987, 0], r: [0, 0, 0], s: 1 } } },
-      baby: { h: 1.539, r: 0.574, seg: [-0.757, 0.948], legs: { hip: 0.38, x: [0.3, -0.32], z: 0.29 }, fade: { o: [1.437, 0.723, 0], n: [0.981, -0.196, 0], w: 0.031 }, attach: { head: { p: [0.816, 1.32, 0], r: [0, 0, -0.1], s: 1.25 }, neck: { p: [0.58, 0.82, 0], r: [0, 0, -1.3], s: 1.1 }, back: { p: [-0.1, 1.482, 0], r: [0, 0, 0], s: 0.95 }, eye: { p: [1.046, 0.97, 0], r: [0, 0, 0], s: 1.2 } } } },
+      adult: { h: 1.898, r: 0.642, seg: [-1.116, 1.047], legs: { hip: 0.54, x: [0.42, -0.44], z: 0.33 }, fade: { o: [1.52, 0.791, 0], n: [0.981, -0.196, 0], w: 0.055 }, attach: { head: { p: [0.993, 1.244, 0], r: [0, 0, -0.1], s: 1.05 }, neck: { p: [0.72, 0.96, 0], r: [0, 0, -1.3], s: 1.2 }, back: { p: [-0.1, 1.808, 0], r: [0, 0, 0], s: 1.15 }, eye: { p: [1.161, 0.987, 0], r: [0, 0, 0], s: 1 } } },
+      baby: { h: 1.539, r: 0.574, seg: [-0.757, 0.948], legs: { hip: 0.38, x: [0.3, -0.32], z: 0.29 }, fade: { o: [1.339, 0.738, 0], n: [0.981, -0.196, 0], w: 0.052 }, attach: { head: { p: [0.816, 1.32, 0], r: [0, 0, -0.1], s: 1.25 }, neck: { p: [0.58, 0.82, 0], r: [0, 0, -1.3], s: 1.1 }, back: { p: [-0.1, 1.482, 0], r: [0, 0, 0], s: 0.95 }, eye: { p: [1.046, 0.97, 0], r: [0, 0, 0], s: 1.2 } } } },
     // 165 A (inbox 161 ②): the ankylosaurus and the pteranodon on the same rules (their crisp studs, spikes, cheek horns, crest
     // baked into the body's accent; the club its own horn mesh); no gem files: their legendaries (malachite, sunstone) are looks only
     ankylosaurus: {
@@ -1083,13 +1087,18 @@ if (M89) {
     ...!['1', '2'].includes(new URLSearchParams(location.search).get('trex')) && { tRex: {
       adult: { h: 2.208, r: 0.55, seg: [-1.708, 1.43], legs: { hip: 0.7, x: [0], z: 0.3 }, attach: { head: { p: [0.92, 2.21, 0], r: [0, 0, -0.1], s: 1.43 }, neck: { p: [0.452, 1.508, 0], r: [0, 0, -0.9], s: 1.25 }, back: { p: [-0.1, 1.702, 0], r: [0, 0, 0.05], s: 1.05 }, eye: { p: [1.089, 1.965, 0], r: [0, 0, 0], s: 1.495 } } },
       baby: { h: 2.077, r: 0.55, seg: [-1.473, 1.52], legs: { hip: 0.5, x: [0], z: 0.3 }, attach: { head: { p: [0.86, 2.064, 0], r: [0, 0, -0.1], s: 1.628 }, neck: { p: [0.327, 1.265, 0], r: [0, 0, -0.9], s: 1.25 }, back: { p: [-0.1, 1.492, 0], r: [0, 0, 0.05], s: 1.05 }, eye: { p: [1.049, 1.78, 0], r: [0, 0, 0], s: 1.702 } } } } } };
+  D.parasaurolophus = PA330; // 330 ②: the jungle's sixth
+  const pa = SPECIES.find(s => s.id === 'parasaurolophus');
+  if (PT323D && D.pteranodon) { D.pteranodon = PT323D; SIZE.parasaurolophus = 0.75; pa.palette.solid[0] = { ...pa.palette.solid[0], body: PT323D.body }; // the archive: the slot wears the pteranodon
+    Object.assign(pa, { model: 'pteranodon', name: $t('프테라노돈'), fit: { wings: { r: [0, 0, 0.15], p: [0.06, 0.1, 0] } }, colors: { accent: PT323D.accent, membAccent: true, hoof: '#7a6450', beak: '#dcc48e' } }); }
+  else if (PA327 === 'a') { Object.assign(pa.palette.solid[0], { body: '#16857f', accent: '#f7c22e' }); Object.assign(pa.colors, { beak: '#f7d874', hoof: '#f4e6bd' }); } // 327 ② a, kept
   for (const [id, S] of Object.entries(D)) {
     const gems = id === 'triceratops' || id === 'stegosaurus', P = MODELS[id];
-    if (id === 'pteranodon') { SIZE.pteranodon = 0.75; P.walk = { ...P.walk, fore: 0.25, lie: [0, 0.5] }; delete P.legMat; }
+    if (id === 'pteranodon') { SIZE.pteranodon = 0.75; P.walk = { ...P.walk, fore: 0.25, lie: [0, 0.5], spread: 0.1 }; delete P.legMat; }
     Object.assign(P, { files: { baby: f(id, 'baby'), adult: f(id, 'adult') }, paints: id === 'tRex' ? ['belly', 'mouth', 'stripe'] : id === 'stegosaurus' || id === 'brachiosaurus' ? ['belly', 'mouth'] : id === 'pteranodon' ? [] : ['mouth'],
       m89: id === 'tRex' ? { solid: 'rex125' } : { solid: id === 'brachiosaurus' ? 'dino163b' : 'dino163', twotone: 'twotone163', spots: 'spots163', stripes: 'stripes163', gradient: 'gradient163' }, baby: sized(id, 'baby', S.baby), adult: sized(id, 'adult', S.adult),
       ...gems && { legend: { baby: f(id, 'gems_baby'), adult: f(id, 'gems_adult') } }, ...id === 'tRex' && { legend: { baby: f(id, 'bones_baby'), adult: f(id, 'bones_adult') } } }); // the legendaries' crystals on this pilot's frill / plates; the T. rex's amber bones
-    const c = SPECIES.find(s => s.id === id).colors; c.paint = { ...c.paint, ...id !== 'pteranodon' && { mouth: '#3b2c26' }, ...id === 'stegosaurus' && { spike: c.hoof } }; // the stegosaurus' belly kept: its other looks paint it as public, dino163 gives it the body's material
+    const c = SPECIES.find(s => s.model === id)?.colors; if (c) c.paint = { ...c.paint, ...id !== 'pteranodon' && { mouth: '#3b2c26' }, ...id === 'stegosaurus' && { spike: c.hoof } }; if (c && (id === 'triceratops' || id === 'stegosaurus')) { c.beakTone = 1; SPECIES.find(s => s.model === id).palette.stripes.find(x => x.id === 'tiger').beakTone = 0.5; } // 334 ②: the tiger slot's beak as deep as the others' read // 332: its beak's colour from the body's (materials.js beak163) // (330 ②: no species wears the pteranodon but in the archive) // the stegosaurus' belly kept: its other looks paint it as public, dino163 gives it the body's material
   }
 }
 // 127 새 공유 재질 11개 (?m89 시범; looks: materials.js 127). wave: the release each goes out in. The public game has those with wave
@@ -1189,7 +1198,7 @@ export const ZONES = {
   ],
   dino: [ // 14-3
     { id: 'fernwood', name: $t('고사리 숲'), side: '+x', w: 8, line: $t('키 큰 나무고사리 숲이에요. 동물들이 고사리 그늘에서 쉬어요.'), line143: $t('커다란 나무고사리 아래 깊은 그늘에 고사리 잎 잠자리가 있어요. 공룡이 누우면 잎이 이불처럼 덮이고 머리만 쏙 나와요. 쓰러진 통나무와 알 둥지도 있어요.') },
-    { id: 'cliffs', name: $t('익룡 바위'), side: '-x', w: 8, line: $t('바위 언덕 둘레의 돌기둥 위에 프테라노돈이 올라가 앉아요.'), line143: $t('바위 언덕 양옆으로 절벽이 이어지고 덩굴이 늘어져 있어요. 꼭대기에는 익룡 알 둥지가 있고, 돌기둥 위 둥지에 프테라노돈이 앉아요. 절벽 앞 따뜻한 바위에서는 공룡들이 배를 깔고 햇볕을 쬐어요.') },
+    { id: 'cliffs', name: $t('울림 바위'), side: '-x', w: 8, line: $t('파라사우롤로푸스가 볏을 울리면 바위에 메아리쳐요.'), line143: $t('파라사우롤로푸스가 볏을 울리면 바위에 메아리쳐요. 바위 그늘은 알 둥지 자리예요.') },
     { id: 'riverbed', name: $t('얕은 강'), side: '+z', w: 8, line: $t('정글 사이로 얕은 강이 흘러요. 동물들이 물가에 와서 쉬어요.'), line143: $t('정글 사이로 얕은 강이 흘러요. 징검돌을 깡충깡충 건너고, 건너편 물가에 엎드려 물을 지켜보면 물고기가 펄쩍 뛰어올라요. 강 위로는 이끼 낀 통나무가 걸쳐 있어요.') },
     { id: 'bigdig', name: $t('큰 발굴지'), side: '+x', w: 8, line: $t('커다란 공룡 뼈가 드러난 발굴지예요. 동물들이 와서 땅을 파요.'), line143: $t('커다란 공룡 뼈대가 구덩이에 드러나 있고 줄과 말뚝으로 칸을 나눴어요. 공룡이 땅을 파면 작은 뼈가 나와요. 옆에는 텐트와 체, 상자가 있는 발굴 캠프가 있고 밤에는 등불이 켜져요.') },
     { id: 'mudflat', name: $t('진흙 늪'), side: '-x', w: 8, line: $t('넓은 진흙 늪에서 동물들이 데굴데굴 뒹굴어요.'), line143: $t('김이 나는 진흙 웅덩이에서 거품이 퐁퐁 올라오고 둘레에는 부들이 자라요. 공룡이 진흙에 뒹굴면 진흙이 튀고 몸 자국이 남아요. 길에는 발자국이 찍혀 있고, 비가 오면 웅덩이가 넓어져요.') },
@@ -1373,6 +1382,18 @@ export const PROPS = [
   { id: 'fos_egg', name: $t('공룡알 화석'), price: 0, r: 0.55, gift: $t('화석 발굴') },
   { id: 'fos_skull', name: $t('머리뼈 화석'), price: 0, r: 1.0, gift: $t('화석 발굴') },
 ];
+// <fest243> 243 A Q3: from here to the closing mark left out of the release build (tools/build-web.mjs) until the festival opens
+// 238 E2 겨울 별빛 축제 (?fest only): drawn as the 230 C3 등불 마을 drafts (habitat/yard/props230.js, as). ev_: the festival's own
+// (A2 3-6 ids), tm_: 등불 마을 theme pieces opened early (R12). Gifts (price 0): the shop's prices are EVENTS LANTERN's
+if (FEST) PROPS.push(...[
+  ['ev_lampfir', '등 단 전나무', 'p138', 0.85], ['ev_blanket', '담요 바구니', 'p140', 0.55], ['ev_skylamp', '풍등 받침', 'p141', 0.45, 1],
+  ['ev_lanterntower', '석등', 'p039', 0.75, 1], ['ev_lampframe', '긴 밤의 등불 액자', 'icelamp', 0.7, 1],
+  ['tm_steplamp', '밟는 돌 등', 'p037', 0.95, 1], ['tm_fishbell', '물고기 풍경', 'p038', 0.5], ['tm_paperlamps', '종이 등 줄', 'p032', 1.35, 1], ['tm_moonlamp', '달 등', 'p045', 0.75, 1],
+  // 254 B: the rest of 등불 마을 (E-11 「나머지」, the ?x230 drafts p033 ... p044) put in for the festival, sold in its shop (no block 놀이방)
+  ['tm_stall', '야시장 좌판', 'p033', 1.0, 1], ['tm_drum', '큰 북', 'p035', 0.6], ['tm_moongate', '달 문', 'p040', 1.35], ['tm_board', '알림 판', 'p042', 0.6], ['tm_tops', '팽이 판', 'p043', 0.8],
+  ['tm_shadow', '그림자 놀이 막', 'p034', 0.85, 1], ['tm_wishtree', '소원 쪽지 나무', 'p036', 0.9], ['tm_cricket', '귀뚜라미 집', 'p041', 0.3], ['tm_goldfish', '태엽 금붕어 대야', 'p044', 0.55],
+].map(([id, name, as, r, light]) => ({ id, name: $t(name), as, price: 0, r, ...light && { light: true }, ...as === 'icelamp' && { k: 2.7 }, gift: $t('겨울 별빛 축제'), ev: 'lantern' })));
+// </fest243>
 // 66-1 손님 선물 (guests-data.js GUEST_PROPS): only from a guest's 대만족; drawn with an existing prop's model (as), its size and light
 for (const g of GUEST_PROPS) { const A = PROPS.find(p => p.id === g.as);
   PROPS.push({ id: g.id, name: g.name, as: g.as, habitat: g.hab, price: 0, r: A.r, ...A.k && { k: A.k }, ...A.small && { small: true }, ...A.light && { light: true }, ...A.water && { water: true }, gift: $t('방랑자 손님') }); }
@@ -1407,10 +1428,15 @@ PROPS.push(
 // habitat. Not part of BALANCE (no eggs, no hearts: decorations only)
 export const FOSSIL = { props: ['fos_ammonite', 'fos_bone', 'fos_egg', 'fos_skull'], gap: 2 * 3600e3, odds: 0.25 };
 // 194-7: before the price line below, so list/price go as any prop's; meadow: sold in the yard (and the meadow), not the other habitats' shops
-if (YARD && TH194) PROPS.push({ id: 'th_hanglamp', name: $t('걸이 등'), habitat: 'meadow', price: 50, r: 0.75, light: true, band: 'C', h: 2.75, th: 'forest', glow: { r: 3.2, col: '#ff7a36' } },
+if (YARD) PROPS.push({ id: 'th_hanglamp', name: $t('걸이 등'), habitat: 'meadow', price: 50, r: 0.75, light: true, band: 'C', h: 2.75, th: 'forest', glow: { r: 3.2, col: '#ff7a36' } },
   { id: 'th_woodshed', name: $t('장작 헛간'), habitat: 'meadow', price: 200, r: 2.8, band: 'D', h: 5.3, th: 'forest' },
   { id: 'th_logchair', name: $t('통나무 의자'), habitat: 'meadow', price: 40, r: 1.0, band: 'B', h: 2.05, th: 'forest' });
-if (YARD && TH194) YARD_B.bigIds.push('th_woodshed'); // measured 10,748 triangles (over YARD_B's 8,000): one of the yard's big props
+if (YARD) YARD_B.bigIds.push('th_woodshed'); // measured 10,748 triangles (over YARD_B's 8,000): one of the yard's big props
+// <d348>
+// 348 D (?d348): 꾸미기 대개편 틀, on in the release build since 405 C (build-web.mjs D348R rewrites this line;
+// with D348R false it cuts every <d348> block and the deco348 files). lm348: the test landmark (existing props bundled: habitat/deco348.js), lm its 6×4 cells
+export const D348 = true; // release build: 405 C 꾸미기 대개편
+// </d348>
 // 42 F-1: list = the price as listed (release); price = what this edition charges (PACE priceX; big: list ♥100 and up). Gifts stay 0
 for (const p of PROPS) { p.list = p.price; if (p.price > 0) p.price = Math.max(5, Math.round(p.price * P.priceX[p.price >= 100 ? 'big' : 'small'] / 5) * 5); }
 // 15-1 계절 이벤트 (docs/event.md; rules.js evTick; ui/event.js). start: 'MM-DD' every year (KST) unless play/events.json
@@ -1423,6 +1449,12 @@ for (const p of PROPS) { p.list = p.price; if (p.price > 0) p.price = Math.max(5
 // (KST 'MM-DD' of the run's year), shown while it is after the run's end
 // 406 ④: 겨울 별빛 축제가 시작하는 날(KST 'MM-DD') 한 곳. 첫눈 시트의 「다음: …」 예고와 LANTERN.start가 이 값을 읽음 — 날짜를 바꿀 때는 이 줄만
 export const FEST_START = '12-15'; // 408 ①: 12-22 -> 12-15 (출시 목록 합의 「겨울 별빛 축제 12/15쯤」)
+// 408A: days from FEST_START to a later 'MM-DD' (a month before it is next year), for the run's length and its mails' days
+const festDay = md => Math.round((Date.UTC(md < FEST_START ? 2027 : 2026, md.slice(0, 2) - 1, +md.slice(3)) - Date.UTC(2026, FEST_START.slice(0, 2) - 1, +FEST_START.slice(3))) / 864e5);
+// 410 ⓑ: 새 소식의 data-fest 줄(main.js festNews): 시작 전 'pre'(예고), 12-15 00:00 ~ 01-05 23:59 KST 'live'(축제 중), 01-06부터 ''(숨김).
+// ponytail: 2026 run's fixed dates on the plain clock (the line's own text names them; events.json · skew moves not followed); next year's festival gets its own line
+const FEST_DAYS = festDay('01-06'), FEST_AT = Date.UTC(2026, FEST_START.slice(0, 2) - 1, +FEST_START.slice(3)) - 9 * 36e5, FEST_END = FEST_AT + FEST_DAYS * 864e5;
+export const festNews = t => t < FEST_AT ? 'pre' : t < FEST_END ? 'live' : '';
 export const EVENTS = [
   { id: 'firstsnow', name: $t('첫눈'), icon: '❄️', start: '11-28', days: 14, next: { name: $t('겨울 별빛 축제'), at: FEST_START }, // 241 A: 12-05 -> 11-28 (~12-11 23:59)
     coin: { name: $t('눈송이'), icon: '❄️', hearts: 2 },
@@ -1451,6 +1483,46 @@ export const EVENTS = [
     news: $t('첫눈 이벤트: 눈더미를 눌러 눈송이를 모으고, 눈사람을 만들고, 동물에게 털모자를 씌워요'),
     mail: { title: $t('첫눈이 왔어요'), body: $t('첫눈 이벤트가 시작됐어요. 따뜻하게 지내라고 작은 선물을 보내요!'), rewards: { hearts: 45 } } }, // 227 A: ♥30 + 사탕 1 (♥15)
 ];
+// <fest243>
+// 238 E2 겨울 별빛 축제 (expansion-230.md 8-4 ~ 8-6, C4; ?fest only, ui/fest.js shows it: own). FEST_START (12-15) for days KST, a run across the
+// new year ('lantern-2026'). cal: opens only in a year play/events.json names (a clock moved to next December finds no line);
+// guard: nothing is earned while the clock is behind the latest time the game has seen (S.jAt) or events.json's Date is a day
+// or more off the device's (rules.js held). keep: next year's run starts with this year's album (8-5 복각). Track: ♥ (232 R28:
+// 35 is the old candy's ♥15), the 야광 교환권 (ticket: one empty 야광 cell picked, no draw; ♥ ticketHearts when none is empty or it
+// is left at the end), props (back: the ♥ given instead to one who has it). sky: 풍등 (with ev_skylamp, one a day received, at
+// most sky). mails: the start, on 12-24 and 01-01 (408A: days counted from FEST_START). Runs to 01-05 23:59 (408A). No egg, nothing random but the pet luck, nothing paid
+export const LANTERN = { id: 'lantern', name: $t('겨울 별빛 축제'), icon: '🏮', start: FEST_START, /* 406 ④ */ days: FEST_DAYS, /* 408A: 12-15 ~ 01-05 (22) */ own: true, cal: true, guard: true, keep: true,
+  coin: { name: $t('불씨'), icon: '🔥', hearts: 0 },
+  earn: { day: 15, pet: 5, pile: 7, luck: 0.15 },
+  look: { weather: { meadow: { clear: 55, snow: 30, fog: 15 }, pond: { clear: 55, snow: 30, fog: 15 }, snow: { clear: 60, snow: 30, fog: 10 } }, cover: false, aurora: 1 },
+  piles: [0, 6, 12, 18],
+  build: { price: 30, prop: 'ev_lanterntower' },
+  sky: { prop: 'ev_skylamp', max: 16 }, // 410 ⓐ: 14 -> 16 (22일 축제: 보통 3번 12-31 · 하루 1번 01-02에 마지막 풍등; 14면 12-29에 막혀 7일 못 띄움)
+  ticketHearts: 30,
+  // 255 B: ♥ prices (buyEv pays hearts; 불씨 are never spent), all 13 = 1,095, set so the 보통 player's 불씨 count in one run (3 visits a
+  // day, 40 petting hearts) was ~70% of the sum over 14 days (255b.md, 765); over the 22-day run (408A) it is 1,180, ~108% (410 ⓐ, check-fest shop). p036 · p041 · p044 = 120 · 40 · 60 fixed (254 B Q1); the others 254 B's × 0.9, to 5
+  shop: [{ prop: 'ev_lampfir', price: 160, kind: 'big' }, { prop: 'ev_blanket', price: 55, kind: 'small' }, { prop: 'tm_steplamp', price: 35, kind: 'small' }, { prop: 'tm_fishbell', price: 45, kind: 'small' },
+    // 254 B: the rest of 등불 마을 (A2 7장 · 1-3); p036 · p041 · p044 were rewards only (248 C Q1) with no live reward to give them
+    { prop: 'tm_stall', price: 110, kind: 'big' }, { prop: 'tm_drum', price: 90, kind: 'small' }, { prop: 'tm_moongate', price: 145, kind: 'big' }, { prop: 'tm_board', price: 55, kind: 'small' },
+    { prop: 'tm_tops', price: 55, kind: 'small' }, { prop: 'tm_shadow', price: 125, kind: 'big' }, { prop: 'tm_wishtree', price: 120, kind: 'big' }, { prop: 'tm_cricket', price: 40, kind: 'small' },
+    { prop: 'tm_goldfish', price: 60, kind: 'small' }],
+  // 412 ①: only the at (불씨 needed) moved, the rewards as they were. The first four (풍등대 90: the 풍등 days, sky.max) kept; 125~290 x2
+  // (once a day, 14~10 petting hearts: the 9th by 01-02 ~ 01-04); the last 330 -> 900 (보통 3번 12-31). tools/fest-sim410.mjs · check-fest path
+  track: [{ at: 15, hearts: 20 }, { at: 35, hearts: 15 }, { at: 60, hearts: 30 }, { at: 90, prop: 'ev_skylamp', back: 30 }, { at: 250, hearts: 40 },
+    { at: 330, ticket: 'glow' }, { at: 410, hearts: 50 }, { at: 490, prop: 'tm_paperlamps', back: 30 }, { at: 580, hearts: 60 }, { at: 900, prop: 'tm_moonlamp', back: 60 }],
+  album: { name: $t('긴 밤의 등불'), prop: 'ev_lampframe', slots: [
+    { id: 'tower', name: $t('석등 옆에서'), need: { prop: 'ev_lanterntower' } },
+    { id: 'night', name: $t('등 켠 초원의 밤'), need: { hab: 'meadow', night: true } },
+    { id: 'sky', name: $t('풍등 뜬 하늘'), need: { night: true, fly: true } },
+    { id: 'snow', name: $t('눈 오는 날'), need: { sky: 'snow' } },
+    { id: 'fir', name: $t('전나무 아래'), need: { prop: 'ev_lampfir' } },
+    { id: 'newyear', name: $t('새해 첫 아침'), need: { date: '01-01', night: false } }] },
+  news: $t('겨울 별빛 축제: 꺼진 등을 켜서 불씨를 모으고, 석등을 쌓고, 풍등을 띄워요'),
+  mails: [{ id: 'start', title: $t('겨울 별빛 축제가 시작됐어요'), body: $t('오늘부터 새해 첫 주까지, 등불을 켜 봐요. 작은 선물을 보내요!'), rewards: { hearts: 45 } },
+    { id: 'eve', day: festDay('12-24'), title: $t('따뜻한 밤 보내세요'), body: $t('오늘 밤도 등불 아래에서 쉬어 가요.'), rewards: { hearts: 10 } },
+    { id: 'newyear', day: festDay('01-01'), title: $t('새해 엽서'), body: $t('새해 복 많이 받으세요! 올해도 함께해요.'), rewards: { hearts: 30 } }] };
+if (FEST) EVENTS.push(LANTERN);
+// </fest243>
 // inbox 41 C 출석부: one slot a day (dayOf), the next one even after days away (no penalty), back to 1 after 7. eggs: plain nest
 // eggs (rules give: the habitat's odds, its pity). The 7th adds the next of ATTEND_PROPS, the 7 in turn
 // 15-2 이벤트 치장 (EVENTS shop wear): bought with an event's coins, put on in its 옷장 (rules.js evWear), kept after it ends. Drawn as
@@ -1589,7 +1661,7 @@ export const USES = { // 42 F-2: + the big props (tunnel ... snowslide) at the e
   penguin: 'slide seesaw ball campfire train tunnel gym carousel balloon snowslide', polarBear: 'campfire tunnel', seal: 'ball campfire hammock tunnel snowslide',
   arcticFox: 'swing slide seesaw ball hammock campfire train tunnel tower gym carousel balloon snowslide', reindeer: 'feeder campfire tunnel', snowyOwl: 'swing seesaw campfire tunnel tower balloon snowslide',
   triceratops: 'feeder campfire ball tunnel', brachiosaurus: 'feeder campfire', stegosaurus: 'feeder campfire tunnel', ankylosaurus: 'feeder campfire ball tunnel',
-  tRex: 'feeder campfire ball tunnel', pteranodon: 'swing seesaw campfire tower balloon', // 14-3
+  tRex: 'feeder campfire ball tunnel', parasaurolophus: 'feeder campfire ball tunnel', // 14-3; 330 ②: the sixth as the triceratops
 };
 
 // 13-2 놀이 장면 도감: what friends do with a play prop (USES) or with each other (walk.js social), watched on screen. One registers
@@ -1682,10 +1754,97 @@ if (YARD) BRUSHES.push({ id: 'hedge', name: $t('생울타리'), c: '#6fa04a', ha
 export const THEMES = [{ id: 'forest', name: $t('숲속 오두막'), pal: { main: '#8b5a36', sub: '#7aa545', point: '#d6503c', wood: '#e9c38c', stone: '#bdb4a4', light: '#ffc66e' },
   pieces: ['logfence', 'loggate', 'stepstone', 'th_hanglamp', 'th_woodshed', 'leaves', 'th_logchair'] }];
 // the theme's pieces, behind the flag: brushes 15..18 after the yard's (195 B-8: were 12..15; trial saves only), props as any (band, h: decor-redesign.md 2, H 4.08).
-// Without ?th194 the four places are kept (off: no habitat paints them, brushIn) so the brushes after them keep their numbers
-if (YARD && TH194) BRUSHES.push({ id: 'logfence', name: $t('통나무 울타리'), c: '#8b5a36', hab: ['yard'], stand: 1, th: 'forest' }, { id: 'loggate', name: $t('통나무 울타리 문'), c: '#d6503c', hab: ['yard'], stand: 1, th: 'forest' },
+// Saved by number (brushIn): pushed here, in this order, so the brushes after them keep theirs (405: the flag and its 4 empty places gone)
+if (YARD) BRUSHES.push({ id: 'logfence', name: $t('통나무 울타리'), c: '#8b5a36', hab: ['yard'], stand: 1, th: 'forest' }, { id: 'loggate', name: $t('통나무 울타리 문'), c: '#d6503c', hab: ['yard'], stand: 1, th: 'forest' },
   { id: 'stepstone', name: $t('디딤돌 길'), c: '#bdb4a4', hab: ['yard'], th: 'forest' }, { id: 'leaves', name: $t('낙엽'), c: '#d98a3e', hab: ['yard'], th: 'forest' });
-else if (YARD) for (let k = 0; k < 4; k++) BRUSHES.push({ id: 'th194_' + k, name: '', c: '#000000', hab: [], off: 1 });
+// <y360>
+// 360 (?y360, only with ?d348 and ?yd247) 나의 뜰 테마 랜드마크, a trial: off in every build (build-web.mjs cuts every <y360> block and
+// leaves game/yard360.js, habitat/yard360.js, ui/yard360.js, habitat/landmarks/ out). docs/design/myyard360.md 3.1.
+// pieces: the play pieces (bought with hearts, counted for the stage; a brush counts once a cell is painted with it); extra: the
+// dressing ones (event · paid later), never counted. LMS: the landmarks (th its theme, m its model in landmarks/winter.js a | b | c, ranch.js ra | rb | rc, garden.js ga | gb | gc or nightglow.js na | nb | nc, get how
+// it is had: play = the theme's own, b3 = when that one is finished (안 가), event = its theme's event reward. ❓ 채팅 4: 임시)
+export const Y360 = D348 && YD247 && G190; // release build: 405 C 나의 뜰
+if (Y360) for (const p of PROPS) if (p.lm) p.price = p.list; // 363 D ③ (채팅 판정; y360 only, so ?d348 alone keeps ♥150 — 363 D ④, 검토 Opus 1): a landmark is out of the beta's prop discount (priceX): lm348 ♥300, not 150
+if (Y360) THEMES.push({ id: 'winter', name: $t('겨울 마을'), pal: { main: '#eef3f8', sub: '#9fc6dd', point: '#e2626b', wood: '#c99a63', stone: '#c9d3dc', light: '#ffd37a' },
+  pieces: ['snowman', 'igloo', 'sled', 'icelamp', 'snow', 'ice', 'wv_lamp', 'wv_bellhut', 'wv_bakery', 'wv_mailbox', 'wv_tree', 'wv_rink'], extra: ['ev_snowman', 'ev_igloo', 'ev_sled', 'ev_icelamp'], lms: ['aurora', 'crown', 'glacier'] });
+// 369 ⑤ 겨울 마을 소품 6종 (the 360 mock's chips): the theme's own pieces, 12 with the snow set's 6 (stages at 4 · 8 · 12). Models in
+// meadow/props.js villageModel (the aurora lighthouse's colours); list = the price as listed, price the beta's x as every prop (line
+// above PROPS' end); band · h as the th_ ones (h at k 1). wv_: 0.86.1 / 0.88.0 do not have them (Y861.gone: their yard rows kept apart)
+if (Y360) { const W = [{ id: 'wv_lamp', name: $t('줄무늬 가로등'), habitat: 'snow', price: 40, r: 0.5, light: true, band: 'C', h: 3.4, th: 'winter', glow: { r: 3.2, col: '#ffcf7a' } },
+  { id: 'wv_bellhut', name: $t('종탑 오두막'), habitat: 'snow', price: 200, r: 2.2, light: true, band: 'D', h: 6.4, th: 'winter' },
+  { id: 'wv_bakery', name: $t('눈 지붕 빵 가게'), habitat: 'snow', price: 220, r: 2.7, light: true, band: 'D', h: 4.6, th: 'winter' },
+  { id: 'wv_mailbox', name: $t('눈 모자 우체통'), habitat: 'snow', price: 40, r: 0.5, band: 'C', h: 2.0, th: 'winter' },
+  { id: 'wv_tree', name: $t('별 장식 트리'), habitat: 'snow', price: 120, r: 1.6, light: true, band: 'D', h: 5.1, th: 'winter' },
+  { id: 'wv_rink', name: $t('얼음 스케이트장'), habitat: 'snow', price: 300, r: 3, band: 'A', h: 0.8, th: 'winter' }];
+  for (const p of W) { p.list = p.price; p.price = Math.max(5, Math.round(p.price * P.priceX[p.price >= 100 ? 'big' : 'small'] / 5) * 5); }
+  PROPS.push(...W); const g0 = Y861.gone; Y861.gone = id => g0(id) || id.startsWith('wv_'); }
+// 371 ③ 목장 소품 12종: the ranch theme's own pieces (stages at 4 · 8 · 12), made the 369 way (meadow/props.js ranchModel, the ranch
+// landmarks' colours); list, the beta's x, band · h as above. lms: none yet (the ranch landmark is the chat's pick, 372), so themeRow
+// leaves the theme out (not pickable, no stage) until one is added (372: redbarn · pinmill · milkfarm). rv_: 0.86.1 / 0.88.0 do not have them (Y861.gone)
+if (Y360) { const R = [{ id: 'rv_hay', name: $t('계단 건초 더미'), habitat: 'meadow', price: 40, r: 1.4, band: 'B', h: 1.65, th: 'ranch' },
+  { id: 'rv_gate', name: $t('빗장 울타리 문'), habitat: 'meadow', price: 60, r: 2.0, band: 'B', h: 1.9, th: 'ranch' },
+  { id: 'rv_pump', name: $t('펌프 물통'), habitat: 'meadow', price: 60, r: 1.7, band: 'B', h: 2.1, th: 'ranch' },
+  { id: 'rv_milk', name: $t('우유통 받침'), habitat: 'meadow', price: 40, r: 1.25, band: 'A', h: 1.24, th: 'ranch' },
+  { id: 'rv_vane', name: $t('양 풍향계 기둥'), habitat: 'meadow', price: 50, r: 1.0, band: 'D', h: 4.89, th: 'ranch' },
+  { id: 'rv_coop', name: $t('사다리 닭장'), habitat: 'meadow', price: 150, r: 1.7, light: true, band: 'C', h: 2.96, th: 'ranch' },
+  { id: 'rv_apples', name: $t('사과 상자'), habitat: 'meadow', price: 40, r: 1.3, band: 'A', h: 1.11, th: 'ranch' },
+  { id: 'rv_cart', name: $t('호박 수레'), habitat: 'meadow', price: 120, r: 1.8, band: 'B', h: 1.7, th: 'ranch' },
+  { id: 'rv_scarecrow', name: $t('밀짚모자 허수아비'), habitat: 'meadow', price: 60, r: 1.0, band: 'C', h: 2.76, th: 'ranch' },
+  { id: 'rv_flowerfence', name: $t('꽃 화분 울타리'), habitat: 'meadow', price: 50, r: 2.0, band: 'A', h: 1.2, th: 'ranch' },
+  { id: 'rv_strawchair', name: $t('짚단 의자'), habitat: 'meadow', price: 40, r: 0.65, band: 'A', h: 1.05, th: 'ranch' },
+  { id: 'rv_shed', name: $t('하늘 지붕 창고'), habitat: 'meadow', price: 200, r: 2.2, light: true, band: 'C', h: 3.53, th: 'ranch' }];
+  for (const p of R) { p.list = p.price; p.price = Math.max(5, Math.round(p.price * P.priceX[p.price >= 100 ? 'big' : 'small'] / 5) * 5); }
+  PROPS.push(...R); const g0 = Y861.gone; Y861.gone = id => g0(id) || id.startsWith('rv_');
+  THEMES.push({ id: 'ranch', name: $t('목장'), pal: { main: '#f3e3bd', sub: '#a4d67c', point: '#d9584c', wood: '#b98556', stone: '#d8d2c6', light: '#ffd27a' }, pieces: R.map(p => p.id), extra: [], lms: ['redbarn', 'pinmill', 'milkfarm'] }); }
+// 378 ③ 정원 소품 12종: the garden theme's own pieces (stages at 4 · 8 · 12), made the 371 way (meadow/props.js gardenModel, the garden
+// landmarks' colours); list, the beta's x, band · h as above (h: the model's measured top at k 1). gv_: 0.86.1 / 0.88.0 do not have them (Y861.gone)
+if (Y360) { const G = [{ id: 'gv_archbench', name: $t('꽃 아치 벤치'), habitat: 'meadow', price: 120, r: 1.5, band: 'C', h: 3.13, th: 'garden' },
+  { id: 'gv_cancart', name: $t('물뿌리개 수레'), habitat: 'meadow', price: 60, r: 1.4, band: 'B', h: 1.67, th: 'garden' },
+  { id: 'gv_birdpost', name: $t('새집 기둥'), habitat: 'meadow', price: 60, r: 0.9, band: 'D', h: 5.15, th: 'garden' },
+  { id: 'gv_stepping', name: $t('돌 징검다리'), habitat: 'meadow', price: 40, r: 1.9, band: 'A', h: 0.34, th: 'garden' },
+  { id: 'gv_rosebush', name: $t('장미 덤불'), habitat: 'meadow', price: 50, r: 1.1, band: 'B', h: 1.77, th: 'garden' },
+  { id: 'gv_pottower', name: $t('화분 탑'), habitat: 'meadow', price: 50, r: 0.8, band: 'C', h: 3.32, th: 'garden' },
+  { id: 'gv_pondbridge', name: $t('작은 연못 다리'), habitat: 'meadow', price: 150, r: 2.2, band: 'B', h: 1.82, th: 'garden' },
+  { id: 'gv_sundial', name: $t('해시계'), habitat: 'meadow', price: 50, r: 0.65, band: 'B', h: 1.77, th: 'garden' },
+  { id: 'gv_flylamp', name: $t('나비 정원등'), habitat: 'meadow', price: 40, r: 0.5, light: true, band: 'C', h: 3.19, th: 'garden', glow: { r: 3.2, col: '#ffcf7a' } },
+  { id: 'gv_flowercart', name: $t('꽃 손수레'), habitat: 'meadow', price: 60, r: 1.3, band: 'B', h: 1.66, th: 'garden' },
+  { id: 'gv_lavender', name: $t('라벤더 화단'), habitat: 'meadow', price: 40, r: 1.3, band: 'A', h: 1.16, th: 'garden' },
+  { id: 'gv_shed', name: $t('정원 창고'), habitat: 'meadow', price: 200, r: 1.9, light: true, band: 'C', h: 3.33, th: 'garden' }];
+  for (const p of G) { p.list = p.price; p.price = Math.max(5, Math.round(p.price * P.priceX[p.price >= 100 ? 'big' : 'small'] / 5) * 5); }
+  PROPS.push(...G); const g0 = Y861.gone; Y861.gone = id => g0(id) || id.startsWith('gv_');
+  THEMES.push({ id: 'garden', name: $t('정원'), pal: { main: '#f4ecd8', sub: '#7cc46a', point: '#ff7b72', wood: '#d9a777', stone: '#d8d2c6', light: '#ffd27a' }, pieces: G.map(p => p.id), extra: [], lms: ['glasshouse', 'tierfountain', 'rosetower'] }); }
+// 383 ① 밤빛 소품 12종: the nightglow theme's own pieces (stages at 4 · 8 · 12), made the 378 way (meadow/props.js nightModel, the nightglow
+// landmarks' colours: glow-in-the-dark vinyl lit softly by night); list, the beta's x, band · h as above. nv_: not in 0.86.1 / 0.88.0 (Y861.gone)
+if (Y360) { const N = [{ id: 'nv_glowstone', name: $t('야광 돌 무더기'), habitat: 'meadow', price: 40, r: 1.0, band: 'A', h: 1.01, th: 'nightglow', glow: { r: 2.1, col: '#8ff0d8' } },
+  { id: 'nv_flyjar', name: $t('그루터기 반딧불 병'), habitat: 'meadow', price: 50, r: 0.6, light: true, band: 'B', h: 1.73, th: 'nightglow', glow: { r: 2.4, col: '#d9ff8a' } },
+  { id: 'nv_moonbench', name: $t('달 벤치'), habitat: 'meadow', price: 120, r: 1.5, band: 'B', h: 2.02, th: 'nightglow' },
+  { id: 'nv_starmobile', name: $t('별 모빌'), habitat: 'meadow', price: 60, r: 0.9, band: 'C', h: 3.3, th: 'nightglow' },
+  { id: 'nv_mushlamp', name: $t('키다리 버섯 등'), habitat: 'meadow', price: 40, r: 0.7, light: true, band: 'C', h: 2.4, th: 'nightglow', glow: { r: 2.6, col: '#9dffcf' } },
+  { id: 'nv_cloudswing', name: $t('구름 그네'), habitat: 'meadow', price: 150, r: 1.6, band: 'C', h: 3.44, th: 'nightglow' },
+  { id: 'nv_starsteps', name: $t('별빛 디딤돌'), habitat: 'meadow', price: 40, r: 1.9, band: 'A', h: 0.23, th: 'nightglow', glow: { r: 1.1, col: '#c4b6ff' } },
+  { id: 'nv_moonpond', name: $t('달 연못'), habitat: 'meadow', price: 150, r: 2.0, band: 'A', h: 1.03, th: 'nightglow' },
+  { id: 'nv_telescope', name: $t('별 망원경'), habitat: 'meadow', price: 60, r: 0.8, band: 'B', h: 1.88, th: 'nightglow' },
+  { id: 'nv_glowflowers', name: $t('야광 꽃밭'), habitat: 'meadow', price: 50, r: 0.9, band: 'A', h: 1.16, th: 'nightglow', glow: { r: 2, col: '#a9c4ff' } },
+  { id: 'nv_tent', name: $t('별빛 텐트'), habitat: 'meadow', price: 200, r: 1.9, light: true, band: 'C', h: 3.09, th: 'nightglow', glow: { r: 3, col: '#ffcf7a' } },
+  { id: 'nv_moonlamp', name: $t('초승달 가로등'), habitat: 'meadow', price: 60, r: 0.6, light: true, band: 'C', h: 3.92, th: 'nightglow', glow: { r: 3, col: '#ffe08a' } }];
+  for (const p of N) { p.list = p.price; p.price = Math.max(5, Math.round(p.price * P.priceX[p.price >= 100 ? 'big' : 'small'] / 5) * 5); }
+  PROPS.push(...N); const g0 = Y861.gone; Y861.gone = id => g0(id) || id.startsWith('nv_');
+  THEMES.push({ id: 'nightglow', name: $t('밤빛'), pal: { main: '#ece8f8', sub: '#a6e3cf', point: '#ffe9a6', wood: '#c9b6f4', stone: '#d5cdee', light: '#fff0a0' }, pieces: N.map(p => p.id), extra: [], lms: ['glowshroom', 'moonisle', 'jarwheel'] }); }
+export const LMS = Y360 ? [{ id: 'aurora', th: 'winter', name: $t('오로라 등대 오르골'), m: 'b', get: 'play' }, { id: 'crown', th: 'winter', name: $t('눈꽃 왕관 궁전'), m: 'a', get: 'b3' },
+  { id: 'glacier', th: 'winter', name: $t('빙하 수정 성채'), m: 'c', get: 'event' },
+  // 372 목장 (models in landmarks/ranch.js): as winter's frame — A 빨간 헛간 the play one (stands at the ranch's stage 1), B 풍차 방앗간
+  // given when it is finished (b3), C 우유병 사일로 농장 a ranch event's reward (event: none runs yet). Never sold (361: no payment)
+  { id: 'redbarn', th: 'ranch', name: $t('빨간 헛간'), m: 'ra', get: 'play' }, { id: 'pinmill', th: 'ranch', name: $t('풍차 방앗간'), m: 'rb', get: 'b3' },
+  { id: 'milkfarm', th: 'ranch', name: $t('우유병 사일로 농장'), m: 'rc', get: 'event' },
+  // 378 정원 (models in landmarks/garden.js), the same way: A 유리 꽃 온실 the play one, B 층층 분수 정원 given when it is finished (b3),
+  // C 장미 아치 탑 a garden event's reward (event: none runs yet). Never sold
+  { id: 'glasshouse', th: 'garden', name: $t('유리 꽃 온실'), m: 'ga', get: 'play' }, { id: 'tierfountain', th: 'garden', name: $t('층층 분수 정원'), m: 'gb', get: 'b3' },
+  { id: 'rosetower', th: 'garden', name: $t('장미 아치 탑'), m: 'gc', get: 'event' },
+  // 383 밤빛 (models in landmarks/nightglow.js), the same way: B 야광 버섯 숲 the play one (381 ②: B 기본), A 초승달 구름섬 given when it is
+  // finished (b3), C 반딧불 유리병 관람차 a nightglow event's reward (event: none runs yet). Never sold
+  { id: 'glowshroom', th: 'nightglow', name: $t('야광 버섯 숲'), m: 'nb', get: 'play' }, { id: 'moonisle', th: 'nightglow', name: $t('초승달 구름섬'), m: 'na', get: 'b3' },
+  { id: 'jarwheel', th: 'nightglow', name: $t('반딧불 유리병 관람차'), m: 'nc', get: 'event' }] : [];
+// </y360>
 // 195 B-8 1-2 붓 포기 (?yard, 5-3 ④): 19 풀숲, 20 물가 paint the ground and stand low tufts on each cell (grass, reeds; drawn by
 // habitat/yard/scatter.js from the cell, not saved apart). Nothing stands in the way: animals and props as on 풀·모래
 if (YARD) BRUSHES.push({ id: 'thicket', name: $t('풀숲'), c: '#6a9e3c', hab: ['yard'], tuft: { kind: 'grass', per: 3, h: 1 } },

@@ -46,6 +46,14 @@ import { F170, X230V, FIRST2, TUT228 } from './data.js'; // 170 B; 230 C1 swatch
 // <sec263>
 import { SEC263, SEC263_P, secFor } from './data.js'; // 263 B · 267 B the series secret (nothing without its trial flag)
 // </sec263>
+// <d348>
+import { D348 } from './data.js'; // 348 D (?d348) trial: landmark slots, a prop's flip
+import { lmSlots, lmIn, tidySets } from './deco348.js';
+// </d348>
+// <y360>
+import { Y360 } from './data.js'; // 360 (?y360) 나의 뜰 테마 랜드마크: S.yards checked past the scrub (game/yard360.js)
+import { tidyYards } from './yard360.js';
+// </y360>
 import { BOARD0, rectAt, inRect, zoneSet, hill143, fork143off, grove143off, Z143, spring149off, S129, reeds143off, sand143fore, falls143fore } from '../habitat/zones.js';
 import { lotus143off, SPOTS } from '../habitat/zones.js'; // 143 B the lotus marsh; 194 0-5 the 꾸미기 자리
 import { newlyDone } from './achieve.js';
@@ -162,7 +170,7 @@ export function fromSave(raw, now) {
         buy: isObj(R.buy) ? Object.fromEntries(Object.entries(R.buy).map(([k, v]) => [k, n(v)])) : {}, shots: isObj(R.shots) ? R.shots : {},
         pile: typeof R.pile === 'string' ? R.pile : '', pileAt: n(R.pileAt), built: n(R.built), luck: n(R.luck),
         ...Object.fromEntries(['tk', 'tkPaid', 'sky', 'skyAt'].filter(f => R[f] != null).map(f => [f, Math.min(Number.isFinite(R[f]) ? n(R[f]) : 0, // 238 E2: capped (sky draws a lamp each)
-          f === 'tk' ? EV[R.id].track.filter(s => s.ticket).length : f === 'sky' ? EV[R.id].sky?.max ?? 0 : f === 'tkPaid' ? EV[R.id].track.filter(s => s.ticket).length * (EV[R.id].ticketHearts || 0) : now)])), ...R.skyDay != null && { skyDay: typeof R.skyDay === 'string' ? R.skyDay.slice(0, 10) : '' } }])); // 238 E2: only when there
+          f === 'tk' ? EV[R.id].track.filter(s => s.ticket).length : f === 'sky' ? EV[R.id].sky?.max ?? 0 : f === 'tkPaid' ? EV[R.id].track.filter(s => s.ticket).length * (EV[R.id].ticketHearts || 0) : now)])), ...R.skyDay != null && { skyDay: typeof R.skyDay === 'string' ? R.skyDay.slice(0, 10) : '' }, ...R.hi != null && { hi: Math.min(Number.isFinite(R.hi) ? n(R.hi) : 0, now + 366 * DAY_MS) } }])); // 254 B hi: ahead kept (as S.jAt), a year at most // 238 E2: only when there
       const own = evOwned(S); // 15-2: worn event wear, known ones, no more of each than bought
       for (const a of S.animals) if (a.wear != null) { a.wear = Array.isArray(a.wear) ? [...new Set(a.wear)].filter(k => EV_ACC[k] && own[k]-- > 0) : []; if (!a.wear.length) delete a.wear; } }
     S.accs = Object.fromEntries(Object.entries(S.accs).filter(([k, n]) => ACCESSORIES[k] && Number.isInteger(n) && n > 0)); // 95: kept secret accessories, by name
@@ -171,6 +179,9 @@ export function fromSave(raw, now) {
     if (S129 === 4) clear149(S); // 149
     if (Z143) clear143reeds(S); // 143 B
     tidyYard(S); // 184 ④ SCHEMA 15
+    // <y360>
+    if (Y360) tidyYards(S, tidyY); // 360: S.yards rebuilt from its known fields (another game's, a broken one: dropped); without the flag carried as it came
+    // </y360>
     // 292 (283 c): 페이퍼 퀼링's slot is 호일 풍선 now and keeps its id (quilling), so animals, codex, colours and eggs come through
     // as they are; only the one-time line is owed (main.js showRet), to a save that holds one: flags.q283 1 = owed, 2 = said or not
     // needed (read off the save's own flag, past scrub above: a new game's 2 is not this save's; any other value counted afresh)
@@ -834,6 +845,9 @@ export const railsIn = (S, habId) => S.props.reduce((n, p) => n + (p.placed && p
 export const natCap = S => YARD_B.nat[yL(S)], natIn = (S, habId) => S.props.filter(p => p.placed && p.hab === habId && p.nat).length; // 182 ④
 export const bigIn = (S, habId) => S.props.filter(p => p.placed && p.hab === habId && YARD_B.bigIds.includes(p.prop)).length;
 export const capped = (S, habId, prop, n = 0) => { if (spotMode(habId) && onSpots({ prop })) return freeSpots(S, habId, PROP[prop]).length <= n; // 194 0-5: no free spot that takes it
+  // <d348>
+  if (D348 && PROP[prop]?.lm && lmIn(S, habId) + n >= lmSlots(levelOf(S, habId))) return true; // 348 D: a landmark only on a free landmark slot (more as the yard grows)
+  // </d348>
   if (habId === 'yard') { if (NAT[prop]) return natIn(S, habId) + n >= natCap(S); if (YARD_B.bigIds.includes(prop) && bigIn(S, habId) + n >= YARD_B.big) return true; } // 182 ④ the yard's nature and big ones
   const r = PROP[prop]?.rail; if (PROP[prop]?.art) return false; return r ? railsIn(S, habId) + r * (n + 1) > B.decor.rails : placedIn(S, habId).length + n >= decorCap(S, habId); };
 // 22-1: the habitat's own nature (NATURE) handed over by its build: list [{ prop, x, z, s, v, ring }] (first-board units), rings:
@@ -915,7 +929,8 @@ export function to186(S) { if (S.flags.s186) return; S.flags.s186 = 1; const h =
 // big | mid | small | water, r metres, x, z saved units, egg (「알이 놓일 점」) }). One prop a spot (p.sp its id; x, z from the spot, rot in
 // quarter turns, no size). Not on spots: rails, nature, 작품, the altar (14-1), the event snowman and what stands on another (p.on)
 export const spotMode = h => S186 && !!SPOTS[h];
-export const onSpots = p => { const P = PROP[p.prop]; return !!P && !p.nat && !P.rail && !P.art && P.band !== 'x' && p.on == null && p.prop !== 'myth_altar' && p.prop !== 'ev_snowman'; };
+const EV_BUILT = new Set(EVENTS.map(e => e.build?.prop).filter(Boolean)); // E-11: what an event builds in 3 taps (첫눈 ev_snowman, 축제 ev_lanterntower) stands where it was built, off the spots (else a reload put it away)
+export const onSpots = p => { const P = PROP[p.prop]; return !!P && !p.nat && !P.rail && !P.art && P.band !== 'x' && p.on == null && p.prop !== 'myth_altar' && !EV_BUILT.has(p.prop); };
 // what a spot takes (4-1, 10-3): small A·C to 2.5 across, mid B·C·D to 6 (and an A one too wide for a small spot), big D·E·E* (and
 // anything wider than 6) to its size; water spots only the water ones, which go nowhere else
 export const spotTakes = (s, P) => { if (!P) return false; const d = 2 * P.r * sizeF(P, 0), b = P.band; if (d > 2 * s.r + 1e-6) return false;
@@ -992,6 +1007,9 @@ export const seatFree = (S, h, k, p) => !!PROP[h?.prop]?.top?.[k] && h.placed &&
 // what a save may hold (a backup code is text from outside): c and sz in range (else dropped: 0); a small prop whose prop under
 // it went (put away, sold, moved off) goes into storage; one on a prop moved (고르기, 되돌리기) stands on its spot again
 export function tidy(S) {
+  // <d348>
+  if (D348) tidySets(S); // 348 D: flags.set348 from a save, only the known set ids once each
+  // </d348>
   if (S186 && S.flags?.sp194) for (const h in SPOTS) fitSpots(S, h, false); // 194 0-5: each on its spot, or into storage. 218-5f: only once to194 ran (to11's tidy of a save from 10 or before would put the layout away before to194 moves it)
   const by = new Map(S.props.map(p => [p.uid, p]));
   for (const p of S.props) {
@@ -1067,6 +1085,9 @@ export function placeProp(S, uid, x, z, rot, ex = {}) {
   if (!p.placed && p.nat && p.prop === 'tree') bump(S, 'plant'); // 23-2 나무 심기: one put away, planted again
   const turn = (rot || 0) - (p.placed ? p.rot || 0 : 0);
   Object.assign(p, { placed: true, x, z, rot });
+  // <d348>
+  if (D348) { if (ex.fl === 1) p.fl = 1; else if (ex.fl === 0) delete p.fl; } // 348 D 좌우 뒤집기 (habitat.js build mirrors it): no fl in ex keeps the one it has (복사, a gift placed)
+  // </d348>
   if (!p.nat) {
     for (const k of ['c', 'sz']) if (ex[k] !== undefined) p[k] = ex[k];
     if (h) { const t = topAt(h, ex.sl); Object.assign(p, { on: h.uid, sl: ex.sl, x: t.x, z: t.z }); } else { delete p.on; delete p.sl; }
@@ -1119,7 +1140,7 @@ export const twoName = (v = '', s = '') => nameCase(!v ? s : !s || v.toLowerCase
 // 123: the tests run on the Korean names (ko()), so they hold in English and Japanese too (not 「Inky Spotted Cow」, 「Boar Striped Pig」)
 const ADJ = { 흰색: [$t('흰'), '흰'], 노랑: [$t('노란'), '노란'], 하늘: [$t('하늘색'), '하늘색'], 흑고니: [$t('검은'), '검은'] };
 export const lookName = (sp, v, cId) => { const V = variantOf(sp, v), s = SP[sp]?.name, sk = ko(s ?? '');
-  if (V?.rarity !== 'common') return twoName(V?.name, s);
+  if (V?.rarity !== 'common') return twoName(V?.name, V?.solo ? '' : s); // solo (316): a look called by its own name alone
   const c = cId !== undefined && colorOf(sp, v, cId), ck = c ? ko(c.name) : '', dots = V.id === 'spots' && /점$|얼룩/.test(ck);
   const n = c ? ADJ[ck]?.[0] ?? c.name : '', nk = c ? ADJ[ck]?.[1] ?? ck : '', p = V.id === 'solid' || dots ? '' : V.name; // a colour that names the species (멧돼지): 「줄무늬 멧돼지」
   return nameCase((nk.includes(sk) ? [p, n] : [sk.startsWith(nk) ? '' : n, p, s]).filter(Boolean).join(' ')); }; // 흰 + 흰올빼미: 「흰올빼미」
@@ -1353,12 +1374,14 @@ function runAt(e, y) { // its run of year y (by the start): { start, end } or nu
   const end = c?.end != null ? kstEnd(c.end) : start + e.days * DAY_MS;
   return Number.isFinite(start) && Number.isFinite(end) ? { start, end } : null;
 }
-// 238 E2 (an event with guard, data.js LANTERN): held = nothing earned, opened, ended or mailed while the clock is behind the latest
-// time the game has seen (S.jAt: turned back) or the device is a day or more off events.json's Date (setSkew: device - server, from
-// ui/fest.js; 0 offline or never read). A clock moved ahead offline can't be told from a real day: see docs/reports/238e2.md
+// 238 E2 (an event with guard, data.js LANTERN): held = nothing earned, opened, ended or mailed while the device is a day or more off
+// events.json's Date (setSkew: device - server, from ui/fest.js; 0 offline or never read) or its KST calendar day is before the latest
+// day the run has seen unheld (R.hi; 254 B: not S.jAt, which a clock moved ahead while held pushed on, so turning it back stopped the
+// festival till that day came for real). A clock moved ahead offline can't be told from a real day: see docs/reports/238e2.md
 let SKEW = null; // null: not read yet (held until ui/fest.js answers: 0 offline / no Date / failed)
 export const setSkew = ms => { SKEW = ms === null ? null : Number.isFinite(ms) ? ms : 0; };
-export const held = (S, e, now) => !!e?.guard && (now < S.jAt || SKEW === null || Math.abs(SKEW) >= DAY_MS);
+const backed = (S, e, now) => Object.values(S.events).some(R => R.id === e.id && R.hi > 0 && kstDay(now) < kstDay(R.hi));
+export const held = (S, e, now) => !!e?.guard && (SKEW === null || Math.abs(SKEW) >= DAY_MS || backed(S, e, now));
 const calHas = (e, y) => !!CAL?.some(c => c.id === e.id && kstYear(kst(c.start)) === y); // e.cal: only a year the calendar names
 export function evWhen(id, now) { // 238 E2: event id's run that is on, coming or ended a week ago at most: { key, start, end } (ui/fest.js)
   const e = EV[id], Y = kstYear(now); if (!e) return null;
@@ -1384,10 +1407,11 @@ function evTick(S, now, rng) {
   }
   for (const R of Object.values(S.events)) {
     if (held(S, EV[R.id], now)) continue; // 238 E2
+    if (EV[R.id].guard && !(R.hi >= now)) R.hi = now; // 254 B: the latest time seen unheld (a clock turned back keeps it)
     if (!R.over && now >= R.end) { R.over = now; R.paid = R.c * EV[R.id].coin.hearts; R.left = R.c; S.hearts += R.paid; R.c = 0;
       if (R.tk) { R.tkPaid = R.tk * EV[R.id].ticketHearts; S.hearts += R.tkPaid; R.tk = 0; } } // 238 E2: a 교환권 left: ♥ (its end card says so)
     else if (evLive(R, now)) { const dk = EV[R.id].guard ? kstDay(now) : dayOf(now); // 238 E2: guard's day in KST (a changed time zone no new day)
-      if (dk !== R.day && now >= R.dayAt) { R.day = dk; R.dayAt = now; evEarn(S, R, EV[R.id].earn.day, now, rng); } }
+      if ((EV[R.id].guard ? dk > R.day : dk !== R.day) && now >= R.dayAt) { R.day = dk; R.dayAt = now; evEarn(S, R, EV[R.id].earn.day, now, rng); } }
   }
 }
 export function buyEv(S, propId, hab, now) { // the event shop: its coins, into this habitat (put away: 꾸미기 › 선물); 15-2 wear: one more to put on
@@ -1449,10 +1473,10 @@ export const evMail = (S, now) => { const L = liveRun(S, now); if (!L || held(S,
 // 238 E2 sky lamp: once a KST day (none before the last one's time: turned back) while the run is on and its stand (sky.prop) is had,
 // at most sky.max; each is a coin of earn.day/3 rounded (the habitat lets it go, ui/fest.js). Its count, or 0
 export function evSky(S, now) {
-  const L = liveRun(S, now), k = L?.e.sky; if (!k || held(S, L.e, now) || (L.R.sky || 0) >= k.max || L.R.skyDay === kstDay(now) || now < (L.R.skyAt || 0) || !S.props.some(p => p.prop === k.prop)) return 0;
+  const L = liveRun(S, now), k = L?.e.sky; if (!k || held(S, L.e, now) || (L.R.sky || 0) >= k.max || L.R.skyDay >= kstDay(now) || now < (L.R.skyAt || 0) || !S.props.some(p => p.prop === k.prop)) return 0;
   L.R.sky = (L.R.sky || 0) + 1; L.R.skyDay = kstDay(now); L.R.skyAt = now; evEarn(S, L.R, Math.round(L.e.earn.day / 3), now); return L.R.sky;
 }
-export const skyReady = (S, now) => { const L = liveRun(S, now), k = L?.e.sky; return !!k && !held(S, L.e, now) && (L.R.sky || 0) < k.max && L.R.skyDay !== kstDay(now) && now >= (L.R.skyAt || 0) && S.props.some(p => p.prop === k.prop); };
+export const skyReady = (S, now) => { const L = liveRun(S, now), k = L?.e.sky; return !!k && !held(S, L.e, now) && (L.R.sky || 0) < k.max && !(L.R.skyDay >= kstDay(now)) && now >= (L.R.skyAt || 0) && S.props.some(p => p.prop === k.prop); };
 // 238 E2 야광 교환권: a friend of an open habitat's nest whose 야광 (glow) look isn't had; it waits on its reveal card (pending) as a
 // hatch does. None left to have: ticketHearts instead. { animal } / { hearts } / null (no ticket, not the window)
 export const ticketPool = S => [...new Set(HABITATS.filter(h => h.ready && S.unlocked.includes(h.id) && EGG[h.nest]).flatMap(h => EGG[h.nest].species))]

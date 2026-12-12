@@ -157,13 +157,14 @@ export function initNest(nav) {
     if (!live) { live = true; last = performance.now(); requestAnimationFrame(frame); }
   }
   function stageOff() {
-    if (cur) { st.scene.remove(cur.look.obj); cur.look.dispose(); if (cur.egg) { st.scene.remove(cur.egg.group); cur.egg.dispose(); } cur = null; }
+    if (cur) { if (cur.look) { st.scene.remove(cur.look.obj); cur.look.dispose(); } if (cur.egg) { st.scene.remove(cur.egg.group); cur.egg.dispose(); } cur = null; }
     live = false; stageEl.hidden = true; eggsEl.hidden = false; stageEl.classList.remove('secret'); st.glow.style.opacity = 0;
     // <sec263>
     stageEl.classList.remove('sec263');
     // </sec263>
   }
   function show(a, egg = null) { // the figure (hidden until it pops out of the egg), framed to its size
+    if (!a) { st.cam.position.set(0, 1.3 * 0.75, 1.3 * 3.6); st.cam.lookAt(0, 1.3 * 0.42, 0); st.scene.add(egg.group); cur = { look: null, egg, t0: null, w0: performance.now() }; return; } // 409: the egg alone, wobbling while the friend's model is fetched (frame), framed as the smallest figure (review 409: the camera was at 0,0,0 on the first hatch)
     let yaw = -Math.PI / 2 + 0.45;
     // <sec263> 282 A: the 태엽 속 시크릿 turned to its side-back 3/4 (the works behind the glass, lineup a=rq), from the crack to the card
     if (SEC263 && variantOf(a.species, a.variant)?.windup) yaw = 0.6; // 284: 0.6 rad, the gears' faces at cos 0.6 = 0.83 to the camera, the rump and the clear half in view
@@ -171,13 +172,14 @@ export function initNest(nav) {
     const look = dress(a); look.obj.rotation.y = yaw; st.scene.add(look.obj);
     const hgt = Math.max(1.3, new THREE.Box3().setFromObject(look.obj).getSize(new THREE.Vector3()).y);
     st.cam.position.set(0, hgt * 0.75, hgt * 3.6); st.cam.lookAt(0, hgt * 0.42, 0);
-    if (egg) { look.obj.visible = false; st.scene.add(egg.group); try { st.R.compile(st.scene, st.cam); } catch { /* drawn when it shows, as before */ } } // 69-1: the hidden figure's shaders made now (in the background where the browser can), not in the frame it breaks out
+    if (egg) { egg.idle(0); look.obj.visible = false; st.scene.add(egg.group); try { st.R.compile(st.scene, st.cam); } catch { /* drawn when it shows, as before */ } } // 69-1: the hidden figure's shaders made now (in the background where the browser can), not in the frame it breaks out
     cur = { look, egg, t0: null, yaw };
   }
   function frame(now) {
     if (!live) return; requestAnimationFrame(frame);
     const dt = Math.min(0.05, (now - last) / 1000), t = now / 1000; last = now;
-    if (cur) {
+    if (cur && !cur.look) { if (!calm()) cur.egg.idle((now - cur.w0) / 1000); } // 409: the egg alone (show), 27-7d 움직임 줄이기: still
+    else if (cur) {
       const { look, egg } = cur;
       // <hatch373>
       if (cur.k373) cur.t0 = now - cur.k373(now) * 1000; // 373: the egg's clock played fast (hatchSlot)
@@ -225,17 +227,20 @@ export function initNest(nav) {
   async function hatchSlot(i) {
     const s = G.S.slots[i], tok = ++run; busy = true; tab = s.egg.type; shown = shards(G.S, tab);
     const r = G.hatch(i); if (!r) { busy = false; shown = null; return draw(); }
-    const got = await Promise.all([loadModel(SP[r.animal.species].model), loadAcc(r.animal.acc)]).then(() => true, () => false); if (tok !== run) return; // another habitat's species: its model isn't loaded here yet
-    if (!got) { busy = false; shown = null; return draw(); } // 168: offline and that model never fetched: the friend waits (pending) and its card comes back on the next open (resume)
     const light = RAR[r.rarity].shell; // the seams light up in its shell colour, the halo round the egg in its tier colour (the card's)
     let sec = false;
     // <sec263> 263 B: the series secret's egg: a gold light behind, its own wobble and gold seams (growth.js)
     sec = !!(SEC263 && r.sec);
     // </sec263>
-    stageOn(); st.glow.style.setProperty('--gc', RAR[r.rarity].color); show(r.animal, makeEgg(eggMat(r.egg.rarity), light, { sec })); draw();
+    // 409: the egg on the stage at once, wobbling (show) while the friend's model is fetched (from here, the roll done: that one model and
+    // its wear only, loadModel's and loadAcc's own cache, so never twice); the beats from the crack on only once it is in, so no wait after it
+    stageOn(); st.glow.style.setProperty('--gc', RAR[r.rarity].color); show(null, makeEgg(eggMat(r.egg.rarity), light, { sec })); draw();
     // <sec263>
     stageEl.classList.toggle('sec263', sec); if (sec) st.glow.style.setProperty('--gc', '#ffd24a');
     // </sec263>
+    const got = await Promise.all([loadModel(SP[r.animal.species].model), loadAcc(r.animal.acc)]).then(() => true, () => false); if (tok !== run) return; // another habitat's species: its model isn't loaded here yet
+    if (!got) { stageOff(); busy = false; shown = null; return draw(); } // 168: offline and that model never fetched: the friend waits (pending) and its card comes back on the next open (resume)
+    show(r.animal, cur.egg);
     let hand = false; // 384: true while the 2611 hand trial holds the egg (set in the block below, out of every build)
     // <hatch373> 384 (373 안2): the shell cracks and the figure is set down in 0.4 s (the egg's clock from just before the crack, 3.6x),
     // the card then and its stamp in 0.2 s (src/hatch373/): 0.6 s. A guaranteed egg first: its full gauge flies in and the egg becomes
@@ -301,7 +306,7 @@ export function initNest(nav) {
     cardEl.style.setProperty('--rc', RAR[v.rarity].color); // 75
     cardEl.innerHTML = $t('<div class="nchips"><span class="rar">{0}</span>{1}{2}{3}{4}</div>\n<b class="nname">{5}{6}</b>\n{7}\n<p class="nwhy">{8} · {9} 동물 · {10}</p>\n{11}\n<div class="nbtns{12}">{13}{14}</div><p class="nload">서식지 준비 중…</p>', RAR[v.rarity].name, fresh ? '<i class="new">NEW</i>' : newCol ? $t('<i class="new">새 색!</i>') : '', gift ? `<i class="gift">♥+${B.codexHeart}</i>` : '', r?.sure ? $t('<span class="sure">조각으로 확정!</span>') : '', r?.newAcc ? $t('<i class="new">새 치장!</i>') : '', nameOf(a), col && v?.rarity !== 'common' ? ` <small>${col.name}</small>` : '', a.acc ? $t('<div class="nsecret"><em>치장 발견!</em> {0} 나왔어요{1}{2}</div>', ACCESSORIES[a.acc].wear, '<i>✦</i>'.repeat(6), r?.newAcc ? $t('<small>처음 만난 치장이에요 · 치장 앨범에 남았어요</small>') : '') : '', SP[a.species].name, H.name, fresh ? $t('처음 만난 변종이에요') : newCol ? $t('처음 보는 색이에요') : back ? $t('이미 도감에 있는 변종이에요') : $t('이미 가진 변종이에요'), away ? `<p class="nwhy away">${!open ? $t('{0}{이/가} 열리면 옮길 수 있어요. 그때까지 보관함에서 기다려요.', H.name) : room ? $t('{0}에서 사는 동물이에요. {1}으로 보낼게요.', H.name, H.name) : $t('{0}에서 사는 동물이에요. {1}에 자리가 모자라 보관함에서 기다려요.', H.name, H.name)}</p>` : '', away && room && back ? ' three' : '', !room ? $t('<button class="go" data-store>보관함으로</button>') : away ? $t('<button class="sb" data-look>{0}에서 보기</button><button class="go" data-go>확인</button>', H.name) : $t('<button class="go" data-go>서식지로 보내기</button>'), back ? $t('<button class="sb" data-back>판매 <span class="hrt">♥</span>+{0}</button>', n) : ''); // inbox 64-A: the first board still being built (body.building, main.js)
     if (G190) serCard(a, back);
-    cardEl.dataset.id = a.id; cardEl.hidden = false; stageEl.classList.toggle('secret', !!a.acc);
+    cardEl.dataset.id = a.id; cardEl.hidden = false; stageEl.classList.toggle('secret', !!a.acc); dispatchEvent(new Event('toy:fonts')); // 410: a new player's web fonts (index.html, once) only now the card is up, so the friend's model had the line to itself (its words in the system font till they swap in)
   }
   function answer(go, e) {
     const a = G.S.animals.find(x => x.id === +cardEl.dataset.id && x.pending); if (!a) return;

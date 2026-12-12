@@ -118,7 +118,7 @@ export function weather(scene, camera, controls, habId, area = [-20, 20, -31, 31
   return {
     now() { const w = weatherNow(habId); w.gray = Math.max(w.rain, w.snow * 0.45, w.fog * 0.6); return w; },
     draw(t, w, L, two = false) { // two: today's rainbow is a double one (16-2, game/sky.js bow2)
-      rainNow.value = w.rain; snowNow.value = habId === 'snow' ? 0 : WEATHER.cover; // 15-2: the snow habitat is snowy anyway
+      rainNow.value = w.rain; snowNow.value = habId === 'snow' || habId === 'dino' ? 0 : WEATHER.cover; // 15-2: the snow habitat is snowy anyway; 405 ②: the jungle is tropical, no 첫눈 cover
       if (w.rain > 0 && !rain) scene.add(rain = rainMesh(area));
       if (rain) { rain.visible = w.rain > 0; rain.material.uniforms.uTime.value = t; }
       if (w.snow > 0 && !flakes) scene.add(flakes = rainMesh(area, true));

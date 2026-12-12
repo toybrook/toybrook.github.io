@@ -3,6 +3,9 @@ import * as THREE from 'three';
 import { R, S, Z, SW, sPts, pPts, pond, paddock, dist2D, heightAt, occupied, CLIFF_Z, stream, rand as meadowRand } from './layout.js';
 import { toyMat, roundedBox, worldColor, glslColor, instanced, rainNow, snowNow, SNOW_RGB } from '../toyKit.js';
 import { BRUSHES, S186 } from '../../game/data.js';
+// <d348>
+import { D348 } from '../../game/data.js'; // 348 D (?d348) trial: a path cell keeps off the snow
+// </d348>
 
 // distance from the board edge where the turf ends (edge rounding is 1.2 wide: ~0.6 of turf height stays green)
 const TURF = 0.5;
@@ -175,6 +178,12 @@ export function terrainMesh(scene, heightAt, occupied, color, r = R, U = 1, { lu
   const wrap = ground.onBeforeCompile;
   ground.onBeforeCompile = sh => { wrap(sh); Object.assign(sh.uniforms, U8, { uWet: rainNow, uSnow: snowNow });
     sh.fragmentShader = 'uniform float uWet, uSnow, uU, uGrid;\nuniform sampler2D uPA, uPB, uPC;\nuniform vec2 uPO, uPN;\n' + SDF + sh.fragmentShader; };
+  // <d348>
+  if (D348) { const w2 = ground.onBeforeCompile, k2 = ground.customProgramCacheKey; // 바닥 타일: a path cell (uPC: 흙길·돌길·나무판길) is swept, no snow on it
+    ground.onBeforeCompile = sh => { w2(sh); sh.fragmentShader = sh.fragmentShader.replace('{ vec2 cq = vWp.xz / uU,', 'float pk348 = 0.0;\n    { vec2 cq = vWp.xz / uU,') // only the path's own band (PATH k), not the whole cell's square
+      .replace('diffuseColor.rgb = mix(diffuseColor.rgb, c * sh, k); } }', 'diffuseColor.rgb = mix(diffuseColor.rgb, c * sh, k); pk348 = k; } }').replace('float sn = uSnow * ', 'float sn = (1.0 - pk348) * uSnow * '); };
+    ground.customProgramCacheKey = () => k2.call(ground) + 'd348'; }
+  // </d348>
   const terrain = new THREE.Mesh(tg, ground);
   terrain.receiveShadow = true; scene.add(terrain);
   const base = cols.slice(), occ = new Float32Array(pos.count), nx = tg.parameters.widthSegments, ny = tg.parameters.heightSegments;

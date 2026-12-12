@@ -49,6 +49,7 @@ function main() {
   if (!lv && !mainUp()) return;
   const L = G.S.lv, a = xpAt(L), p = Math.max(0, Math.min(99, Math.floor((G.S.xp - a) / (xpAt(L + 1) - a) * 100)));
   set(ring, String(L)); ring.style.setProperty('--p', p + '%'); set(lt, w('lv', p, L)); // 316 ①: 칭호 데이터 없이 「Lv 8 · 다음까지 94%」
+  const nd = String(L).length; ring.style.fontSize = nd < 3 ? '' : `calc(${nd < 4 ? 10 : 8}px*var(--fs))`; // 414 ①: 3 digits (and more) fit the disc in every build (337's own rule, below)
   badge();
   const now = G.now(), done = ready(), run = G.S.slots.filter(s => s && now < s.end), m = /\d+:\d\d(:\d\d)?/.exec(pillT.textContent);
   const soon = run.length ? Math.min(...run.map(s => s.end - now)) : 0, t = soon > 0 ? clock(soon) : !pillT.hidden && m ? m[0] : '';

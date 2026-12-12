@@ -13,6 +13,7 @@ import { sfx } from './sound.js';
 import * as H from './hud.js'; // 389 ②: topWindow, and 382's crowded·chip where this build has them
 
 const $ = id => document.getElementById(id), box = $('mail'), btn = $('mailBtn');
+let nav = null, cur = () => null; export function initMail(n, c) { nav = n; cur = c; } // 405 (397 손질): main.js nav and the habitat on screen, for 보러 가기
 let list = null; // { mail: [...], codes: [...] } once read
 const load = () => navigator.onLine ? fetch('mail.json', { cache: 'no-cache' }).then(r => r.ok ? r.json() : null)
   .then(d => { if (d && typeof d === 'object') { list = tr(d); dot(); } }, () => {}).catch(() => {}) : Promise.resolve();
@@ -72,9 +73,13 @@ let evm = 0; G.on(() => { const n = G.evMail().length; if (n !== evm) { evm = n;
 box.onclick = e => {
   const d = e.target.closest('button')?.dataset; if (!d) return;
   if (d.close != null) { box.hidden = true; dot(); return; }
-  if (d.see != null) { const id = box.querySelector('.kcard')?.dataset.prop; box.hidden = true; dot(); return void import('./decor.js').then(m => { const w = m.tabOf({ id }); m.decorTab(w); const D = $('decor'), b = D.hidden ? null : D.querySelector('.dtabs .on'), L = D.querySelector('.dlist'), g = D.querySelector('.dgrid');
-    if (b?.dataset.tab !== w) { m.closeDecor(); const h = G.S.props.find(p => p.prop === id)?.hab; return void H.toast([PROP[id]?.name ?? id, HAB[h] && $t('{0} 꾸미기 › 선물에', HAB[h].name)].filter(Boolean).join(' · '), 3200); } // not where it went (another habitat, the map): where it is, as attend.js
-    b.scrollIntoView({ block: 'nearest', inline: 'center' }); if (L && g) L.scrollTop += g.getBoundingClientRect().top - L.getBoundingClientRect().top - b.parentNode.offsetHeight; }); } // 397 keepCard 보러 가기: 꾸미기 › 선물, the tab in the row and its props under it
+  if (d.see != null) { const id = box.querySelector('.kcard')?.dataset.prop, h = G.S.props.find(p => p.prop === id)?.hab; box.hidden = true; dot(); // 405 (397 손질): in another habitat (or the map): taken there first (main.js nav.go), then its 꾸미기 › 선물
+    return void (h && HAB[h] && nav && cur() !== h ? Promise.resolve(nav.go(h)).catch(() => false) : Promise.resolve()).then(r => r === false ? null : import('./decor.js')).then(m => { if (!m) return; // the trip failed: main.js said why (no second toast)
+    if (h && HAB[h] && nav && cur() !== h) return void H.toast([PROP[id]?.name ?? id, $t('{0} 꾸미기 › 선물에', HAB[h].name)].join(' · '), 3200); // 405 review: left for elsewhere while loading: not its 꾸미기 here
+    const w = m.tabOf({ id }); m.decorTab(w); const D = $('decor'), b = D.hidden ? null : D.querySelector('.dtabs .on'), L = D.querySelector('.dlist');
+    if (b?.dataset.tab !== w) { m.closeDecor(); return void H.toast([PROP[id]?.name ?? id, HAB[h] && $t('{0} 꾸미기 › 선물에', HAB[h].name)].filter(Boolean).join(' · '), 3200); } // still not there (the trip failed, 꾸미기 shut): where it is, as attend.js
+    D.classList.add('tall'); b.scrollIntoView({ block: 'nearest', inline: 'center' }); const c = D.querySelector(`.dprop[data-p="${CSS.escape(id)}"]`); // 397 keepCard 보러 가기: the tab in the row; 405: the sheet up (.tall, as dragged up: decor.js 86-3다) and its own cell whole in the list (the low ui2611 sheet cut it)
+    if (L && c) { const lr = L.getBoundingClientRect(), cr = c.getBoundingClientRect(), top = b.parentNode.offsetHeight; L.scrollTop += cr.bottom > lr.bottom ? cr.bottom - lr.bottom + 8 : cr.top < lr.top + top ? cr.top - lr.top - top - 8 : 0; } }).catch(() => {}); } // 416 review LOW: decor.js not fetched (offline) or a throw: no unhandled rejection
   if (d.code != null) return void useCode();
   if (d.legend != null) { const out = G.claimLegend(); if (out) show(out.got); else draw(); return; }
   if (d.pc) { const out = G.claimCard(d.pc); if (out) show([out]); else draw(); return; }

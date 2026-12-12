@@ -1,0 +1,91 @@
+:root[data-ui356="2"]{--n6-bg:#FFFDF6;--n6-rule:#DDD8CE;--n6-line:#DDD8CE;--n6-tab:#EFEAE0;--n6-ink:#33302B;--n6-ink3:#6E675E;--n6-acc:#D8452E;--n6-accT:#B93A26;--n6-mint:#BFE3D0;--n6-lem:#F6E27A;--n6-dim:rgba(51,48,43,.42);--n6-cut:0 1px 2px rgba(51,48,43,.3);--n6-paper:var(--n6-bg);--n6-dot:var(--n6-acc);--n6-dotr:#fff;--n6-holes:radial-gradient(circle,rgba(51,48,43,.5) 3.6px,transparent 4.1px) 13px 8px/22px 10px repeat-x;--n6-fh:'Gaegu','Yomogi',var(--u26-fj);--n6-hl:linear-gradient(transparent 58%,var(--n6-lem) 58% 92%,transparent 92%)}
+:root[data-ui356="2"]:lang(ja){--n6-fh:'Yomogi',var(--u26-fj)} :root[data-ui356="2"] #habitat :is(.bar,.dock) .back{-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-ui356="2"]:lang(ja) :is(#habitat #habName b,#habitat .evpill,#nest .rar,#nest .nname,#event h2,#mail h2){font-synthesis:weight}
+
+:root[data-ui356="2"] #habitat>.bar .u26pill{left:0;top:6px;padding:0 6px 0 0;isolation:isolate;box-sizing:border-box;flex-wrap:wrap;align-content:flex-start;max-width:calc(100vw - 213px - var(--sa-l) - var(--sa-r))} :root[data-ui356="2"] #habitat>.bar .u26pill::before{content:'';position:absolute;z-index:-1;left:-6px;right:-8px;top:5px;height:34px;transform:rotate(-1.5deg);background:var(--n6-mint);clip-path:polygon(0 0,100% 0,calc(100% - 5px) 17%,100% 33%,calc(100% - 5px) 50%,100% 67%,calc(100% - 5px) 83%,100% 100%,0 100%)}
+:root[data-ui356="2"] #habitat>.bar .u26pill #habName{min-width:0;color:var(--n6-ink)}
+:root[data-ui356="2"] #habitat>.bar .u26pill #habName::before{width:36px}
+:root[data-ui356="2"] #habitat>.bar #habName b{overflow:hidden;text-overflow:ellipsis;font-family:var(--n6-fh);font-weight:700;font-size:calc(20px*var(--fs))}
+:root[data-ui356="2"] #habitat>.bar .u26pill #hearts{flex:none;height:24px;min-height:0;margin-left:3px;background:var(--n6-mint);border-radius:2px;box-shadow:-4px 0 0 var(--n6-mint),6px 0 0 var(--n6-mint);color:var(--n6-ink)} :root[data-ui356="2"] #habitat>.bar #hearts span{width:18px;height:18px}
+:root[data-ui356="2"] #habitat>.bar #hearts b{font-size:calc(16px*var(--fs))}
+:root[data-ui356="2"] #habitat>.bar #lvPill{left:-3px;top:8px;width:34px;height:34px;background:#fff;box-shadow:var(--n6-cut);color:var(--n6-ink);line-height:.9}
+:root[data-ui356="2"] #lvPill .u26ring{width:auto;height:auto;display:block;position:static;font-size:calc(14px*var(--fs))}
+:root[data-ui356="2"] #lvPill::before{content:'Lv';font-size:8px;line-height:1;color:var(--n6-ink3)}
+
+:root[data-ui356="2"] #habitat>.bar .u26grp{right:1px;top:4px}
+:root[data-ui356="2"] #habitat>.bar .u26grp :is(#overview,#serBtn,#mailBtn,#prefsBtn){background:none;color:var(--n6-ink)}
+:root[data-ui356="2"] #habitat>.bar .u26grp :is(#overview,#serBtn,#mailBtn,#prefsBtn)::before{width:29px;height:29px;filter:drop-shadow(0 1px 1px rgba(51,48,43,.35))}
+:root[data-ui356="2"] #habitat .bar .back:is(.new,.u26has)::after{top:5px!important;right:4px!important}
+
+:root[data-ui356="2"] #habitat .tools{left:auto;right:calc(8px + var(--sa-r));top:calc(50px + var(--sa-t))}
+:root[data-ui356="2"] #habitat .evpill{align-items:flex-start;padding:0 9px 0 7px;line-height:24px;color:var(--n6-ink);font-family:var(--n6-fh);font-weight:700;font-size:calc(16px*var(--fs))}
+:root[data-ui356="2"] #habitat .evpill::before{top:0;height:24px;border-radius:3px;background:var(--n6-bg);box-shadow:var(--n6-cut)}
+:root[data-ui356="2"] #habitat .evpill::after{width:15px;height:15px;margin-top:4.5px}
+
+:root[data-ui356="2"] .dock{bottom:var(--sa-b);gap:4px;align-items:flex-end}
+:root[data-ui356="2"] .dock.l{left:calc(8px + var(--sa-l));right:auto}
+:root[data-ui356="2"] .dock.r{right:calc(8px + var(--sa-r));left:auto}
+:root[data-ui356="2"] .dock .back{min-width:60px;width:auto;padding-left:3px;padding-right:3px;height:48px;border-radius:10px 10px 0 0;background:var(--n6-tab);box-shadow:inset 0 1.5px 0 rgba(255,255,255,.75),0 0 0 1px rgba(51,48,43,.1);color:var(--n6-ink);font-size:calc(14.5px*var(--fs))}
+:root[data-ui356="2"] .dock .back::before{width:24px;height:24px}
+:root[data-ui356="2"]:lang(ja) .dock .back{font-size:calc(13px*var(--fs))} :root[data-ui356="2"] #habitat .dock .back:is(.new,.u26has)::after{top:5px!important;right:6px!important;box-shadow:0 0 0 2px #fff!important}
+:root[data-ui356="2"] #nestBtn{left:calc(50% - 33px);bottom:calc(5px + var(--sa-b));width:66px;height:58px;padding:2px 0 0;background:none;box-shadow:none;color:#fff;font-size:calc(11px*var(--fs))}
+:root[data-ui356="2"] #nestBtn::after{content:'';display:block;position:absolute;left:0;right:0;bottom:0;height:66px;z-index:-1;box-sizing:border-box;border:4px solid #fff;border-radius:50%;background:var(--n6-acc);box-shadow:0 2px 3px rgba(51,48,43,.38);animation:none;opacity:1;pointer-events:none}
+:root[data-ui356="2"] #nestBtn::before{width:26px;height:26px}
+:root[data-ui356="2"] #nestBtn i{right:-9px;top:-15px;min-width:23px;width:auto;height:23px;padding:0 4px;border:0;border-radius:12px;background:#fff;color:var(--n6-ink);box-shadow:var(--n6-cut);font-size:calc(13px*var(--fs))}
+:root[data-ui356="2"] .npill{bottom:calc(63px + var(--sa-b))}
+:root[data-ui356="2"] .npill :is(.u26go,.back){height:29px;min-height:29px;padding:0 10px 0 6px;border:0;background:rgba(246,226,122,.95);color:var(--n6-ink);box-shadow:none}
+:root[data-ui356="2"] .npill :is(.u26go,.back)::after{top:-15px;margin-top:0}
+:root[data-ui356="2"] .npill .u26go::before{width:20px;height:20px}
+:root[data-ui356="2"] .npill .u26time{padding:0 7px 0 3px;border-radius:3px;background:var(--n6-bg);color:var(--n6-ink);box-shadow:var(--n6-cut)}
+:root[data-ui356="2"] .npill .u26time::after{top:-21px;margin-top:0}
+:root[data-ui356="2"] .npill .u26time::before{width:17px;height:17px}
+
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])){--u26t:calc(132px + 82px);--u26h:min(288px,38dvh);border-radius:4px 14px 0 0;background:var(--n6-holes),var(--n6-bg)}
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .u26ped{top:calc(var(--u26h)*.73 + 82px - 22px)}
+:root[data-ui356="2"] #nest .u26top{top:20px}
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .chead{padding-top:20px}
+:root[data-ui356="2"] .u26ser b{align-self:flex-start;box-sizing:border-box;max-width:100%;padding:0 5px;background:var(--n6-hl) 0 0/100% 1.35em;line-height:1.35;white-space:normal;word-break:keep-all;overflow-wrap:anywhere;text-wrap:balance;font-size:calc(15px*var(--fs))} :root[data-ui356="2"] .u26dots i{background:none;box-shadow:inset 0 0 0 1.5px var(--n6-ink3)}
+:root[data-ui356="2"] .u26dots i.on{background:var(--n6-acc);box-shadow:none}
+:root[data-ui356="2"] .u26all{padding:0 9px;border:1.5px solid var(--n6-ink);border-radius:10px;background:var(--n6-bg)}
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .ntop{overflow:visible;background:var(--n6-tab);border:8px solid #fff;border-bottom-width:6px;box-shadow:0 1px 4px rgba(51,48,43,.3);transform:rotate(-1deg)}
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .ntop::before{content:'';position:absolute;z-index:3;top:-17px;left:50%;width:74px;height:20px;margin-left:-37px;background:var(--n6-mint);opacity:.92;transform:rotate(2deg)}
+:root[data-ui356="2"] #nest .nsheet:has(.u26st) .ncard .rar{border-radius:4px;padding:2px 10px;font-family:var(--n6-fh);font-weight:700;font-size:calc(16px*var(--fs))}
+:root[data-ui356="2"] #nest .nsheet:has(.u26st) .nname{font-family:var(--n6-fh);font-weight:700;font-size:calc(27px*var(--fs));line-height:1.1}
+
+:root[data-ui356="2"] :is(#nest .nsheet:has(.u26st) .ncard .nbtns .go,#mail .nbtns .sb,#event[data-step=win] .evwear button[aria-pressed=true]){border:0;border-radius:10px!important;background:var(--n6-acc);color:#fff;box-shadow:none}
+:root[data-ui356="2"] :is(#event[data-step=win] .evwear button:not([aria-pressed=true]),#mail li button,#mail .nbtns .go:not([data-close])){border:1.5px solid var(--n6-ink);border-radius:10px!important;background:var(--n6-bg);color:var(--n6-ink);box-shadow:none}
+
+:root[data-ui356="2"] :is(#event[data-step=win],#mail)>div{padding-top:24px;border-radius:4px 14px 14px 4px;background:var(--n6-holes),var(--n6-bg);box-shadow:0 2px 8px rgba(51,48,43,.25)}
+:root[data-ui356="2"] :is(#event[data-step=win],#mail) .nbtns .go[data-close]{top:24px}
+:root[data-ui356="2"] :is(#event[data-step=win],#mail) h2{align-self:flex-start;margin-bottom:6px;padding:0 5px;background:var(--n6-hl) 0 50%/100% calc(100% - 16px) no-repeat; font-family:var(--n6-fh);font-weight:700;font-size:calc(27px*var(--fs))}
+:root[data-ui356="2"] :is(#event[data-step=win],#mail) h2+*{border-top:1.5px solid var(--n6-rule);padding-top:6px}
+:root[data-ui356="2"] #event[data-step=win] .evtabs{gap:4px;align-items:flex-end;border-bottom:1.5px solid var(--n6-ink)}
+:root[data-ui356="2"] #event[data-step=win] .evtabs button{flex:1 1 auto;border-top:8px solid transparent;background:var(--n6-tab) padding-box;border-radius:9px 9px 0 0!important;color:var(--n6-ink3);font-family:var(--n6-fh);font-weight:700;font-size:calc(17px*var(--fs))}
+:root[data-ui356="2"]:lang(en) #event[data-step=win] .evtabs button{font-size:calc(14.5px*var(--fs))}
+:root[data-ui356="2"]:lang(ja) #event[data-step=win] .evtabs button{padding:0 2px;font-family:var(--u26-fj);font-weight:400;font-size:calc(12.5px*var(--fs))} :root[data-ui356="2"]:is(:lang(ja),:lang(en)) #event[data-step=win] .evwear li{grid-template-columns:1fr 1fr}
+:root[data-ui356="2"]:is(:lang(ja),:lang(en)) #event[data-step=win] .evwear li span{grid-column:1/-1}
+:root[data-ui356="2"]:is(:lang(ja),:lang(en)) #event[data-step=win] .evwear button{min-width:0;padding:4px 8px;white-space:normal;line-height:1.2;text-align:left}
+:root[data-ui356="2"] #event[data-step=win] .evtabs button.on{border:1.5px solid var(--n6-ink);border-bottom:0;margin-bottom:-1.5px;background:var(--n6-bg);color:var(--n6-ink)}
+:root[data-ui356="2"] :is(#event[data-step=win] .evwear li,#mail li){border-bottom:1px solid var(--n6-rule)}
+:root[data-ui356="2"] #mail li>i{filter:drop-shadow(0 1px 1px rgba(51,48,43,.3))}
+
+:root[data-ui356="2"] #habitat>.bar #habName::before{background:url(icons/sticker/back.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat>.bar #hearts span{background:url(icons/sticker/heartf.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat>.bar #overview::before{background:url(icons/sticker/map.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat>.bar #serBtn::before{background:url(icons/sticker/ser.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat>.bar #mailBtn::before{background:url(icons/sticker/mail.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat>.bar #prefsBtn::before{background:url(icons/sticker/prefs.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .dock #storeBtn::before{background:url(icons/sticker/box.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .dock #friendsBtn::before{background:url(icons/sticker/friends.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .dock #codexBtn::before{background:url(icons/sticker/codex.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .dock #decorBtn::before{background:url(icons/sticker/decor.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #nestBtn::before{background:url(icons/sticker/nest.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .npill .u26go::before{background:url(icons/sticker/egg.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] .npill .u26time::before{background:url(icons/sticker/clock.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #habitat .evpill::after{background:url(icons/sticker/flake.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .chead [data-close]::before{background:url(icons/sticker/close.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] :is(#event[data-step=win],#mail) .nbtns .go[data-close]::before{background:url(icons/sticker/close.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #mail li>i{background:url(icons/sticker/gift.svg) center/26px 26px no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #event[data-step=win] .evwear button[data-wear*=beanie]::before{background:url(icons/sticker/beanie.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] #event[data-step=win] .evwear button[data-wear*=scarf]::before{background:url(icons/sticker/scarf.svg) center/contain no-repeat!important;-webkit-mask:none!important;mask:none!important}
+:root[data-ui356="2"] :is(.camb,.see .camb){left:calc(8px + var(--sa-l));right:auto;top:calc(80px + var(--sa-t))}

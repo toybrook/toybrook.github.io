@@ -5,7 +5,7 @@ import * as THREE from 'three';
 import { kit, emptyL, flowerPal, flowerCluster, partGeos, makeGrassClump, grassMat } from './meadow/props.js';
 import { instanced } from './toyKit.js';
 import { QUALITY, thin } from '../config.js';
-import { Z143, D07, ringIn } from './zones.js';
+import { Z143, ringIn } from './zones.js';
 import { ZONES } from '../game/data.js';
 
 const KINDS = ['canopy', 'trunk', 'pine', 'snow', 'rock', 'petal', 'centre', 'grass'], FLAT = ['petal', 'centre', 'grass'];
@@ -32,7 +32,7 @@ export function natureLayer(scene, H, U) {
   return {
     set(recs) {
       for (const m of meshes) { scene.remove(m); m.dispose(); } meshes = []; fades = new Map();
-      const all = emptyL(), hab = D07 && recs.find(r => r.hab)?.hab, Z = hab && ZONES[hab] ? zoned(recs, U, hab) : null; // the grown flowers (habitat.js syncGrow) have no hab: the board's own
+      const all = emptyL(), hab = recs.find(r => r.hab)?.hab, Z = hab && ZONES[hab] ? zoned(recs, U, hab) : null; // the grown flowers (habitat.js syncGrow) have no hab: the board's own
       for (const r of Z ? Z.recs : recs) {
         const L = grow(r, r.x * U, r.z * U, r.rot || 0, H), f = [];
         for (const k of KINDS) if (L[k].length) { f.push([k, all[k].length, L[k].length]); all[k].push(...L[k]); }

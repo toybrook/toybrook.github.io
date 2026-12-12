@@ -53,6 +53,10 @@ const once = (k, f) => cache.has(k) ? cache.get(k) : (cache.set(k, f().catch(e =
 // 342 ①: acc may be a list (event wear and the secret one)
 export const figureThumb = (spId, vId, cId = null, acc = null, stage = 'adult', night = false, alpha = 1) => once(`f${spId}:${vId}:${cId}:${acc}:${stage}${night ? ':n' : ''}${alpha < 1 ? ':a' : ''}`, async () => { await Promise.all([loadModel(SP[spId].model), ...[].concat(acc).map(loadAcc)]); const F = makeFigure(spId, vId, stage, acc, cId); try { return shoot(F.obj, false, night, alpha); } finally { F.skeleton?.dispose(); } }); // 347 ④: its bone texture goes with it
 export const wearThumb = k => once('w' + k, async () => shoot(await accModel(k), false, false, 1, { yaw: 0.9 })); // 342 ① ⑤: one accessory alone (the event shop's 치장 rows)
+// <fest249> 250 B: left out of the release build (tools/build-web.mjs): only ui/fest.js calls it
+// 249 C ②: the 야광 교환권 list: the 야광 look 3/4 on the night cell, its glow down so the shape reads (full, it was a green blob)
+export const glowThumb = (spId, color) => once(`g${spId}:${color}`, async () => { await loadModel(SP[spId].model); return shoot(makeFigure(spId, 'glow', 'adult', null, color).obj, false, true, 1, { yaw: 1.0, glow: 0.35 }); });
+// </fest249>
 // a habitat's decor prop (front +z), turned a little toward us like the figures (a light without its halo sprite: it would widen the framing; 154 F: nor a hidden part, 비눗방울's bubbles)
 export const propThumb = (id, make, silhouette = false, night = false) => once('p' + id + (silhouette ? ':s' : '') + (night ? ':n' : ''), async () => { const g = new THREE.Group(), m = make(id); m.remove(...m.children.filter(o => o.isSprite || o.isPoints || o.material?.blending === THREE.AdditiveBlending || o.material?.blending === THREE.CustomBlending || !o.visible)); m.rotation.y = Math.PI / 2 - 0.9; g.add(m);
   const P = PROP[id]; if (P?.stamp) for (const c of m.children) if (!c.userData.flat) c.position.y += shape(P.stamp, Math.hypot(c.position.x, c.position.z) / P.r); // inbox 154 F: the rocks and flowers up on the dome (in the habitat the ground lifts them; here they were inside it: a green lump)

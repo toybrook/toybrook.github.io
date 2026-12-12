@@ -93,6 +93,9 @@ export function start(h = {}) {
   if (h.view) { view = true; off = true; S = h.view; return []; }
   hooks = h; const now = clock(); S = load(now) || R.weekStart(R.newGame(now), now); S.edition = EDITION; if (G190) SE.tidy(S, now); if (!held) sweep(now); // 226
   if (YARD) { Y.yardIn(S, S.yard); delete S.yard; } // 182 ④; 184 ④: S.yard on the game (saveOf writes it again); without the flag it stays as it came
+  // <y360>
+  if (Y360 && YARD) Y3.boot(S); // 361 여러 뜰: each other yard's props and friends set aside, then to the yard the save was in
+  // </y360>
   const ev = [...R.advance(S, now), ...(G190 ? SE.step(S, now) : [])]; if (YARD) Y.giveKit(S); save(); claim(false); // saved as soon as this tab holds the lock
   setInterval(() => { const ev = tick(clock()); if (ev.length) save(); emit(ev); }, 1000);
   addEventListener('visibilitychange', save); addEventListener('pagehide', save);
@@ -165,6 +168,25 @@ export const setHome = (id, home) => act(() => R.setHome(S, id, home)); // inbox
 export const yardEmpty = () => YARD && Y.yardEmpty(S); // 281 ①
 export const cabTaste = () => G190 ? act(() => SE.cabTaste(S)) : null; // 281 ②: 숲속 오두막 맛보기 now, if not given yet
 export const placeProp = (uid, x, z, rot, ex) => act(() => R.placeProp(S, uid, x, z, rot, ex)); // 28-5 ex: { c, sz, on, sl }
+// <d348>
+import { giveSets } from './deco348.js'; // 348 D (?d348) 테마 세트 보상: every prop of a set placed here, its hearts once (ui/deco348.js asks)
+export const set348 = h => act(() => giveSets(S, h));
+// </d348>
+// <y360>
+// 360 (?y360) 나의 뜰 테마 랜드마크 (game/yard360.js): after every action the standing landmark's stage is raised to the pieces placed
+// (saved with that action); a rise is told to the listeners as { type: 'lm360', id, from, to, got } (ui/yard360.js, habitat/yard360.js)
+import { Y360 } from './data.js';
+import * as Y3 from './yard360.js';
+if (Y360) { const a0 = act; act = fn => { let up = null; const out = a0(now => { const o = fn(now); if (!view && S.yards) up = Y3.grow(S); return o; }); if (up) emit([{ type: 'lm360', ...up }]); return out; }; }
+// the yard's layout behind the land (the fence's gap at the gate, the trees and pegs kept off the footprint) follows the landmark
+// shown: a pick or a stand tells { type: 'yd360' } (main.js builds the yard again)
+const yd = r => r && { ...r, events: [{ type: 'yd360' }] };
+export const pick360 = th => Y360 ? act(() => yd(Y3.pickTheme(S, th))) : null;
+export const stand360 = id => Y360 ? act(() => yd(Y3.stand(S, id))) : null;
+export const go360 = i => Y360 && YARD ? act(() => { const r = Y3.go(S, i); return r && { ...r, events: [{ type: 'yd360', go: 1 }] }; }) : null; // 361 뜰 사이 이동 (5.3): the board is built again (yd360), from its own start view (go)
+export const yards360 = () => Y360 && YARD ? Y3.list(S) : null; // 361 뜰 목록 (ui/yard360.js)
+export const site360 = () => Y360 ? Y3.site(S) : null; // what the yard shows behind its land (habitat/yard360.js, through main.js ui.y360)
+// </y360>
 export const placeRing = (hab, cells, clear) => act(() => R.placeRing(S, hab, cells, clear)); // inbox 37 작은 고리
 export const saveLay = (hab, k, name) => act(now => R.saveLay(S, hab, k, name, now)); // 28-5 배치 저장 칸
 export const stowProp = uid => act(() => R.stowProp(S, uid));

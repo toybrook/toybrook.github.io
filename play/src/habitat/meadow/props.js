@@ -473,7 +473,7 @@ function fallGeo() {
   const g = new THREE.BufferGeometry(); g.setAttribute('position', new THREE.Float32BufferAttribute(pos, 3)); g.setIndex(idx); g.computeVertexNormals(); return g;
 }
 let haloTex = null;
-const haloT = () => haloTex ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(32, 32, 0, 32, 32, 32);
+export const haloT = () => haloTex ??= (() => { const c = document.createElement('canvas'); c.width = c.height = 64; const x2 = c.getContext('2d'), gr = x2.createRadialGradient(32, 32, 0, 32, 32, 32);
   gr.addColorStop(0, 'rgba(255,255,255,1)'); gr.addColorStop(0.3, 'rgba(255,255,255,0.45)'); gr.addColorStop(1, 'rgba(255,255,255,0)'); x2.fillStyle = gr; x2.fillRect(0, 0, 64, 64); return new THREE.CanvasTexture(c); })();
 export function halo(g, color, size, x, y, z) {
   const m = decorMats['halo' + color] ??= Object.assign(new THREE.SpriteMaterial({ map: haloT(), color, transparent: true, depthWrite: false, blending: THREE.AdditiveBlending }),
@@ -1398,8 +1398,531 @@ export function decorModel(id) {
   }
   if (id === 'beta_trophy') trophyModel(g); // 384 ② 베타 참여 기념품
   if (id.startsWith('th_')) themeModel(g, id); // 194-7 (?th194)
+  // <y360>
+  if (id.startsWith('wv_')) villageModel(g, id); // 369 ⑤ (?y360)
+  if (id.startsWith('rv_')) ranchModel(g, id); // 371 ③ (?y360)
+  if (id.startsWith('gv_')) gardenModel(g, id); // 378 ③ (?y360)
+  if (id.startsWith('nv_')) nightModel(g, id); // 383 ① (?y360)
+  // </y360>
   return bake(g);
 }
+// <y360>
+// 369 ⑤ (?y360) 겨울 마을 소품 6종: the 360 mock's chips (가로등 · 종탑 오두막 · 빵 가게 · 우체통 · 트리 · 스케이트장), our own shapes in the
+// aurora lighthouse's colours (landmarks/winter.js b: cream, coral, teal, butter, pink, gold) over the winter theme's snow white. Toys:
+// round matte vinyl masses, flush second-colour bands (a dipped foot, snow on roofs and rims), gold ball tips, warm windows lit by night
+const WV = { snow: '#f8fafc', cream: '#fbf1dd', sand: '#ecdfc6', stone: '#c9d3dc', teal: '#62c3bd', dteal: '#3f9fa3', coral: '#ff8f7a', red: '#e2626b', butter: '#ffd86b',
+  pink: '#f7b7c8', door: '#2f7f86', gold: '#ffd76a', warm: '#ffd27a', glow: '#ffcf7a', wood: '#c99a63', ice: '#cfe6f5', pine: '#4fae8c', bread: '#d99a55', slot: '#3b4a5a' };
+function villageModel(g, id) {
+  const PI = Math.PI, ball = new THREE.SphereGeometry(1, 12, 8), box = (w, h, d, r = 0.08) => roundedBox(w, h, d, r, 1), cyl = (r, h, n = 16, top = r) => new THREE.CylinderGeometry(top, r, h, n);
+  const snow = { mat: { roughness: 0.62 } }, heap = (p, x, y, z, sx, sy, sz) => part(p, ball, WV.snow, x, y, z, snow).scale.set(sx, sy, sz);
+  const knob = (p, x, y, z, s = 0.12) => part(p, ball, WV.gold, x, y, z).scale.setScalar(s);
+  const cone = (r, h, n = 16) => lathe([[0, 0], [r, 0], [r * 1.03, 0.04 * h], [r * 0.94, 0.12 * h], [r * 0.5, 0.6 * h], [r * 0.14, 0.95 * h], [0, h]], n); // a toy cone: round foot, blunt tip
+  // an arched door w wide, h high on a wall's face at z (front to +z), a gold knob
+  const door = (p, x, z, w, h, col = WV.door) => { part(p, box(w, h - w / 2, 0.12, 0.04), col, x, (h - w / 2) / 2, z); part(p, cyl(w / 2, 0.12, 16), col, x, h - w / 2, z, { rx: PI / 2 }); knob(p, x + w * 0.3, (h - w / 2) * 0.55, z + 0.08, 0.06); };
+  const win = (p, x, y, z, w, h, ry = 0) => { part(p, box(w + 0.16, h + 0.16, 0.1, 0.05), WV.snow, x, y, z, { ry }); part(p, box(w, h, 0.06, 0.03), WV.warm, x + 0.04 * Math.sin(ry), y, z + 0.04 * Math.cos(ry), { ry, lit: true }); };
+  // a gable roof on p, its ridge along z: over walls w across (x) from y0 up by rise, d long; a snow layer on each side, drips at the eaves, a snow ridge
+  const roof = (p, w, y0, rise, d, col) => { const hw = w / 2 + 0.3, th = Math.atan2(rise, hw), L = Math.hypot(hw, rise) + 0.14, t = 0.18;
+    for (const s of [-1, 1]) { const nx = s * Math.sin(th), ny = Math.cos(th), cx = s * hw / 2, cy = y0 + rise / 2, ux = -s * Math.cos(th), uy = Math.sin(th);
+      part(p, box(L, t, d, 0.06), col, cx + nx * t / 2, cy + ny * t / 2, 0, { rz: -s * th });
+      part(p, box(L * 0.86, 0.12, d - 0.1, 0.06), WV.snow, cx + nx * (t + 0.04) + ux * L * 0.07, cy + ny * (t + 0.04) + uy * L * 0.07, 0, { rz: -s * th, ...snow });
+      for (let i = 0; i < 4; i++) heap(p, s * (hw - 0.35) + nx * 0.2, y0 + 0.2 + ny * 0.1, -d / 2 + 0.35 + i * (d - 0.7) / 3, 0.17, 0.11, 0.2); }
+    part(p, cyl(0.16, d + 0.06, 12), WV.snow, 0, y0 + rise + 0.2, 0, { rx: PI / 2, ...snow }); };
+  const gable = (p, w, y0, rise, z, col) => part(p, new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, rise)]), { depth: 0.1, bevelEnabled: false }), col, 0, y0, z - 0.05);
+  if (id === 'wv_lamp') { // 줄무늬 가로등: a snow heap, a teal foot, a pole in coral and cream bands, a warm lantern under a teal cap with snow on it
+    heap(g, 0, 0.04, 0, 0.5, 0.18, 0.5);
+    part(g, lathe([[0, 0], [0.34, 0], [0.35, 0.16], [0.26, 0.28], [0.18, 0.36], [0, 0.36]], 16), WV.teal, 0, 0, 0);
+    for (let i = 0; i < 6; i++) part(g, cyl(0.11, 0.32, 14), i % 2 ? WV.cream : WV.coral, 0, 0.52 + i * 0.32, 0);
+    part(g, cyl(0.18, 0.12, 16), WV.teal, 0, 2.38, 0);
+    part(g, lathe([[0, 0], [0.16, 0], [0.22, 0.14], [0.23, 0.4], [0.17, 0.52], [0, 0.52]], 16), WV.warm, 0, 2.44, 0, { lit: true });
+    for (let i = 0; i < 4; i++) { const a = PI / 4 + i * PI / 2; part(g, cyl(0.035, 0.5, 6), WV.teal, Math.cos(a) * 0.23, 2.7, Math.sin(a) * 0.23); }
+    part(g, cone(0.36, 0.34), WV.teal, 0, 2.94, 0); heap(g, 0, 3.12, 0, 0.22, 0.1, 0.22); knob(g, 0, 3.3, 0, 0.1);
+    halo(g, WV.glow, 2.2, 0, 2.7, 0); g.userData.glowAt = new THREE.Vector3(0, 0, 0);
+  } else if (id === 'wv_mailbox') { // 눈 모자 우체통: a round coral pillar on a teal foot, a teal band, a dark slot with a letter in it (no plate under it: at yard distance slot + plate read as a face), a snow cap on its dome
+    heap(g, 0, 0.03, 0, 0.44, 0.13, 0.44);
+    part(g, lathe([[0, 0], [0.38, 0], [0.38, 0.12], [0.31, 0.22], [0, 0.22]], 18), WV.teal, 0, 0, 0);
+    part(g, cyl(0.3, 1.3, 20), WV.coral, 0, 0.86, 0);
+    part(g, cyl(0.315, 0.12, 20), WV.teal, 0, 1.32, 0);
+    part(g, new THREE.SphereGeometry(0.3, 20, 8, 0, PI * 2, 0, PI / 2), WV.coral, 0, 1.5, 0);
+    part(g, new THREE.SphereGeometry(0.33, 18, 7, 0, PI * 2, 0, PI / 2), WV.snow, 0, 1.52, 0, snow).scale.y = 0.95;
+    for (const a of [0.3, 1.9, 3.6, 5.1]) heap(g, Math.cos(a) * 0.29, 1.52, Math.sin(a) * 0.29, 0.07, 0.09, 0.07);
+    knob(g, 0, 1.88, 0, 0.08);
+    part(g, box(0.34, 0.08, 0.08, 0.03), WV.slot, 0, 1.12, 0.28);
+    part(g, box(0.24, 0.16, 0.02, 0.01), WV.cream, 0, 1.18, 0.31, { rx: -0.15 });
+  } else if (id === 'wv_tree') { // 별 장식 트리: a coral pot with a cream rim, three round toy cones with snow rims, round baubles, a gold star lit by night
+    part(g, lathe([[0, 0], [0.56, 0], [0.66, 0.56], [0.72, 0.6], [0.72, 0.72], [0, 0.72]], 18), WV.coral, 0, 0, 0);
+    part(g, cyl(0.735, 0.14, 18), WV.cream, 0, 0.64, 0); heap(g, 0, 0.73, 0, 0.62, 0.07, 0.62);
+    part(g, cyl(0.17, 0.5, 10), WV.wood, 0, 0.95, 0);
+    const T = [[1.45, 1.6, 1.0], [1.12, 1.4, 2.0], [0.82, 1.3, 2.9]];
+    T.forEach(([r, h, y], i) => { part(g, cone(r, h, 18), i % 2 ? '#56b896' : WV.pine, 0, y, 0); part(g, new THREE.TorusGeometry(r * 0.99, 0.1, 8, 22), WV.snow, 0, y + 0.08, 0, { rx: PI / 2, ...snow });
+      for (let k = 0; k < 4; k++) { const a = k * PI / 2 + i * 0.8 + 0.4, d = r * 0.8; part(g, ball, [WV.coral, WV.butter, WV.pink, WV.red][(k + i) % 4], Math.cos(a) * d, y + h * 0.3, Math.sin(a) * d, (k + i) % 4 === 1 ? { lit: 0.8 } : {}).scale.setScalar(0.12); } });
+    const st = new THREE.Shape(); for (let i = 0; i < 10; i++) { const a = PI / 2 + i * PI / 5, r = i % 2 ? 0.19 : 0.42; i ? st.lineTo(Math.cos(a) * r, Math.sin(a) * r) : st.moveTo(Math.cos(a) * r, Math.sin(a) * r); }
+    part(g, new THREE.ExtrudeGeometry(st, { depth: 0.1, bevelEnabled: true, bevelThickness: 0.05, bevelSize: 0.05, bevelSegments: 1 }).translate(0, 0, -0.05), WV.gold, 0, 4.62, 0, { lit: 0.9 });
+    halo(g, WV.glow, 2.4, 0, 4.62, 0.1);
+  } else if (id === 'wv_bellhut') { // 종탑 오두막: a cream hut on a stone plinth, its foot dipped teal, a teal roof under snow, a little open tower on the ridge, a gold bell in it
+    part(g, box(3.3, 0.2, 2.9, 0.08), WV.stone, 0, 0.1, 0);
+    part(g, box(2.8, 2.2, 2.4, 0.12), WV.cream, 0, 1.3, 0); part(g, box(2.86, 0.5, 2.46, 0.1), WV.teal, 0, 0.45, 0);
+    door(g, 0, 1.22, 0.8, 1.55); for (const x of [-0.92, 0.92]) win(g, x, 1.45, 1.22, 0.42, 0.52); win(g, 1.42, 1.45, 0, 0.42, 0.52, PI / 2);
+    gable(g, 2.8, 2.4, 1.1, 1.2, WV.cream); gable(g, 2.8, 2.4, 1.1, -1.2, WV.cream); roof(g, 2.8, 2.4, 1.1, 2.9, WV.teal);
+    part(g, cyl(0.25, 0.04, 16), WV.coral, 0, 2.95, 1.27, { rx: PI / 2 }); part(g, ball, WV.snow, 0, 2.95, 1.3).scale.set(0.12, 0.12, 0.02); // a round sticker on the gable
+    part(g, box(1.0, 0.6, 1.0, 0.08), WV.cream, 0, 3.75, 0); part(g, box(1.06, 0.14, 1.06, 0.05), WV.coral, 0, 4.05, 0);
+    for (const x of [-0.4, 0.4]) for (const z of [-0.4, 0.4]) part(g, cyl(0.07, 1.0, 8), WV.snow, x, 4.6, z);
+    part(g, box(1.06, 0.14, 1.06, 0.05), WV.coral, 0, 5.12, 0);
+    part(g, lathe([[0, 0], [0.34, 0], [0.36, 0.05], [0.27, 0.18], [0.22, 0.42], [0.12, 0.54], [0, 0.56]], 16), WV.gold, 0, 4.3, 0); knob(g, 0, 4.26, 0, 0.07); part(g, cyl(0.04, 0.24, 6), WV.gold, 0, 4.95, 0);
+    part(g, cone(0.78, 1.0, 16), WV.coral, 0, 5.19, 0); heap(g, 0, 6.05, 0, 0.22, 0.14, 0.22); knob(g, 0, 6.24, 0, 0.12);
+    heap(g, -1.4, 0.12, 1.0, 0.45, 0.22, 0.4); heap(g, 1.35, 0.1, -1.1, 0.4, 0.2, 0.36);
+    halo(g, WV.glow, 1.8, -0.92, 1.45, 1.35); halo(g, WV.glow, 1.8, 0.92, 1.45, 1.35);
+  } else if (id === 'wv_bakery') { // 눈 지붕 빵 가게: a pink shop on a stone plinth, its foot dipped cream, a lit shop window with bread on the sill, a coral and cream
+    // striped awning, a coral roof under thick snow (ridge along x), a butter sign with a loaf on the roof's front, a chimney
+    part(g, box(3.9, 0.2, 2.9, 0.08), WV.stone, 0, 0.1, 0);
+    part(g, box(3.6, 2.4, 2.6, 0.12), WV.pink, 0, 1.4, 0); part(g, box(3.66, 0.5, 2.66, 0.1), WV.cream, 0, 0.45, 0);
+    part(g, box(1.7, 1.2, 0.1, 0.05), WV.snow, -0.75, 1.5, 1.31); part(g, box(1.46, 0.96, 0.06, 0.03), WV.warm, -0.75, 1.5, 1.35, { lit: true });
+    part(g, box(1.8, 0.1, 0.36, 0.04), WV.cream, -0.75, 0.88, 1.45);
+    const bun = new THREE.CapsuleGeometry(0.1, 0.22, 4, 10);
+    for (const x of [-1.3, -0.5]) part(g, bun, WV.bread, x, 1.0, 1.48, { rz: PI / 2 });
+    part(g, ball, WV.bread, -0.9, 1.0, 1.48).scale.set(0.17, 0.12, 0.15); part(g, new THREE.TorusGeometry(0.1, 0.045, 6, 14), WV.bread, -0.1, 1.02, 1.48);
+    door(g, 0.95, 1.31, 0.8, 1.7); part(g, cyl(0.15, 0.04, 14), WV.warm, 0.95, 1.38, 1.39, { rx: PI / 2, lit: true });
+    for (let i = 0; i < 6; i++) part(g, box(0.56, 0.08, 0.72, 0.03), i % 2 ? WV.cream : WV.coral, -1.4 + i * 0.56, 2.32, 1.6, { rx: 0.42 });
+    for (let i = 0; i < 6; i++) part(g, ball, i % 2 ? WV.cream : WV.coral, -1.4 + i * 0.56, 2.15, 1.92).scale.set(0.16, 0.1, 0.06);
+    const rf = new THREE.Group(); rf.rotation.y = PI / 2; g.add(rf);
+    roof(rf, 2.6, 2.6, 1.3, 3.9, WV.coral); for (const x of [-1.85, 1.75]) part(g, new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-1.3, 0), new THREE.Vector2(1.3, 0), new THREE.Vector2(0, 1.3)]), { depth: 0.1, bevelEnabled: false }), WV.pink, x, 2.6, 0, { ry: PI / 2 });
+    part(g, box(0.5, 1.4, 0.5, 0.06), WV.cream, 1.05, 3.7, -0.6); part(g, box(0.62, 0.14, 0.62, 0.05), WV.teal, 1.05, 4.42, -0.6); heap(g, 1.05, 4.5, -0.6, 0.27, 0.12, 0.27);
+    part(g, box(1.3, 0.62, 0.12, 0.08), WV.butter, -0.3, 4.1, 0.36, { rx: -0.1 }); part(g, ball, WV.bread, -0.3, 4.1, 0.44).scale.set(0.42, 0.18, 0.1);
+    for (const x of [-0.45, -0.3, -0.15]) part(g, box(0.04, 0.2, 0.03, 0.01), '#b97a3f', x, 4.14, 0.53, { rx: -0.1 });
+    heap(g, -1.85, 0.12, 1.15, 0.42, 0.2, 0.38); heap(g, 1.95, 0.1, -1.0, 0.38, 0.18, 0.34);
+    halo(g, WV.glow, 2.4, -0.75, 1.5, 1.5);
+  } else if (id === 'wv_rink') { // 얼음 스케이트장: a pale ice slab inside a low cream rail on coral posts (gold tips), an opening at the front, snow heaps, a
+    // (374 ②: no skates). 371 ③: a few white glints on the ice, four cones in a slalom with the skate trail weaving round them, a little butter
+    // bench at the back, snow banked at the rails' inner foot (the glints and trail in the ice's finish: they merge into its mesh)
+    const ice = { mat: { roughness: 0.22 } };
+    part(g, box(4.6, 0.16, 3.4, 0.07), WV.ice, 0, 0.08, 0, ice);
+    for (const [x, z, L] of [[-1.55, -1.0, 0.9], [-1.3, -0.82, 0.5], [-0.35, 1.05, 0.75], [-0.12, 1.2, 0.4], [0.55, -1.25, 0.55]]) part(g, new THREE.BoxGeometry(L, 0.02, 0.11), '#ffffff', x, 0.166, z, { ry: 0.5, ...ice });
+    [-1.35, -0.45, 0.45, 1.35].forEach((x, i) => { part(g, cone(0.2, 0.42, 12), WV.coral, x, 0.16, -0.15); part(g, cyl(0.15, 0.07, 12, 0.13), WV.snow, x, 0.33, -0.15);
+      part(g, new THREE.TorusGeometry(0.45, 0.03, 3, 12, PI), '#e8f4fb', x, 0.163, -0.15, { rx: i % 2 ? -PI / 2 : PI / 2, ...ice }).scale.z = 0.35; });
+    part(g, box(1.2, 0.1, 0.4, 0.04), WV.butter, 1.3, 0.48, -1.38); part(g, box(1.2, 0.34, 0.08, 0.04), WV.butter, 1.3, 0.72, -1.6, { rx: -0.12 });
+    for (const x of [0.85, 1.75]) part(g, box(0.12, 0.3, 0.36, 0.04), WV.cream, x, 0.3, -1.42);
+    const bank = new THREE.SphereGeometry(1, 8, 5); // 검토 4의 둥근 다리만큼 줄임(+1,500 안)
+    for (const [x, z, sx, sz] of [[-1.3, -1.6, 0.75, 0.16], [-2.22, 0.85, 0.16, 0.65], [2.22, 0.05, 0.15, 0.55], [1.5, 1.6, 0.55, 0.15]]) part(g, bank, WV.snow, x, 0.17, z, snow).scale.set(sx, 0.13, sz);
+    for (const z of [-1.8]) part(g, box(4.9, 0.3, 0.18, 0.07), WV.cream, 0, 0.35, z);
+    for (const x of [-1.5, 1.5]) part(g, box(1.9, 0.3, 0.18, 0.07), WV.cream, x, 0.35, 1.8);
+    for (const x of [-2.45, 2.45]) part(g, box(0.18, 0.3, 3.6, 0.07), WV.cream, x, 0.35, 0);
+    for (const [x, z] of [[-2.45, -1.8], [0, -1.8], [2.45, -1.8], [-2.45, 0], [2.45, 0], [-2.45, 1.8], [-0.55, 1.8], [0.55, 1.8], [2.45, 1.8]]) { part(g, cyl(0.13, 0.62, 12), WV.coral, x, 0.31, z); knob(g, x, 0.7, z, 0.1); }
+    heap(g, -2.1, 0.12, -2.1, 0.5, 0.26, 0.42); heap(g, 2.2, 0.1, 2.05, 0.42, 0.22, 0.36); heap(g, 2.75, 0.1, -1.0, 0.3, 0.16, 0.28);
+    // 374 ②: the pair of teal toy skates is gone (it did not read as skates); the cones and the trail say skating
+  }
+}
+// 371 ③ (?y360) 목장 소품 12종: the ranch theme's own pieces, our own shapes in the ranch landmarks' colours (369 landmark sheet: hay, straw,
+// wood, tin, barn red, cream, sky, coral, butter, pink, gold) and the winter set's way: round matte vinyl masses, a flush second-colour band
+// (a dipped foot or cap), gold ball tips, warm windows lit by night. No faces, no lettering
+const RV = { hay: '#f2c94c', straw: '#d9a93c', wood: '#b98556', dwood: '#9a6b43', tin: '#b4c6da', stem: '#6fae52', core: '#8a5a36', red: '#d9584c', dred: '#b8433f',
+  cream: '#fff3dc', sand: '#f3e3bd', stone: '#d8d2c6', sky: '#6fb7e0', dsky: '#4a93c4', coral: '#ff8f7a', butter: '#ffd86b', pink: '#f7b7c8', earth: '#dcb98a',
+  gold: '#ffd76a', warm: '#ffd27a', glow: '#ffcf7a', pumpkin: '#f39a3c', water: '#8fd0ee', apple: '#e2575a', green: '#9ccc5a' };
+function ranchModel(g, id) {
+  const PI = Math.PI, ball = new THREE.SphereGeometry(1, 12, 8), bud = new THREE.SphereGeometry(1, 6, 4), box = (w, h, d, r = 0.08) => roundedBox(w, h, d, r, 1), cyl = (r, h, n = 16, top = r) => new THREE.CylinderGeometry(top, r, h, n);
+  const knob = (p, x, y, z, s = 0.12) => part(p, ball, RV.gold, x, y, z).scale.setScalar(s);
+  const grp = (p, x, y, z, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
+  // a hay bale w x h x d (long along x) standing on y, two straw straps round it
+  const bale = (p, x, y, z, w = 1.1, h = 0.55, d = 0.62, ry = 0) => { const b = grp(p, x, y, z, ry);
+    part(b, box(w, h, d, 0.12), RV.hay, 0, h / 2, 0); for (const s of [-1, 1]) part(b, box(0.08, h + 0.03, d + 0.03, 0.03), RV.straw, s * w * 0.28, h / 2, 0); return b; };
+  // a gable roof, its ridge along z: over walls w across (x) from y0 up by rise, d long, a round ridge in the second colour
+  const roof = (p, w, y0, rise, d, col, ridge = RV.cream) => { const hw = w / 2 + 0.25, th = Math.atan2(rise, hw), L = Math.hypot(hw, rise) + 0.12, t = 0.16;
+    for (const s of [-1, 1]) part(p, box(L, t, d, 0.05), col, s * hw / 2 + s * Math.sin(th) * t / 2, y0 + rise / 2 + Math.cos(th) * t / 2, 0, { rz: -s * th });
+    part(p, cyl(0.13, d + 0.04, 12), ridge, 0, y0 + rise + 0.12, 0, { rx: PI / 2 }); };
+  const gable = (p, w, y0, rise, z, col) => part(p, new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-w / 2, 0), new THREE.Vector2(w / 2, 0), new THREE.Vector2(0, rise)]), { depth: 0.1, bevelEnabled: false }), col, 0, y0, z - 0.05);
+  const win = (p, x, y, z, w, h, ry = 0) => { part(p, box(w + 0.16, h + 0.16, 0.1, 0.05), RV.cream, x, y, z, { ry }); part(p, box(w, h, 0.06, 0.03), RV.warm, x + 0.04 * Math.sin(ry), y, z + 0.04 * Math.cos(ry), { ry, lit: true }); };
+  const roundWin = (p, x, y, z, r) => { part(p, new THREE.TorusGeometry(r, 0.06, 6, 18), RV.cream, x, y, z + 0.03); part(p, cyl(r, 0.06, 18), RV.warm, x, y, z, { rx: PI / 2, lit: true }); };
+  const flower = (p, x, y, z, col, s = 1) => { for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5; part(p, bud, col, x + Math.cos(a) * 0.1 * s, y + Math.sin(a) * 0.1 * s, z).scale.set(0.08 * s, 0.08 * s, 0.04 * s); }
+    part(p, bud, RV.gold, x, y, z + 0.025 * s).scale.set(0.06 * s, 0.06 * s, 0.045 * s); };
+  const pumpkin = (p, x, y, z, s = 1) => { part(p, ball, RV.pumpkin, x, y + 0.22 * s, z).scale.set(0.3 * s, 0.22 * s, 0.3 * s); part(p, cyl(0.04 * s, 0.14 * s, 6), RV.stem, x, y + 0.48 * s, z, { rz: 0.2 }); };
+  if (id === 'rv_hay') { // 계단 건초 더미: hay bales stacked in three steps up to the back (1 · 2 · 3 high)
+    for (const x of [-0.57, 0.57]) { bale(g, x, 0, 0.62, 1.1, 0.55, 0.62, x * 0.06); for (let k = 0; k < 2; k++) bale(g, x, k * 0.55, 0, 1.1, 0.55, 0.62, k ? -0.05 : 0.04); for (let k = 0; k < 2; k++) bale(g, x, k * 0.55, -0.62, 1.1, 0.55, 0.62, k ? 0.05 : -0.03); }
+    bale(g, 0.05, 1.1, -0.62, 1.1, 0.55, 0.62, 0.12); // 374 ①: the loose tufts at the foot are gone (they read as a melted yellow blob)
+  } else if (id === 'rv_gate') { // 빗장 울타리 문: cream posts with red dipped caps and gold knobs, a short fence each side, a red gate half open (a cream brace, a gold latch)
+    const post = (x, h, w) => { part(g, box(w, h, w, 0.06), RV.cream, x, h / 2, 0); part(g, box(w + 0.04, 0.26, w + 0.04, 0.06), RV.red, x, h - 0.12, 0); knob(g, x, h + 0.08, 0, w * 0.42); };
+    post(-0.95, 1.7, 0.3); post(0.95, 1.7, 0.3); post(-1.85, 1.25, 0.22); post(1.85, 1.25, 0.22);
+    for (const s of [-1, 1]) for (const y of [0.45, 0.95]) part(g, box(0.8, 0.14, 0.09, 0.04), RV.cream, s * 1.4, y, -0.02);
+    const L = grp(g, -0.78, 0, 0, -0.55); // the leaf, hinged at the left post, swung toward the front
+    for (const y of [0.55, 1.25]) part(L, box(1.66, 0.2, 0.1, 0.05), RV.red, 0.85, y, 0);
+    for (const x of [0.1, 1.6]) part(L, box(0.16, 1.0, 0.1, 0.05), RV.red, x, 0.9, 0);
+    part(L, box(1.68, 0.12, 0.06, 0.03), RV.cream, 0.85, 0.9, 0.07, { rz: Math.atan2(0.7, 1.5) });
+    for (const y of [0.55, 1.25]) part(L, box(0.2, 0.08, 0.13, 0.03), RV.gold, 0.02, y, 0);
+    part(L, box(0.26, 0.09, 0.06, 0.03), RV.gold, 1.62, 1.0, 0.08); knob(L, 1.75, 1.0, 0.1, 0.06);
+  } else if (id === 'rv_pump') { // 펌프 물통: a round wooden tub with red hoops and a cream rim, water in it; behind it a sky hand pump pouring into it; a tin pail
+    part(g, cyl(0.68, 0.7, 20, 0.76), RV.wood, 0, 0.35, 0);
+    for (const [y, r] of [[0.14, 0.7], [0.52, 0.745]]) part(g, cyl(r + 0.02, 0.09, 20), RV.red, 0, y, 0);
+    part(g, new THREE.TorusGeometry(0.73, 0.06, 6, 22), RV.cream, 0, 0.7, 0, { rx: PI / 2 }); part(g, cyl(0.7, 0.03, 20), RV.water, 0, 0.72, 0, { mat: { roughness: 0.2 } });
+    part(g, box(0.5, 0.22, 0.5, 0.06), RV.dsky, 0, 0.11, -1.0); part(g, cyl(0.15, 1.25, 14), RV.sky, 0, 0.84, -1.0);
+    part(g, cyl(0.2, 0.12, 14), RV.dsky, 0, 1.5, -1.0); knob(g, 0, 1.62, -1.0, 0.1);
+    part(g, cyl(0.065, 0.5, 10), RV.sky, 0, 1.25, -0.72, { rx: PI / 2 }); part(g, cyl(0.075, 0.1, 10), RV.dsky, 0, 1.2, -0.47);
+    part(g, cyl(0.04, 0.46, 8), RV.water, 0, 0.93, -0.47, { mat: { roughness: 0.2 } });
+    part(g, cyl(0.04, 0.8, 8), RV.dsky, 0, 1.72, -1.3, { rx: -0.9 }); part(g, ball, RV.coral, 0, 2.0, -1.6).scale.setScalar(0.1);
+    part(g, cyl(0.25, 0.42, 16, 0.3), RV.tin, 0.98, 0.21, 0.5); part(g, cyl(0.31, 0.06, 16), RV.red, 0.98, 0.38, 0.5);
+    part(g, new THREE.TorusGeometry(0.26, 0.025, 4, 12, PI), RV.tin, 0.98, 0.42, 0.5);
+  } else if (id === 'rv_milk') { // 우유통 받침: a slatted wooden stand, three tin cans on it (a red band, a cream lid, a gold knob), a small one on the grass
+    for (const x of [-0.68, 0, 0.68]) part(g, box(0.18, 0.16, 1.3, 0.05), RV.dwood, x, 0.08, 0);
+    for (const z of [-0.45, 0, 0.45]) part(g, box(1.7, 0.08, 0.38, 0.03), RV.wood, 0, 0.2, z);
+    const can = (x, y, z, s) => { part(g, lathe([[0, 0], [0.3, 0], [0.33, 0.08], [0.33, 0.55], [0.2, 0.74], [0.2, 0.84], [0, 0.84]], 16), RV.tin, x, y, z).scale.setScalar(s);
+      part(g, cyl(0.335 * s, 0.1 * s, 16), RV.red, x, y + 0.32 * s, z); part(g, cyl(0.25 * s, 0.1 * s, 16), RV.cream, x, y + 0.86 * s, z); knob(g, x, y + 0.94 * s, z, 0.06 * s);
+      for (const sx of [-1, 1]) part(g, new THREE.TorusGeometry(0.08 * s, 0.025 * s, 4, 10), RV.tin, x + sx * 0.28 * s, y + 0.62 * s, z, { ry: PI / 2 }); };
+    can(-0.42, 0.24, -0.25, 1); can(0.42, 0.24, -0.25, 1); can(0, 0.24, 0.38, 1); can(1.05, 0, 0.62, 0.62);
+  } else if (id === 'rv_vane') { // 양 풍향계 기둥: a cream pole in red bands on a round foot, a compass cross with butter balls, a gold arrow, a flat cream sheep on it
+    part(g, lathe([[0, 0], [0.42, 0], [0.43, 0.12], [0.3, 0.24], [0.16, 0.32], [0, 0.32]], 18), RV.red, 0, 0, 0);
+    part(g, cyl(0.1, 3.6, 12), RV.cream, 0, 2.05, 0);
+    for (const y of [1.0, 2.0, 3.0]) part(g, cyl(0.12, 0.16, 12), RV.red, 0, y, 0);
+    for (const ry of [0, PI / 2]) { part(g, cyl(0.04, 1.2, 8), RV.dred, 0, 3.55, 0, { rz: PI / 2, ry }); for (const s of [-1, 1]) part(g, ball, RV.butter, s * 0.6 * Math.cos(ry), 3.55, -s * 0.6 * Math.sin(ry)).scale.setScalar(0.1); }
+    knob(g, 0, 3.9, 0, 0.12);
+    part(g, box(1.5, 0.07, 0.07, 0.02), RV.gold, 0, 4.0, 0);
+    const tri = (w, h) => new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(0, -h / 2), new THREE.Vector2(w, 0), new THREE.Vector2(0, h / 2)]), { depth: 0.06, bevelEnabled: false }).translate(0, 0, -0.03);
+    part(g, tri(0.3, 0.32), RV.gold, 0.74, 4.0, 0); part(g, box(0.36, 0.34, 0.06, 0.05), RV.gold, -0.78, 4.0, 0);
+    const disc = (r, col, x, y, sx = 1) => { part(g, cyl(r, 0.1, 18), col, x, y, 0, { rx: PI / 2 }).scale.x = sx; };
+    for (const [x, y, r] of [[-0.3, 4.55, 0.24], [0.0, 4.62, 0.27], [0.3, 4.55, 0.24], [0.0, 4.42, 0.32], [-0.38, 4.38, 0.2], [0.36, 4.38, 0.2]]) disc(r, RV.cream, x, y);
+    disc(0.15, RV.core, 0.66, 4.5, 1.2); part(g, ball, RV.core, 0.6, 4.66, 0).scale.set(0.1, 0.05, 0.07);
+    for (const x of [-0.26, -0.1, 0.12, 0.28]) part(g, box(0.08, 0.2, 0.08, 0.02), RV.core, x, 4.12, 0);
+  } else if (id === 'rv_coop') { // 사다리 닭장: a butter hen house on wooden legs, its foot banded cream, a coral roof with a cream ridge, a round door with a slatted
+    // ramp down, a nest box at the side, a lit round window in the gable, a straw nest with two eggs on the grass
+    for (const x of [-0.75, 0.75]) for (const z of [-0.55, 0.55]) part(g, cyl(0.08, 0.76, 8), RV.wood, x, 0.38, z);
+    part(g, box(1.9, 0.12, 1.5, 0.05), RV.wood, 0, 0.8, 0);
+    part(g, box(1.7, 1.1, 1.3, 0.1), RV.butter, 0, 1.41, 0); part(g, box(1.76, 0.24, 1.36, 0.08), RV.cream, 0, 0.98, 0);
+    gable(g, 1.7, 1.96, 0.75, 0.65, RV.butter); gable(g, 1.7, 1.96, 0.75, -0.65, RV.butter); roof(g, 1.7, 1.96, 0.75, 1.65, RV.coral);
+    part(g, cyl(0.27, 0.06, 18), RV.core, 0.3, 1.27, 0.66, { rx: PI / 2 }); part(g, new THREE.TorusGeometry(0.29, 0.05, 6, 18), RV.cream, 0.3, 1.27, 0.68);
+    const rp = grp(g, 0.3, 0.45, 1.18); rp.rotation.x = Math.atan2(0.78, 1.0);
+    part(rp, box(0.5, 0.06, 1.27, 0.03), RV.wood, 0, 0, 0); for (let k = 0; k < 4; k++) part(rp, box(0.5, 0.05, 0.06, 0.02), RV.dwood, 0, 0.05, -0.45 + k * 0.3);
+    part(g, box(0.5, 0.5, 0.8, 0.06), RV.butter, 1.1, 1.2, 0); part(g, box(0.62, 0.08, 0.92, 0.03), RV.coral, 1.12, 1.5, 0, { rz: -0.3 });
+    roundWin(g, 0, 2.28, 0.6, 0.16); win(g, -0.86, 1.4, 0, 0.36, 0.36, -PI / 2);
+    part(g, new THREE.TorusGeometry(0.24, 0.1, 6, 14), RV.straw, -0.95, 0.07, 1.05, { rx: PI / 2 });
+    for (const [x, z] of [[-1.0, 1.02], [-0.88, 1.1]]) part(g, ball, RV.cream, x, 0.12, z).scale.set(0.09, 0.12, 0.09);
+    halo(g, RV.glow, 1.4, 0, 2.28, 0.7); halo(g, RV.glow, 1.2, -0.95, 1.4, 0);
+  } else if (id === 'rv_apples') { // 사과 상자: three slatted crates (two on the grass, one across them) heaped with apples, a round apple sticker, two apples fallen
+    const ap = new THREE.SphereGeometry(1, 8, 6);
+    const apple = (p, x, y, z, col = RV.apple) => { part(p, ap, col, x, y, z).scale.set(0.13, 0.12, 0.13); part(p, bud, RV.stem, x + 0.04, y + 0.12, z).scale.set(0.05, 0.02, 0.03); };
+    const crate = (x, y, z, ry) => { const c = grp(g, x, y, z, ry);
+      part(c, box(0.9, 0.06, 0.6, 0.02), RV.dwood, 0, 0.03, 0);
+      for (const s of [-1, 1]) { for (const yy of [0.14, 0.38]) part(c, box(0.9, 0.18, 0.06, 0.03), RV.wood, 0, yy, s * 0.27); part(c, box(0.07, 0.5, 0.6, 0.03), RV.cream, s * 0.43, 0.25, 0); }
+      part(c, cyl(0.11, 0.02, 14), RV.cream, 0, 0.26, 0.31, { rx: PI / 2 }); part(c, ball, RV.apple, 0, 0.26, 0.325).scale.set(0.06, 0.055, 0.015);
+      [[-0.25, -0.1], [0.02, -0.12], [0.27, -0.08], [-0.14, 0.12], [0.14, 0.12]].forEach(([ax, az], k) => apple(c, ax, 0.47, az, k === 3 ? RV.green : RV.apple)); };
+    crate(-0.5, 0, 0.1, 0.08); crate(0.5, 0, 0.05, -0.06); crate(-0.02, 0.5, -0.05, 0.14);
+    apple(g, 0.35, 0.12, 0.62); apple(g, 1.15, 0.12, 0.45, RV.green);
+  } else if (id === 'rv_cart') { // 호박 수레: a wooden handcart with red side boards, two spoked wheels with gold hubs, handles with coral grips and a leg; a hay
+    // bale and pumpkins on it, one pumpkin on the grass
+    part(g, box(1.8, 0.12, 1.1, 0.04), RV.wood, 0, 0.76, 0);
+    for (const s of [-1, 1]) { part(g, box(1.8, 0.3, 0.08, 0.04), RV.red, 0, 0.97, s * 0.55); part(g, box(0.08, 0.3, 1.1, 0.04), RV.red, s * 0.9, 0.97, 0); }
+    part(g, cyl(0.05, 1.5, 8), RV.dwood, 0.4, 0.49, 0, { rx: PI / 2 });
+    for (const s of [-1, 1]) { const w = grp(g, 0.4, 0.49, s * 0.68);
+      part(w, new THREE.TorusGeometry(0.42, 0.07, 8, 22), RV.dwood, 0, 0, 0); for (let k = 0; k < 3; k++) part(w, box(0.84, 0.06, 0.05, 0.02), RV.wood, 0, 0, 0, { rz: k * PI / 3 });
+      part(w, cyl(0.1, 0.16, 12), RV.gold, 0, 0, 0, { rx: PI / 2 }); }
+    for (const z of [-0.38, 0.38]) { part(g, cyl(0.05, 0.9, 8), RV.wood, -1.3, 0.8, z, { rz: PI / 2 - 0.12 }); part(g, ball, RV.coral, -1.76, 0.86, z).scale.setScalar(0.08);
+      part(g, box(0.1, 0.72, 0.1, 0.03), RV.dwood, -0.75, 0.36, z); }
+    bale(g, -0.38, 0.82, 0, 0.8, 0.45, 0.85, PI / 2 + 0.1); pumpkin(g, -0.36, 1.27, 0, 0.75);
+    pumpkin(g, 0.42, 0.82, -0.2, 0.9); pumpkin(g, 0.5, 0.82, 0.27, 0.75); pumpkin(g, 1.05, 0, 0.75, 0.85);
+  } else if (id === 'rv_scarecrow') { // 밀짚모자 허수아비: a wooden pole and crossbar, a sky shirt with a coral patch and gold buttons, straw at the cuffs and hem, a plain
+    // sack head (no face), a straw hat with a red band and a pink flower
+    part(g, lathe([[0, 0], [0.34, 0], [0.3, 0.1], [0, 0.16]], 14), RV.stem, 0, 0, 0);
+    part(g, cyl(0.07, 2.1, 10), RV.wood, 0, 1.05, 0); part(g, cyl(0.06, 1.7, 8), RV.wood, 0, 1.68, 0, { rz: PI / 2 });
+    part(g, box(0.72, 0.85, 0.4, 0.14), RV.sky, 0, 1.47, 0);
+    for (const s of [-1, 1]) { part(g, cyl(0.14, 0.55, 12, 0.12), RV.sky, s * 0.6, 1.68, 0, { rz: s * PI / 2 }); part(g, ball, RV.hay, s * 0.93, 1.68, 0).scale.set(0.1, 0.12, 0.12); }
+    for (const x of [-0.22, 0, 0.22]) part(g, lathe([[0, -0.21], [0.02, -0.2], [0.09, 0], [0, 0]], 8), RV.hay, x, 1.08, 0.05);
+    part(g, box(0.2, 0.2, 0.03, 0.03), RV.coral, 0.17, 1.3, 0.2, { rz: 0.2 });
+    for (const y of [1.25, 1.47, 1.69]) part(g, ball, RV.gold, -0.08, y, 0.2).scale.set(0.05, 0.05, 0.03);
+    part(g, ball, RV.sand, 0, 2.17, 0).scale.set(0.3, 0.32, 0.3); part(g, cyl(0.12, 0.1, 12), RV.straw, 0, 1.92, 0);
+    part(g, cyl(0.52, 0.06, 20), RV.hay, 0, 2.42, 0); part(g, cyl(0.27, 0.32, 16, 0.24), RV.hay, 0, 2.6, 0); part(g, cyl(0.28, 0.09, 16), RV.red, 0, 2.5, 0);
+    flower(g, 0.12, 2.52, 0.27, RV.pink, 1);
+  } else if (id === 'rv_flowerfence') { // 꽃 화분 울타리: cream round-top pickets on two rails, coral-capped end posts with gold knobs, a coral and a sky flower box in front
+    for (let k = 0; k < 7; k++) { const x = -1.5 + k * 0.5; part(g, box(0.22, 0.75, 0.08, 0.03), RV.cream, x, 0.375, 0); part(g, cyl(0.11, 0.08, 14), RV.cream, x, 0.75, 0, { rx: PI / 2 }); }
+    for (const y of [0.25, 0.6]) part(g, box(3.4, 0.12, 0.06, 0.03), RV.cream, 0, y, -0.07);
+    for (const s of [-1, 1]) { part(g, box(0.24, 1.0, 0.24, 0.06), RV.cream, s * 1.85, 0.5, 0); part(g, box(0.28, 0.2, 0.28, 0.06), RV.coral, s * 1.85, 0.92, 0); knob(g, s * 1.85, 1.1, 0, 0.1); }
+    for (const [x, col] of [[-0.8, RV.coral], [0.8, RV.sky]]) { part(g, box(1.2, 0.34, 0.36, 0.06), col, x, 0.17, 0.32); part(g, box(1.1, 0.04, 0.28, 0.02), RV.earth, x, 0.34, 0.32);
+      [[-0.4, RV.pink], [-0.13, RV.butter], [0.13, '#ffffff'], [0.4, RV.pink]].forEach(([dx, fc], k) => { const h = 0.3 + (k % 2) * 0.1;
+        part(g, cyl(0.02, h, 6), RV.stem, x + dx, 0.34 + h / 2, 0.32); part(g, bud, RV.stem, x + dx + 0.06, 0.4, 0.32).scale.set(0.07, 0.03, 0.04); flower(g, x + dx, 0.34 + h, 0.34, fc, 0.9); }); }
+  } else if (id === 'rv_strawchair') { // 짚단 의자: a bale seat with a bale back and two bale arms (straw straps), a coral cushion, a sky pillow
+    bale(g, 0, 0, 0.05, 1.2, 0.5, 0.8); bale(g, 0, 0.5, -0.3, 1.2, 0.55, 0.32);
+    for (const s of [-1, 1]) bale(g, s * 0.48, 0.5, 0.08, 0.66, 0.26, 0.26, PI / 2);
+    part(g, box(0.62, 0.12, 0.5, 0.05), RV.coral, 0, 0.56, 0.12); part(g, box(0.5, 0.36, 0.14, 0.07), RV.sky, 0, 0.78, -0.06, { rx: -0.25 });
+  } else if (id === 'rv_shed') { // 하늘 지붕 창고: a cream shed on a stone plinth, its foot dipped sky, a sky roof with a cream ridge, a red sliding door with a cream X on
+    // a rail, a lit round gable window and a side window, a potted sunflower by the door
+    part(g, box(3.0, 0.18, 2.5, 0.06), RV.stone, 0, 0.09, 0);
+    part(g, box(2.6, 2.0, 2.1, 0.12), RV.cream, 0, 1.18, 0); part(g, box(2.66, 0.45, 2.16, 0.1), RV.sky, 0, 0.4, 0);
+    gable(g, 2.6, 2.18, 1.1, 1.0, RV.cream); gable(g, 2.6, 2.18, 1.1, -1.0, RV.cream); roof(g, 2.6, 2.18, 1.1, 2.5, RV.sky);
+    part(g, box(2.3, 0.08, 0.08, 0.03), RV.dwood, 0.1, 1.78, 1.1);
+    part(g, box(1.1, 1.5, 0.1, 0.05), RV.dred, 0.42, 0.97, 1.1);
+    for (const s of [-1, 1]) part(g, box(1.7, 0.1, 0.04, 0.02), RV.cream, 0.42, 0.97, 1.17, { rz: s * Math.atan2(1.3, 0.9) });
+    part(g, box(1.16, 0.1, 0.04, 0.02), RV.cream, 0.42, 1.69, 1.17); part(g, box(1.16, 0.1, 0.04, 0.02), RV.cream, 0.42, 0.25, 1.17);
+    roundWin(g, 0, 2.7, 1.06, 0.22); win(g, 1.31, 1.35, 0, 0.5, 0.5, PI / 2);
+    part(g, lathe([[0, 0], [0.2, 0], [0.26, 0.34], [0.29, 0.38], [0, 0.38]], 14), RV.coral, -0.85, 0, 1.55);
+    part(g, cyl(0.03, 0.9, 6), RV.stem, -0.85, 0.8, 1.55); part(g, ball, RV.stem, -0.75, 0.75, 1.55).scale.set(0.12, 0.04, 0.07);
+    for (let k = 0; k < 8; k++) { const a = k * PI / 4; part(g, bud, RV.butter, -0.85 + Math.cos(a) * 0.17, 1.28 + Math.sin(a) * 0.17, 1.58).scale.set(0.1, 0.1, 0.04); }
+    part(g, cyl(0.12, 0.06, 14), RV.core, -0.85, 1.28, 1.61, { rx: PI / 2 });
+    halo(g, RV.glow, 1.6, 0, 2.7, 1.15); halo(g, RV.glow, 1.6, 1.42, 1.35, 0);
+  }
+}
+// 378 ③ (?y360) 정원 소품 12종: the garden theme's own pieces, our own shapes in the garden landmarks' colours (landmarks/garden.js: leaf,
+// stem, pot, coral, rose, blush, pink, butter, mint, teal roof, lilac, water, peach, sage, tin, gold) and the ranch set's way: round matte
+// vinyl masses, a flush second-colour band (a dipped foot or cap), gold ball tips, warm windows lit by night. Roles only; no faces, no lettering
+const GV = { leaf: '#7cc46a', dleaf: '#5fa858', stem: '#6fae52', pot: '#e9a27c', coral: '#ff8f7a', red: '#ff7b72', pink: '#f7b7c8', butter: '#ffd86b',
+  mint: '#a9dcc6', cream: '#fffaf0', sand: '#f4ecd8', roof: '#3f9c8c', lilac: '#cdbcf2', dlilac: '#a48fe0', water: '#86d3f4', top: '#b3e6fa',
+  peach: '#f6c9a8', sage: '#8fbf8a', rose: '#d95f7c', tin: '#8fc7e8', dtin: '#6aaed6', stone: '#d8d2c6', pale: '#ece7dc', earth: '#c99a6a', wood: '#d9a777', dwood: '#b98556',
+  gold: '#ffd76a', warm: '#ffd27a', glow: '#ffcf7a', door: '#3f7f6e', roses: ['#f0708f', '#ff9db5', '#fff1f1', '#e2506e'] };
+function gardenModel(g, id) {
+  const PI = Math.PI, ball = new THREE.SphereGeometry(1, 12, 8), bud = new THREE.SphereGeometry(1, 6, 4), box = (w, h, d, r = 0.08) => roundedBox(w, h, d, r, 1), cyl = (r, h, n = 16, top = r) => new THREE.CylinderGeometry(top, r, h, n);
+  const knob = (p, x, y, z, s = 0.12) => part(p, ball, GV.gold, x, y, z).scale.setScalar(s);
+  const grp = (p, x, y, z, ry = 0) => { const o = new THREE.Group(); o.position.set(x, y, z); o.rotation.y = ry; p.add(o); return o; };
+  const wet = { mat: { roughness: 0.18 } }, rock = { mat: { roughness: 0.55 } };
+  // a rose: a ball, a darker heart to the front, a leaf beside it
+  const rose = (p, x, y, z, r, i) => { part(p, ball, GV.roses[i % 3], x, y, z).scale.set(r, r, r * 0.8); part(p, bud, GV.roses[3], x, y, z + r * 0.55).scale.setScalar(r * 0.45);
+    part(p, bud, GV.leaf, x + (i % 2 ? r : -r) * 0.9, y - r * 0.5, z - r * 0.2).scale.set(r * 0.6, r * 0.36, r * 0.6); };
+  // a five-petal flower facing +z, its gold heart
+  const flower = (p, x, y, z, col, s = 1) => { for (let k = 0; k < 5; k++) { const a = k * 2 * PI / 5; part(p, bud, col, x + Math.cos(a) * 0.1 * s, y + Math.sin(a) * 0.1 * s, z).scale.set(0.08 * s, 0.08 * s, 0.04 * s); }
+    part(p, bud, GV.gold, x, y, z + 0.025 * s).scale.set(0.06 * s, 0.06 * s, 0.045 * s); };
+  // a tulip cup: a ball in three pointed petals, its foot on y
+  const tulip = (p, x, y, z, s, col) => { part(p, ball, col, x, y + 0.14 * s, z).scale.set(0.14 * s, 0.16 * s, 0.14 * s);
+    for (let k = 0; k < 3; k++) { const a = k * 2 * PI / 3; part(p, bud, col, x + Math.sin(a) * 0.08 * s, y + 0.22 * s, z + Math.cos(a) * 0.08 * s).scale.set(0.08 * s, 0.14 * s, 0.08 * s); } };
+  // a flower pot r wide, h high on y, a band round its rim, earth in it; → its top
+  const pot = (p, x, y, z, r, h, col = GV.pot, band = GV.cream) => { part(p, cyl(r, h, 18, r * 1.18), col, x, y + h / 2, z); part(p, cyl(r * 1.24, h * 0.22, 18), band, x, y + h * 0.9, z); part(p, cyl(r * 1.08, 0.03, 18), GV.earth, x, y + h + 0.005, z); return y + h; };
+  // a gable roof, its ridge along x: over walls d deep (z) from y0 up by rise, w long, a round ridge in the second colour
+  const roof = (p, d, y0, rise, w, col, ridge = GV.cream) => { const hd = d / 2 + 0.22, th = Math.atan2(rise, hd), L = Math.hypot(hd, rise) + 0.12, t = 0.16;
+    for (const s of [-1, 1]) part(p, box(w, t, L, 0.05), col, 0, y0 + rise / 2 + Math.cos(th) * t / 2, s * hd / 2 + s * Math.sin(th) * t / 2, { rx: s * th });
+    part(p, cyl(0.13, w + 0.04, 12), ridge, 0, y0 + rise + 0.12, 0, { rz: PI / 2 }); };
+  const gable = (p, d, y0, rise, x, col) => part(p, new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-d / 2, 0), new THREE.Vector2(d / 2, 0), new THREE.Vector2(0, rise)]), { depth: 0.1, bevelEnabled: false }), col, x - 0.05 * Math.sign(x), y0, 0, { ry: PI / 2 });
+  if (id === 'gv_archbench') { // 꽃 아치 벤치: a cream bench (a butter cushion, slatted back, round arms) under a white round arch, roses climbing it, a sage foot
+    part(g, box(2.7, 0.12, 1.3, 0.05), GV.sage, 0, 0.06, -0.1);
+    for (const s of [-1, 1]) { part(g, cyl(0.08, 1.75, 10), GV.cream, s * 1.18, 0.87, -0.35); part(g, box(0.3, 0.16, 0.3, 0.05), GV.sage, s * 1.18, 0.2, -0.35); }
+    part(g, new THREE.TorusGeometry(1.18, 0.08, 8, 24, PI), GV.cream, 0, 1.75, -0.35); knob(g, 0, 2.95, -0.35, 0.13);
+    for (const x of [-0.7, 0.7]) for (const z of [-0.18, 0.32]) part(g, box(0.1, 0.42, 0.1, 0.03), GV.cream, x, 0.33, z);
+    part(g, box(1.8, 0.12, 0.66, 0.05), GV.cream, 0, 0.58, 0.07); part(g, box(1.66, 0.12, 0.56, 0.06), GV.butter, 0, 0.68, 0.08);
+    for (let k = 0; k < 5; k++) part(g, box(0.22, 0.6, 0.07, 0.04), GV.cream, -0.7 + k * 0.35, 1.0, -0.22, { rx: -0.12 });
+    part(g, box(1.84, 0.1, 0.1, 0.04), GV.cream, 0, 1.32, -0.26);
+    for (const s of [-1, 1]) { part(g, box(0.1, 0.3, 0.6, 0.04), GV.cream, s * 0.88, 0.8, 0.06); part(g, cyl(0.07, 0.62, 10), GV.cream, s * 0.88, 0.97, 0.06, { rx: PI / 2 }); }
+    for (let i = 0; i < 9; i++) { const k = 0.1 + (PI - 0.2) * i / 8; rose(g, Math.cos(k) * 1.22, 1.75 + Math.sin(k) * 1.22, -0.25, 0.16, i); }
+    for (const s of [-1, 1]) for (let i = 0; i < 3; i++) rose(g, s * 1.24, 0.5 + i * 0.42, -0.25, 0.14, i + (s > 0 ? 1 : 0));
+  } else if (id === 'gv_cancart') { // 물뿌리개 수레: a tin wagon with four round wheels (gold hubs) and a long handle (coral grips), a big watering can in it, two small pots beside
+    part(g, box(1.5, 0.36, 0.9, 0.1), GV.tin, 0, 0.5, 0); part(g, box(1.56, 0.1, 0.96, 0.05), GV.cream, 0, 0.7, 0); part(g, box(1.52, 0.1, 0.92, 0.04), GV.dtin, 0, 0.34, 0);
+    for (const x of [-0.5, 0.5]) for (const s of [-1, 1]) { part(g, cyl(0.2, 0.1, 18), GV.cream, x, 0.2, s * 0.5, { rx: PI / 2 }); part(g, cyl(0.08, 0.12, 12), GV.gold, x, 0.2, s * 0.52, { rx: PI / 2 }); }
+    part(g, cyl(0.04, 1.0, 8), GV.dtin, -1.1, 0.62, 0, { rz: PI / 2 + 0.25 }); part(g, cyl(0.04, 0.4, 8), GV.dtin, -1.58, 0.75, 0, { rx: PI / 2 }); for (const s of [-1, 1]) part(g, ball, GV.coral, -1.58, 0.75, s * 0.22).scale.setScalar(0.07);
+    const c = grp(g, 0.1, 0.72, 0, -0.35); // the can: a tin body banded white, a spout and its butter rose, a handle
+    part(c, cyl(0.36, 0.62, 18, 0.32), GV.tin, 0, 0.31, 0); for (const h of [0.06, 0.58]) part(c, cyl(0.375, 0.08, 18), GV.cream, 0, h, 0);
+    part(c, cyl(0.07, 0.7, 10, 0.05), GV.tin, 0.52, 0.5, 0, { rz: -0.9 }); part(c, cyl(0.07, 0.1, 12, 0.14), GV.butter, 0.8, 0.72, 0, { rz: -0.9 });
+    part(c, new THREE.TorusGeometry(0.28, 0.05, 6, 14, PI), GV.cream, -0.2, 0.62, 0, { rz: 0.3 }); knob(c, 0, 0.66, 0, 0.07);
+    for (const [x, col] of [[-0.5, GV.red], [0.62, GV.butter]]) { const y = pot(g, x, 0.75, 0.22, 0.12, 0.2); part(g, cyl(0.015, 0.12, 5), GV.stem, x, y + 0.06, 0.22); tulip(g, x, y + 0.1, 0.22, 0.8, col); }
+  } else if (id === 'gv_birdpost') { // 새집 기둥: a cream pole (sage bands) from a round flower ring, a mint birdhouse on top (a rose roof, a round door and perch, a gold tip),
+    // a smaller butter one on a side arm, a little blue bird on a perch
+    part(g, lathe([[0, 0], [0.55, 0], [0.56, 0.1], [0.42, 0.22], [0, 0.24]], 18), GV.sage, 0, 0, 0);
+    for (let k = 0; k < 7; k++) { const a = k * 2 * PI / 7; flower(g, Math.cos(a) * 0.48, 0.28, Math.sin(a) * 0.48 + 0.05, [GV.pink, GV.butter, GV.cream][k % 3], 0.8); }
+    part(g, cyl(0.1, 3.3, 12), GV.cream, 0, 1.85, 0); for (const y of [0.6, 1.5]) part(g, cyl(0.12, 0.14, 12), GV.sage, 0, y, 0);
+    const house = (p, x, y, z, s, body, roofCol) => { const h = grp(p, x, y, z); h.scale.setScalar(s);
+      part(h, box(0.9, 0.12, 0.9, 0.04), GV.cream, 0, 0.06, 0); part(h, box(0.76, 0.8, 0.76, 0.1), body, 0, 0.52, 0);
+      part(h, new THREE.ConeGeometry(0.72, 0.62, 4).rotateY(PI / 4), roofCol, 0, 1.23, 0); knob(h, 0, 1.6, 0, 0.1);
+      part(h, cyl(0.15, 0.05, 16), GV.door, 0, 0.6, 0.39, { rx: PI / 2 }); part(h, new THREE.TorusGeometry(0.16, 0.035, 6, 16), GV.cream, 0, 0.6, 0.41);
+      part(h, cyl(0.03, 0.22, 6), GV.dwood, 0, 0.36, 0.48, { rx: PI / 2 }); };
+    house(g, 0, 3.45, 0, 1, GV.mint, GV.rose);
+    part(g, box(0.95, 0.09, 0.09, 0.03), GV.cream, 0.48, 2.25, 0); house(g, 0.88, 2.3, 0, 0.62, GV.butter, GV.roof);
+    part(g, box(0.5, 0.06, 0.06, 0.02), GV.cream, -0.25, 2.9, 0.22);
+    part(g, ball, GV.tin, -0.36, 3.04, 0.22).scale.set(0.13, 0.11, 0.1); part(g, ball, GV.tin, -0.36, 3.16, 0.3).scale.setScalar(0.08); part(g, bud, GV.gold, -0.36, 3.16, 0.39).scale.set(0.03, 0.02, 0.05);
+  } else if (id === 'gv_stepping') { // 돌 징검다리: five flat round stones in a gentle S, each with a paler top, tufts and two flowers between them
+    [[-1.6, 0.35, 0.42], [-0.8, -0.1, 0.38], [0, 0.2, 0.44], [0.82, -0.15, 0.37], [1.6, 0.25, 0.4]].forEach(([x, z, r], i) => {
+      part(g, cyl(r, 0.14, 18, r * 0.95), [GV.stone, GV.pale][i % 2], x, 0.07, z, { ry: i, ...rock }).scale.z = 0.82;
+      part(g, cyl(r * 0.84, 0.06, 18), [GV.pale, '#f6f2ea'][i % 2], x, 0.16, z, rock).scale.z = 0.82; });
+    for (const [x, z] of [[-1.2, -0.25], [0.4, 0.55], [1.25, -0.5], [-0.35, 0.65]]) for (let k = 0; k < 3; k++) part(g, bud, GV.leaf, x + k * 0.08 - 0.08, 0.1, z + (k % 2) * 0.05).scale.set(0.06, 0.14, 0.06);
+    for (const [x, z, col] of [[-0.4, -0.5, GV.pink], [1.2, 0.6, GV.butter]]) { part(g, cyl(0.015, 0.2, 5), GV.stem, x, 0.1, z); flower(g, x, 0.22, z, col, 0.7); }
+  } else if (id === 'gv_rosebush') { // 장미 덤불: four round leaf masses in a cream kerb ring, roses in three pinks dotted over them
+    part(g, cyl(1.05, 0.28, 24, 1.0), GV.cream, 0, 0.14, 0); part(g, cyl(0.95, 0.04, 24), GV.earth, 0, 0.29, 0);
+    const M = [[0, 0.95, 0, 0.72], [-0.48, 0.66, 0.22, 0.5], [0.5, 0.7, 0.18, 0.52], [0.05, 1.38, -0.1, 0.42]];
+    M.forEach(([x, y, z, r], i) => part(g, ball, i % 2 ? GV.dleaf : GV.leaf, x, y, z).scale.set(r, r * 0.92, r));
+    let i = 0; for (const [x, y, z, r] of M) for (let k = 0; k < 4; k++) { const a = k * 1.7 + i, e = 0.35 + (k % 2) * 0.3; rose(g, x + Math.sin(a) * Math.cos(e) * r, y + Math.sin(e) * r * 0.9, z + Math.cos(a) * Math.cos(e) * r, 0.14, i++); }
+  } else if (id === 'gv_pottower') { // 화분 탑: three pots stacked smaller up a slight lean, rims banded, flowers spilling from each, a tulip on top
+    let y = pot(g, 0, 0, 0, 0.62, 0.8); part(g, ball, GV.leaf, 0.42, y + 0.06, 0.3).scale.set(0.28, 0.2, 0.28); part(g, ball, GV.leaf, -0.4, y + 0.06, 0.28).scale.set(0.26, 0.18, 0.26);
+    for (const [x, z, col] of [[0.5, 0.42, GV.pink], [-0.3, 0.5, GV.butter], [-0.55, 0.15, GV.coral]]) flower(g, x, y + 0.16, z, col, 1.1);
+    part(g, cyl(0.16, 0.3, 10), GV.pot, -0.05, y + 0.15, -0.05);
+    y = pot(g, -0.08, y + 0.3, -0.08, 0.44, 0.6, GV.peach, GV.cream); for (const [x, z, col] of [[0.3, 0.3, GV.cream], [-0.32, 0.26, GV.pink]]) { part(g, ball, GV.leaf, x - 0.08, y + 0.04, z - 0.08).scale.set(0.2, 0.15, 0.2); flower(g, x - 0.08, y + 0.14, z - 0.02, col, 0.95); }
+    part(g, cyl(0.12, 0.26, 10), GV.peach, -0.14, y + 0.13, -0.14);
+    y = pot(g, -0.14, y + 0.26, -0.14, 0.3, 0.42, GV.pot, GV.butter); part(g, cyl(0.03, 0.4, 6), GV.stem, -0.14, y + 0.2, -0.14);
+    for (const ry of [0.6, 3.7]) { const q = grp(g, -0.14, y, -0.14, ry); part(q, bud, GV.leaf, 0.1, 0.18, 0, { rz: -0.5 }).scale.set(0.06, 0.22, 0.03); }
+    tulip(g, -0.14, y + 0.36, -0.14, 1.6, GV.red);
+  } else if (id === 'gv_pondbridge') { // 작은 연못 다리: an oval pond (a cream rim dipped butter, thick water with a domed top), a lily pad with a pink flower, an arched
+    // bridge across it (cream and sand boards, cream posts with gold knobs, coral rails), stepping stones at its feet
+    part(g, cyl(1, 0.36, 36), GV.cream, 0, 0.18, 0).scale.set(1.7, 1, 1.05); part(g, cyl(1, 0.12, 36), GV.butter, 0, 0.32, 0).scale.set(1.72, 1, 1.07);
+    part(g, cyl(1, 0.2, 36), GV.water, 0, 0.29, 0, wet).scale.set(1.5, 1, 0.88); part(g, ball, GV.top, 0, 0.38, 0, wet).scale.set(1.46, 0.07, 0.85);
+    part(g, cyl(0.26, 0.03, 16), GV.leaf, 0.85, 0.44, 0.35).scale.z = 0.8; flower(g, 0.85, 0.52, 0.42, GV.pink, 0.75);
+    const A = 0.7, L = 3.6, arc = x => 0.55 + A * (1 - (2 * x / L) ** 2); // the deck's top along x
+    for (let k = 0; k < 9; k++) { const x = -L / 2 + (k + 0.5) * L / 9, dx = 0.02, a = Math.atan2(arc(x + dx) - arc(x - dx), 2 * dx); part(g, box(L / 9 + 0.04, 0.12, 0.9, 0.04), k % 2 ? GV.cream : GV.sand, x, arc(x) - 0.06, -0.15, { rz: a }); }
+    for (const x of [-1.62, 1.62]) part(g, box(0.36, arc(x) - 0.1, 0.9, 0.06), GV.sand, x, (arc(x) - 0.1) / 2, -0.15);
+    for (const s of [-1, 1]) { const z = -0.15 + s * 0.42;
+      for (const x of [-1.5, -0.75, 0, 0.75, 1.5]) { part(g, box(0.1, 0.5, 0.1, 0.03), GV.cream, x, arc(x) + 0.2, z); knob(g, x, arc(x) + 0.5, z, 0.07); }
+      const pts = Array.from({ length: 9 }, (_, i) => new THREE.Vector3(-1.5 + i * 3 / 8, arc(-1.5 + i * 3 / 8) + 0.38, z));
+      part(g, new THREE.TubeGeometry(new THREE.CatmullRomCurve3(pts), 20, 0.05, 6), GV.coral); }
+    for (const [x, z] of [[-2.15, 0.25], [2.15, -0.5]]) part(g, cyl(0.24, 0.1, 14), GV.pale, x, 0.05, z, rock);
+  } else if (id === 'gv_sundial') { // 해시계: a round stepped foot, a cream column with a peach band, a butter dial in a cream rim (twelve gold hour dots), a gold pointer
+    part(g, cyl(0.62, 0.14, 24, 0.6), GV.stone, 0, 0.07, 0, rock); part(g, cyl(0.46, 0.14, 24, 0.44), GV.pale, 0, 0.21, 0, rock);
+    part(g, lathe([[0, 0], [0.3, 0], [0.3, 0.08], [0.2, 0.2], [0.17, 0.5], [0.16, 0.7], [0.2, 0.86], [0.34, 0.98], [0.34, 1.02], [0, 1.02]], 18), GV.cream, 0, 0.28, 0);
+    part(g, cyl(0.185, 0.12, 18), GV.peach, 0, 0.75, 0);
+    part(g, cyl(0.5, 0.08, 28), GV.cream, 0, 1.34, 0); part(g, cyl(0.44, 0.04, 28), GV.butter, 0, 1.39, 0);
+    for (let k = 0; k < 12; k++) { const a = k * PI / 6; part(g, bud, GV.gold, Math.cos(a) * 0.37, 1.41, Math.sin(a) * 0.37).scale.set(0.035, 0.02, 0.035); }
+    part(g, new THREE.ExtrudeGeometry(new THREE.Shape([new THREE.Vector2(-0.3, 0), new THREE.Vector2(0.32, 0), new THREE.Vector2(-0.3, 0.36)]), { depth: 0.05, bevelEnabled: false }).translate(0, 0, -0.025), GV.gold, 0, 1.41, 0, { ry: -0.6 });
+    knob(g, 0, 1.43, 0, 0.06);
+  } else if (id === 'gv_flylamp') { // 나비 정원등: a sage post on a round foot (cream bands), a curled arm, a lantern hanging from it (a cream cap, warm glass lit), a butterfly on top
+    part(g, lathe([[0, 0], [0.32, 0], [0.33, 0.1], [0.22, 0.22], [0.12, 0.3], [0, 0.3]], 16), GV.sage, 0, 0, 0);
+    part(g, cyl(0.075, 2.7, 12), GV.sage, 0, 1.6, 0); part(g, cyl(0.1, 0.14, 12), GV.cream, 0, 0.55, 0); part(g, cyl(0.1, 0.12, 12), GV.cream, 0, 2.6, 0);
+    const curl = new THREE.CatmullRomCurve3([[0, 2.75, 0], [0.12, 3.0, 0], [0.45, 3.08, 0], [0.7, 2.95, 0], [0.72, 2.8, 0]].map(([x, y, z]) => new THREE.Vector3(x, y, z)));
+    part(g, new THREE.TubeGeometry(curl, 16, 0.05, 6), GV.sage);
+    part(g, cyl(0.015, 0.14, 4), GV.dwood, 0.72, 2.72, 0); part(g, new THREE.ConeGeometry(0.22, 0.16, 6), GV.cream, 0.72, 2.6, 0);
+    part(g, cyl(0.15, 0.36, 6, 0.17), GV.warm, 0.72, 2.34, 0, { lit: true }); part(g, cyl(0.2, 0.06, 6), GV.cream, 0.72, 2.13, 0); knob(g, 0.72, 2.06, 0, 0.06);
+    halo(g, GV.glow, 1.6, 0.72, 2.34, 0.1);
+    const b = grp(g, 0, 2.86, 0, 0.5); part(b, cyl(0.035, 0.22, 6), GV.dlilac, 0, 0.11, 0, { rz: 0.15 }); // the butterfly: a body, two big and two small wings, lifted
+    for (const s of [-1, 1]) { part(b, ball, GV.pink, s * 0.15, 0.2, 0, { rz: -s * 0.5 }).scale.set(0.16, 0.13, 0.025); part(b, ball, GV.butter, s * 0.1, 0.05, 0, { rz: s * 0.4 }).scale.set(0.1, 0.08, 0.025);
+      part(b, bud, GV.cream, s * 0.17, 0.22, 0.02).scale.set(0.05, 0.04, 0.015); }
+  } else if (id === 'gv_flowercart') { // 꽃 손수레: a coral wheelbarrow (one spoked front wheel with a gold hub, two handles and legs) heaped with blossoms, a pot on the grass
+    part(g, lathe([[0, 0], [0.5, 0], [0.62, 0.42], [0.66, 0.46], [0, 0.46]], 20), GV.coral, 0.05, 0.42, 0).scale.set(1.25, 1, 0.9);
+    part(g, cyl(0.85, 0.1, 20), GV.cream, 0.05, 0.86, 0).scale.set(1.0, 1, 0.75);
+    part(g, ball, GV.leaf, 0.05, 0.9, 0).scale.set(0.7, 0.26, 0.5);
+    for (let k = 0; k < 9; k++) { const a = k * 2.4, d = 0.15 + (k % 3) * 0.18; flower(g, 0.05 + Math.cos(a) * d * 1.3, 1.05 + (k % 2) * 0.06, Math.sin(a) * d * 0.8 + 0.08, [GV.pink, GV.butter, GV.cream, GV.red][k % 4], 1.15); }
+    tulip(g, -0.2, 1.05, -0.12, 1.7, GV.red); tulip(g, 0.35, 1.0, -0.15, 1.4, GV.lilac);
+    const w = grp(g, 1.0, 0.32, 0); part(w, new THREE.TorusGeometry(0.28, 0.07, 8, 20), GV.dwood, 0, 0, 0); for (let k = 0; k < 3; k++) part(w, box(0.56, 0.05, 0.04, 0.02), GV.wood, 0, 0, 0, { rz: k * PI / 3 });
+    part(w, cyl(0.09, 0.14, 12), GV.gold, 0, 0, 0, { rx: PI / 2 });
+    for (const s of [-1, 1]) { part(g, cyl(0.05, 1.9, 8), GV.wood, 0.0, 0.58, s * 0.38, { rz: PI / 2 - 0.2 }); part(g, ball, GV.coral, -0.98, 0.79, s * 0.38).scale.set(0.12, 0.07, 0.07);
+      part(g, box(0.08, 0.42, 0.08, 0.03), GV.dwood, -0.45, 0.21, s * 0.38); }
+    { const y = pot(g, -1.2, 0, 0.75, 0.16, 0.26); part(g, ball, GV.leaf, -1.2, y + 0.1, 0.75).scale.setScalar(0.17); flower(g, -1.18, y + 0.15, 0.9, GV.pink, 0.8); }
+  } else if (id === 'gv_lavender') { // 라벤더 화단: a long cream planter dipped sage, earth, three rows of lavender (stems, long lilac heads), a blank peach stake
+    part(g, box(2.4, 0.46, 0.8, 0.1), GV.cream, 0, 0.23, 0); part(g, box(2.44, 0.16, 0.84, 0.06), GV.sage, 0, 0.08, 0); part(g, box(2.24, 0.04, 0.64, 0.02), GV.earth, 0, 0.465, 0);
+    const head = new THREE.CapsuleGeometry(0.05, 0.22, 3, 6);
+    for (let r = 0; r < 3; r++) for (let k = 0; k < 9; k++) { const x = -0.98 + k * 0.245 + (r % 2) * 0.1, z = -0.2 + r * 0.2, h = 0.28 + ((k + r) % 3) * 0.06, lean = ((k * 7 + r * 3) % 5 - 2) * 0.06;
+      part(g, bud, GV.sage, x, 0.5, z).scale.set(0.09, 0.07, 0.09);
+      part(g, cyl(0.015, h, 4), GV.stem, x + lean * h / 2, 0.48 + h / 2, z, { rz: -lean }); part(g, head, (k + r) % 2 ? GV.lilac : GV.dlilac, x + lean * h, 0.48 + h + 0.12, z, { rz: -lean }); }
+    part(g, box(0.26, 0.2, 0.04, 0.03), GV.peach, 0.9, 0.62, 0.36, { rx: -0.2 }); part(g, cyl(0.02, 0.3, 5), GV.dwood, 0.9, 0.42, 0.36);
+  } else if (id === 'gv_shed') { // 정원 창고: a mint shed on a stone step, its foot dipped sage, a teal gable roof with a cream ridge, a two-leaf door in cream trim with gold
+    // knobs, a lit round gable window and a side window with a flower box, a rake and a pot by the door
+    part(g, box(2.9, 0.18, 2.3, 0.06), GV.stone, 0, 0.09, 0, rock);
+    part(g, box(2.5, 1.9, 1.9, 0.12), GV.mint, 0, 1.13, 0); part(g, box(2.56, 0.42, 1.96, 0.1), GV.sage, 0, 0.39, 0);
+    gable(g, 1.9, 2.08, 1.0, 1.25, GV.mint); gable(g, 1.9, 2.08, 1.0, -1.25, GV.mint); roof(g, 1.9, 2.08, 1.0, 2.9, GV.roof);
+    part(g, box(1.2, 1.56, 0.1, 0.05), GV.cream, -0.25, 0.96, 0.95); for (const s of [-1, 1]) part(g, box(0.5, 1.42, 0.08, 0.05), GV.door, -0.25 + s * 0.27, 0.93, 0.99);
+    part(g, box(1.0, 0.08, 0.04, 0.02), GV.cream, -0.25, 1.1, 1.04); knob(g, -0.1, 0.95, 1.05, 0.06); knob(g, -0.4, 0.95, 1.05, 0.06);
+    part(g, new THREE.TorusGeometry(0.2, 0.05, 6, 18), GV.cream, 0, 2.45, 0.99); part(g, cyl(0.2, 0.06, 18), GV.warm, 0, 2.45, 0.96, { rx: PI / 2, lit: true });
+    part(g, box(0.6, 0.55, 0.1, 0.05), GV.cream, 0.78, 1.3, 0.95); part(g, box(0.48, 0.43, 0.06, 0.03), GV.warm, 0.78, 1.3, 0.98, { lit: true });
+    part(g, box(0.7, 0.18, 0.24, 0.05), GV.coral, 0.78, 0.94, 1.06); for (const [dx, col] of [[-0.22, GV.pink], [0, GV.butter], [0.22, GV.cream]]) flower(g, 0.78 + dx, 1.1, 1.14, col, 0.8);
+    part(g, cyl(0.03, 1.5, 6), GV.wood, 1.42, 0.78, 0.6, { rz: -0.12 }); part(g, box(0.4, 0.06, 0.06, 0.02), GV.dtin, 1.51, 1.53, 0.6, { rz: -0.12 });
+    { const y = pot(g, -1.05, 0.18, 1.25, 0.16, 0.28); part(g, ball, GV.leaf, -1.05, y + 0.2, 1.25).scale.setScalar(0.22); }
+    halo(g, GV.glow, 1.4, 0, 2.45, 1.1); halo(g, GV.glow, 1.4, 0.78, 1.3, 1.1);
+  }
+}
+// 383 ① (?y360) 밤빛 소품 12종: the nightglow theme's own pieces, our own shapes in the nightglow landmarks' colours (landmarks/nightglow.js:
+// moon, lilac, mint, coral, sky, the pale violet plate, the gate's blue). Round matte vinyl by day; by night their glow-in-the-dark
+// parts (phos: emissive x nightGlow, so plain vinyl by day) light softly in ANOTHER colour of their own, a few fireflies and lamps lit
+// warm with a halo. Roles only (glow stones, a firefly jar, a moon bench, a star mobile, ...); no faces, no lettering
+const NV = { moon: '#ffe9a6', moonG: '#fff0a0', lilac: '#c9b6f4', lilacG: '#7a66ff', mint: '#a6e3cf', mintG: '#35f2b8', coral: '#ffac9c', coralG: '#ff5aa6', sky: '#a8e4ff', skyG: '#5fd8ff',
+  spot: '#fffbe8', spotG: '#9dffcf', cloud: '#ffffff', cloudG: '#93a9ff', cream: '#fff8ea', pale: '#ece8f8', step: '#d5cdee', pole: '#f6f3ff', dip: '#96a2e6', navy: '#474c9a',
+  water: '#8b9cec', top: '#b4c0f6', moss: '#d3eac6', earth: '#b8a6dc', stem: '#8cc9a4', gold: '#ffd76a', warm: '#ffd27a', glow: '#ffcf7a', fly: '#e6ff7a', flyG: '#d9ff8a', bulbs: ['#ffb3c8', '#ffe08a', '#9fe6ff'],
+  bark: '#a8744c', cut: '#f3d6a4', ring: '#d9a86c', soil: '#9c7b5e', grass: '#8fcb78', rim: ['#e4ddf4', '#cdc5e8', '#f4efe2'], ripple: '#c3cdf8' }; // 385: stump, mound, pond stones
+// glow-in-the-dark vinyl: c by day, e (x k) added by night only
+// 385 ①: x 1.35 (383) read only as a deeper colour by night, and more on the pastel only washed it white; now x PK and by night the
+// vinyl's own (lit) colour dimmed under it, so the glow's colour stands out of the dark grass
+const PK = 2.2, phosSh = sh => { litSh(sh); sh.fragmentShader = sh.fragmentShader.replace('#include <color_fragment>', '#include <color_fragment>\ndiffuseColor.rgb *= 1.0 - 0.6 * uNight;'); };
+const phosMat = (c, e, k) => decorMats['phos' + c + e + k] ??= Object.assign(toyMat(c, { emissive: e, emissiveIntensity: k, roughness: 0.45 }), { onBeforeCompile: phosSh });
+function nightModel(g, id) {
+  const PI = Math.PI, ball = new THREE.SphereGeometry(1, 14, 10), bud = new THREE.SphereGeometry(1, 8, 6), box = (w, h, d, r = 0.08) => roundedBox(w, h, d, r, 1), cyl = (r, h, n = 16, top = r) => new THREE.CylinderGeometry(top, r, h, n);
+  const ph = (c, k = 0.7) => ({ m: phosMat(NV[c], NV[c + 'G'], +(k * PK).toFixed(3)) }), rock = { mat: { roughness: 0.55 } }, wet = { mat: { roughness: 0.18 } }; // ph k x 1.35: the first 383 night shots read too faint
+  const knob = (p, x, y, z, s = 0.1) => part(p, ball, NV.gold, x, y, z).scale.setScalar(s);
+  const ext = (s, d, b) => new THREE.ExtrudeGeometry(s, { depth: d - 2 * b, bevelEnabled: true, bevelThickness: b, bevelSize: b, bevelOffset: -b, bevelSegments: 2, curveSegments: 16 }).translate(0, 0, b - d / 2);
+  const flat = pts => new THREE.ExtrudeGeometry(new THREE.Shape(pts.map(p => new THREE.Vector2(...p))), { depth: 0.06, bevelEnabled: false }).translate(0, 0, -0.03);
+  // a chubby five-point star r across, d deep, a point up, facing +z
+  const star = (r, d) => ext(new THREE.Shape(Array.from({ length: 10 }, (_, i) => { const k = PI / 2 + i * PI / 5, q = i % 2 ? r * 0.55 : r; return new THREE.Vector2(q * Math.cos(k), q * Math.sin(k)); })), d, Math.min(0.3 * d, 0.12 * r));
+  // a crescent R across (the landmark's 12.6 / 10.6 / 4 shape), its hollow towards f, d deep; → [the geometry, its two horn tips]
+  const moon = (R, f, d) => { const r = R * 0.84, o = R * 0.32, a = Math.acos((R * R + o * o - r * r) / (2 * R * o)) + 0.2, cx = o * Math.cos(f), cy = o * Math.sin(f), s = new THREE.Shape(), at = k => Math.atan2(R * Math.sin(k) - cy, R * Math.cos(k) - cx);
+    s.absarc(0, 0, R, f + a, f - a + 2 * PI, false); s.absarc(cx, cy, r, at(f - a), at(f + a), true);
+    return [ext(s, d, Math.min(0.3 * d, 0.06 * R)), [f + a, f - a].map(k => [(R - 0.06 * R) * Math.cos(k), (R - 0.06 * R) * Math.sin(k)])]; };
+  const rod = (p, a, b, r, col) => { const A = new THREE.Vector3(...a), d = new THREE.Vector3(...b).sub(A), m = part(p, cyl(r, d.length(), 10), col, ...A.addScaledVector(d, 0.5)); m.quaternion.setFromUnitVectors(new THREE.Vector3(0, 1, 0), d.normalize()); return m; };
+  const foot = (r, x = 0) => part(g, lathe([[0, 0], [r, 0], [r * 1.03, r * 0.3], [r * 0.7, r * 0.66], [r * 0.38, r * 0.92], [0, r * 0.92]], 18), NV.dip, x, 0, 0); // a round dipped foot
+  const CAP = [[0.3, 0.06], [0.86, 0], [0.98, 0.06], [1, 0.16], [0.95, 0.34], [0.8, 0.6], [0.56, 0.82], [0.28, 0.95], [0, 1]], cap = (r, h) => lathe(CAP.map(([a, b]) => [a * r, b * h]), 20);
+  if (id === 'nv_glowstone') { // 야광 돌 무더기: round pebbles of glow-in-the-dark vinyl heaped on a moss mat, one on top; mint, sky, lilac, moon by night
+    part(g, cyl(0.95, 0.1, 24, 0.9), NV.moss, 0, 0.05, 0, rock).scale.z = 0.8;
+    for (const [x, z, r, c] of [[0, -0.1, 0.42, 'mint'], [-0.52, 0.12, 0.29, 'sky'], [0.48, 0.08, 0.31, 'lilac'], [0.14, 0.44, 0.2, 'moon'], [-0.22, 0.5, 0.15, 'mint'], [0.64, -0.34, 0.17, 'sky'], [-0.5, -0.4, 0.18, 'moon']])
+      part(g, ball, NV[c], x, 0.1 + r * 0.72, z, ph(c)).scale.set(r * 1.15, r * 0.8, r);
+    part(g, ball, NV.moon, 0.05, 0.86, -0.12, ph('moon')).scale.set(0.2, 0.15, 0.18);
+    for (const [x, z] of [[-0.75, 0.3], [0.8, 0.3], [0.3, -0.62]]) for (let k = 0; k < 3; k++) part(g, bud, NV.stem, x + k * 0.07 - 0.07, 0.14, z + (k % 2) * 0.05).scale.set(0.05, 0.12, 0.05);
+    g.userData.glowAt = new THREE.Vector3(0, 0, 0); // 385 ①: a small pool of light under the heap (data.js glow)
+  } else if (id === 'nv_flyjar') { // 반딧불 병: a big clear jar on a tree stump, a coral lid with a gold ring, four fireflies lit in it
+    // 385 ②: the stump (383: a lilac drum) — bark-brown sides flaring to three roots, a pale cut top with its year rings, wider than the jar
+    part(g, lathe([[0, 0], [0.56, 0], [0.56, 0.05], [0.5, 0.13], [0.48, 0.3], [0.5, 0.42], [0, 0.42]], 20), NV.bark, 0, 0, 0);
+    for (let k = 0; k < 3; k++) { const a = k * 2 * PI / 3 + 0.4; part(g, ball, NV.bark, 0.5 * Math.cos(a), 0.06, 0.5 * Math.sin(a), { ry: -a }).scale.set(0.16, 0.09, 0.12); }
+    part(g, cyl(0.5, 0.05, 24), NV.cut, 0, 0.445, 0);
+    [[0.43, 'ring'], [0.39, 'cut'], [0.27, 'ring'], [0.23, 'cut'], [0.1, 'ring']].forEach(([r, c], i) => part(g, cyl(r, 0.01, 24), NV[c], 0, 0.472 + i * 0.002, 0));
+    part(g, lathe([[0, 0], [0.9, 0], [1, 0.08], [1, 0.62], [0.68, 0.8], [0.68, 0.92]].map(([a, b]) => [a * 0.36, b * 1.0]), 16), NV.cream, 0, 0.482, 0, { m: glassLit('#c8ff7a') }).castShadow = false;
+    part(g, cyl(0.28, 0.14, 16), NV.coral, 0, 0.47 + 0.96, 0); part(g, new THREE.TorusGeometry(0.1, 0.035, 6, 14), NV.gold, 0, 1.6, 0);
+    for (const [x, y, z, r] of [[0, 0.75, 0, 0.08], [0.14, 0.98, 0.07, 0.06], [-0.13, 0.62, -0.09, 0.065], [-0.08, 1.12, 0.1, 0.05]]) part(g, ball, NV.fly, x, y, z, { lit: 1.6 }).scale.setScalar(r);
+    halo(g, NV.flyG, 1.6, 0, 0.9, 0); g.userData.glowAt = new THREE.Vector3(0, 0, 0);
+  } else if (id === 'nv_moonbench') { // 달 벤치: a cream bench with a lilac cushion, its back a crescent moon cradle, gold balls on its horns, two small stars on it
+    for (const x of [-0.8, 0.8]) for (const z of [-0.22, 0.24]) part(g, cyl(0.075, 0.46, 10), NV.dip, x, 0.23, z);
+    part(g, box(2.0, 0.14, 0.72, 0.06), NV.cream, 0, 0.52, 0.02); part(g, box(1.86, 0.11, 0.6, 0.06), NV.lilac, 0, 0.63, 0.04);
+    const [geo, tips] = moon(1.0, PI / 2, 0.24); part(g, geo, NV.moon, 0, 1.52, -0.32, { ...ph('moon', 0.75), rx: -0.1 });
+    for (const [x, y] of tips) knob(g, x, 1.52 + y, -0.32 - 0.1 * y, 0.08);
+    part(g, star(0.16, 0.08), NV.sky, -0.55, 0.9, -0.17, ph('sky', 0.8)); part(g, star(0.12, 0.07), NV.coral, 0.6, 0.86, -0.18, ph('coral', 0.8));
+  } else if (id === 'nv_starmobile') { // 별 모빌: a pale pole on a round foot, a moon on its top, an arm with three stars of glow-in-the-dark vinyl on strings
+    foot(0.36, -0.45); part(g, cyl(0.07, 2.5, 12), NV.pole, -0.45, 1.5, 0); part(g, cyl(0.09, 0.12, 12), NV.dip, -0.45, 2.3, 0);
+    const [geo, tips] = moon(0.3, PI * 0.25, 0.14); part(g, geo, NV.moon, -0.45, 2.98, 0, ph('moon', 0.8)); for (const [x, y] of tips) knob(g, -0.45 + x, 2.98 + y, 0, 0.05);
+    part(g, cyl(0.05, 1.3, 10), NV.pole, 0.1, 2.72, 0, { rz: PI / 2 }); knob(g, 0.78, 2.72, 0, 0.08);
+    [[-0.15, 0.5, 0.2, 'sky'], [0.25, 0.9, 0.24, 'moon'], [0.62, 0.55, 0.19, 'coral']].forEach(([x, len, r, c]) => {
+      part(g, cyl(0.012, len, 4), NV.cream, x, 2.72 - len / 2, 0); part(g, star(r, r * 0.45), NV[c], x, 2.72 - len - r * 0.9, 0, ph(c, 0.85)); halo(g, NV[c + 'G'], 0.8, x, 2.72 - len - r * 0.9, 0); });
+  } else if (id === 'nv_mushlamp') { // 버섯 등: a tall cream mushroom (its foot dipped lilac), a cap of glow-in-the-dark vinyl with pale spots, a firefly lamp under it
+    part(g, lathe([[0.24, 0], [0.22, 0.06], [0.13, 0.5], [0.11, 1.4], [0.14, 1.95]], 16), NV.cream, 0, 0, 0); part(g, lathe([[0.25, 0], [0.23, 0.06], [0.17, 0.26]], 16), NV.lilac, 0, 0, 0);
+    part(g, cap(0.62, 0.5), NV.mint, 0, 1.9, 0, ph('mint', 0.65)); part(g, lathe(CAP.slice(1, 5).map(([a, b]) => [a * 0.62 + 0.02, b * 0.5]), 20), NV.spot, 0, 1.9, 0, ph('spot', 0.9));
+    for (let i = 0; i < 5; i++) { const k = i * 2.4 + 0.4, [q, h] = [[0.8, 0.6], [0.56, 0.82], [0.93, 0.36]][i % 3]; part(g, bud, NV.spot, 0.62 * q * Math.sin(k), 1.9 + 0.5 * h, 0.62 * q * Math.cos(k), ph('spot', 0.9)).scale.set(0.07, 0.05, 0.07); }
+    part(g, cyl(0.012, 0.16, 4), NV.cream, 0.3, 1.86, 0.2); part(g, ball, NV.fly, 0.3, 1.72, 0.2, { lit: 1.6 }).scale.setScalar(0.09);
+    halo(g, NV.flyG, 1.2, 0.3, 1.72, 0.2); g.userData.glowAt = new THREE.Vector3(0, 0, 0);
+  } else if (id === 'nv_cloudswing') { // 구름 그네: two pale A-frames (lilac shoes) and a bar, a cloud seat of glow-in-the-dark vinyl on two cords, a moon star on the bar
+    for (const s of [-1, 1]) { for (const z of [-0.55, 0.55]) { rod(g, [s * 1.25, 0.08, z], [s * 1.2, 2.5, 0], 0.075, NV.pole); part(g, cyl(0.13, 0.14, 12), NV.lilac, s * 1.25, 0.07, z); } knob(g, s * 1.36, 2.5, 0, 0.11); }
+    part(g, cyl(0.07, 2.6, 12), NV.pole, 0, 2.5, 0, { rz: PI / 2 });
+    for (const x of [-0.45, 0.45]) part(g, cyl(0.02, 1.6, 5), NV.cream, x, 1.72, 0);
+    for (const [x, y, z, q] of [[-0.4, 0.86, 0, 0.26], [0, 0.9, 0.02, 0.32], [0.4, 0.86, 0, 0.26], [-0.18, 1.05, -0.06, 0.2], [0.2, 1.06, -0.05, 0.2]]) part(g, ball, NV.cloud, x, y, z, ph('cloud', 0.8)).scale.set(q, q * 0.8, q * 0.7);
+    part(g, star(0.26, 0.12), NV.moon, 0, 2.84, 0, ph('moon', 0.85)); halo(g, NV.moonG, 1.2, 0, 2.84, 0);
+  } else if (id === 'nv_starsteps') { // 별빛 디딤돌: five chubby star stones in a gentle S, moon, sky and lilac tops glowing, tufts between them
+    [[-1.55, 0.35, 0.4, 'moon'], [-0.78, -0.1, 0.36, 'sky'], [0, 0.2, 0.42, 'lilac'], [0.8, -0.15, 0.36, 'moon'], [1.56, 0.25, 0.38, 'sky']].forEach(([x, z, r, c], i) => {
+      part(g, star(r, 0.16), NV[c], x, 0.08, z, { ...ph(c, 0.6), rx: -PI / 2, rz: i * 0.5 }); });
+    g.userData.glowAt = [[-1.55, 0.35], [-0.78, -0.1], [0, 0.2], [0.8, -0.15], [1.56, 0.25]].map(([x, z]) => new THREE.Vector3(x, 0, z)); // 385 ①: a small pool under each stone
+    for (const [x, z] of [[-1.15, -0.25], [0.4, 0.55], [1.2, -0.55], [-0.35, 0.62]]) for (let k = 0; k < 3; k++) part(g, bud, NV.stem, x + k * 0.08 - 0.08, 0.1, z + (k % 2) * 0.05).scale.set(0.06, 0.13, 0.06);
+  } else if (id === 'nv_moonpond') { // 달 연못: an oval pond, a crescent afloat on it, lily pads with glowing buds
+    // 385 ③: depth (383: a flat plate) — a cream rim with a rounded lip and an inner wall down to the water a step lower, round stones
+    // on the lip, two ripple rings round the moon. pd: the round pond squashed to its oval (1.7 x 1.05)
+    const pd = new THREE.Group(), L = 0.36, W = 0.22; pd.scale.set(1.7, 1, 1.05); g.add(pd);
+    part(pd, lathe([[0, 0], [1, 0], [1.03, 0.07], [1.02, 0.24], [0.97, 0.33], [0.9, L], [0.84, 0.34], [0.8, 0.27], [0.78, 0.12], [0, 0.12]], 40), NV.cream, 0, 0, 0);
+    part(pd, cyl(1.045, 0.09, 40), NV.lilac, 0, 0.045, 0);
+    part(pd, cyl(0.795, W - 0.12, 40), NV.water, 0, (W + 0.12) / 2, 0, wet);
+    for (const [r, t] of [[0.2, 0.016], [0.33, 0.012]]) part(pd, new THREE.TorusGeometry(r, t, 4, 36), NV.ripple, -0.15, W, -0.05, { ...wet, rx: PI / 2 }).castShadow = false;
+    const peb = new THREE.SphereGeometry(1, 10, 7); // the 14 rim stones: fewer faces than ball (they are small)
+    for (let i = 0; i < 14; i++) { const a = i * 2 * PI / 14 + (i % 3) * 0.06, q = 1 - (i % 3) * 0.14;
+      part(g, peb, NV.rim[i % 3], 1.7 * 0.92 * Math.cos(a), L + 0.02, 1.05 * 0.92 * Math.sin(a), { ...rock, ry: -a + PI / 2 }).scale.set(0.17 * q, 0.08 * q, 0.12 * q); }
+    const [geo] = moon(0.5, PI * 0.15, 0.12); part(g, geo, NV.moon, -0.25, W + 0.05, -0.05, { ...ph('moon', 0.9), rx: -PI / 2 }); halo(g, NV.moonG, 1.4, -0.25, W + 0.11, -0.05);
+    for (const [x, z, r, c] of [[0.75, 0.3, 0.24, 'spot'], [0.95, -0.3, 0.18, 'coral'], [-0.9, 0.36, 0.2, 'sky']]) { part(g, cyl(r, 0.03, 16), NV.mint, x, W + 0.02, z).scale.z = 0.8; part(g, ball, NV[c], x + 0.05, W + 0.08, z + 0.03, ph(c, 0.9)).scale.set(0.08, 0.07, 0.08); }
+  } else if (id === 'nv_telescope') { // 별 망원경: a cream tube (butter bands, a glowing sky lens) on a lilac tripod, aimed at the sky, a small star on its hub
+    for (let k = 0; k < 3; k++) { const a = k * 2 * PI / 3 + 0.5; rod(g, [0, 1.12, 0], [0.62 * Math.cos(a), 0.02, 0.62 * Math.sin(a)], 0.06, NV.lilac); part(g, cyl(0.09, 0.08, 10), NV.dip, 0.62 * Math.cos(a), 0.04, 0.62 * Math.sin(a)); }
+    part(g, ball, NV.cream, 0, 1.16, 0).scale.setScalar(0.13); const t = new THREE.Group(); t.position.set(0, 1.24, 0); t.rotation.z = 0.68; g.add(t);
+    part(t, cyl(0.14, 1.3, 18, 0.18), NV.cream, 0, 0, 0); for (const y of [-0.58, 0.6]) part(t, cyl(y > 0 ? 0.2 : 0.16, 0.12, 18), NV.moon, 0, y, 0);
+    part(t, cyl(0.15, 0.04, 18), NV.sky, 0, 0.67, 0, ph('sky', 0.9)); part(t, cyl(0.06, 0.2, 10), NV.dip, 0, -0.74, 0);
+    part(g, star(0.12, 0.07), NV.moon, 0, 1.06, 0.13, ph('moon', 0.8));
+  } else if (id === 'nv_glowflowers') { // 야광 꽃밭: a low mound of earth with grass on top, bell flowers of glow-in-the-dark vinyl nodding on stems (sky, lilac, mint, moon)
+    // 385 ④: the mound (383: a cream kerb, a cake plate) — an earth dome and a grass dome a little up in it, the earth a band round the foot
+    const dome = new THREE.SphereGeometry(1, 24, 8, 0, PI * 2, 0, PI / 2), ys = d => 0.05 + 0.34 * Math.sqrt(Math.max(0, 1 - (d / 0.84) ** 2));
+    part(g, dome, NV.soil, 0, 0, 0, rock).scale.set(0.9, 0.34, 0.9); part(g, dome, NV.grass, 0, 0.05, 0, rock).scale.set(0.84, 0.34, 0.84);
+    for (const [a, q] of [[0.5, 0.3], [2.6, 0.26], [4.4, 0.32]]) part(g, dome, NV.grass, 0.6 * Math.cos(a), 0.08, 0.6 * Math.sin(a), rock).scale.set(q, q * 0.55, q * 0.8); // lumps: not a round plate
+    for (const [x, z] of [[-0.62, 0.22], [0.5, 0.48], [0.58, -0.36], [-0.3, -0.6]]) for (let k = 0; k < 3; k++) part(g, bud, NV.stem, x + k * 0.07 - 0.07, ys(Math.hypot(x, z)) + 0.06, z + (k % 2) * 0.05).scale.set(0.05, 0.11, 0.05);
+    const bell = new THREE.SphereGeometry(1, 12, 6, 0, PI * 2, 0, PI / 2), C = ['sky', 'lilac', 'mint', 'moon'];
+    for (let i = 0; i < 10; i++) { const a = i * 2.4, d = i ? 0.22 + (i % 3) * 0.17 : 0, x = Math.cos(a) * d, z = Math.sin(a) * d, h = 0.32 + ((i * 5) % 4) * 0.09, lean = ((i * 7) % 5 - 2) * 0.08, c = C[i % 4], y = ys(d) - 0.01;
+      part(g, bud, NV.mint, x, y + 0.02, z).scale.set(0.09, 0.05, 0.09); part(g, cyl(0.016, h, 4), NV.stem, x, y + h / 2, z, { rz: lean });
+      part(g, bell, NV[c], x - Math.sin(lean) * h, y + h + 0.08, z, { ...ph(c, 0.75), rz: lean }).scale.set(0.1, 0.12, 0.1); }
+    g.userData.glowAt = new THREE.Vector3(0, 0, 0); // 385 ①: a small pool of light under the flowers (data.js glow)
+  } else if (id === 'nv_tent') { // 별빛 텐트: a lilac tent on a pale mat, its front flaps open on a warm lit inside, little bulbs down its front edges, a star flag on top
+    part(g, cyl(1.7, 0.08, 28), NV.pale, 0, 0.04, 0, rock).scale.z = 0.95;
+    const W = 1.1, H = 1.9, L = Math.hypot(W, H), A = Math.atan2(W, H);
+    for (const s of [-1, 1]) part(g, box(0.08, L, 2.3, 0.03), NV.lilac, s * W / 2, H / 2 + 0.08, 0, { rz: s * A });
+    part(g, flat([[-W, 0], [W, 0], [0, H]]), NV.lilac, 0, 0.08, -1.1); part(g, flat([[-0.62, 0], [0.62, 0], [0, 1.6]]), NV.warm, 0, 0.08, 0.95, { lit: true });
+    for (const s of [-1, 1]) { part(g, flat([[s * W, 0], [s * 0.42, 0], [0, H]]), NV.lilac, 0, 0.08, 1.12); part(g, box(0.16, 0.1, 0.08, 0.03), NV.coral, s * 0.6, 0.95, 1.17); }
+    part(g, cyl(0.06, 2.4, 10), NV.cream, 0, H + 0.08, 0, { rx: PI / 2 }); knob(g, 0, H + 0.08, -1.22, 0.07);
+    part(g, cyl(0.025, 0.55, 6), NV.cream, 0, H + 0.36, 1.18); part(g, star(0.2, 0.09), NV.moon, 0, H + 0.74, 1.18, ph('moon', 0.85));
+    for (const s of [-1, 1]) for (let i = 1; i < 5; i++) { const t = i / 5; part(g, ball, NV.bulbs[i % 3], s * W * (1 - t), 0.08 + H * t, 1.22, { lit: 1.4 }).scale.setScalar(0.065); }
+    halo(g, NV.glow, 1.8, 0, 0.75, 1.2); halo(g, NV.moonG, 0.9, 0, H + 0.74, 1.2); g.userData.glowAt = new THREE.Vector3(0, 0, 1.4);
+  } else if (id === 'nv_moonlamp') { // 초승달 가로등: a pale post on a round foot (lilac bands), a crescent moon on its top cradling a warm lantern hung from its upper horn
+    foot(0.32); part(g, cyl(0.075, 2.4, 12), NV.pole, 0, 1.4, 0); for (const y of [0.55, 2.4]) part(g, cyl(0.1, 0.12, 12), NV.dip, 0, y, 0);
+    const R = 0.5, [geo, tips] = moon(R, PI, 0.2); part(g, geo, NV.moon, 0, 2.6 + R, 0, ph('moon', 0.8)); for (const [x, y] of tips) knob(g, x, 3.1 + y, 0, 0.06);
+    const [hx, hy] = tips.reduce((a, b) => a[1] > b[1] ? a : b); part(g, cyl(0.012, 0.34, 4), NV.cream, hx, 3.1 + hy - 0.17, 0);
+    const ly = 3.1 + hy - 0.5; part(g, new THREE.ConeGeometry(0.17, 0.12, 10), NV.cream, hx, ly + 0.14, 0); part(g, ball, NV.warm, hx, ly, 0, { lit: true }).scale.set(0.15, 0.17, 0.15);
+    halo(g, NV.glow, 1.8, hx, ly, 0); g.userData.glowAt = new THREE.Vector3(hx, 0, 0);
+  }
+}
+// </y360>
 
 // 384 ② 베타 참여 기념품 A 첫 알 트로피 (castle348 tools/memento378.js a, 378 ③ 시안): a square plinth (a sand step, a cream block
 // with a teal dipped foot, a lid; the small 「BETA 2026」 plate on its front), a toy-gold two-handled cup on a stem, the first egg in it

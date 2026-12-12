@@ -5,6 +5,9 @@ import { toast, lockText } from '../ui/hud.js';
 import * as G from '../game/game.js';
 import { HABITATS, YARD, YARD_HAB } from '../game/data.js';
 import { unlockInfo } from '../game/rules.js';
+// <y360>
+import { Y360 } from '../game/data.js'; // 361 여러 뜰: the yard's spot opens the 「나의 뜰」 sheet (ui/yard360.js)
+// </y360>
 
 const INK = '#6b4a2b', CREAM = '#fff4dc';
 const LOCK = `<svg viewBox="0 0 32 36" aria-hidden="true">
@@ -39,7 +42,7 @@ const SIGN = icon => `<svg viewBox="-20 -20 40 50" aria-hidden="true">
 
 const lockToast = id => toast(lockText(id), 3200);
 
-export function initWorldMap(root, { enter }) {
+export function initWorldMap(root, { enter, opening = p => p.then(f => f()) }) {
   const map = root.querySelector('#map'), made = [];
   if (YARD && !root.querySelector('.spot[data-hab=yard]')) { // 182 ④ (?yard): the yard's spot, right of the meadow
     const b = document.createElement('button'); b.className = 'spot'; b.dataset.hab = 'yard'; Object.assign(b.style, { left: '290px', top: '365px', width: '90px', height: '95px' });
@@ -56,6 +59,9 @@ export function initWorldMap(root, { enter }) {
       add('label', P.label, `${h.name} · ${word}`);
       spot.setAttribute('aria-label', $t('{0} 서식지, {1}', h.name, word));
       spot.onclick = state === 'in' ? () => enter(h.id) : state === 'soon' ? () => toast($t('준비 중이에요')) : () => lockToast(h.id);
+      // <y360>
+      if (Y360 && h.id === 'yard' && state === 'in') spot.onclick = () => opening(import('../ui/yard360.js').then(U => () => U.yards(enter))); // 440: its history entry from the tap (main.js opening)
+      // </y360>
       made.at(-1).onclick = spot.onclick; // inbox 154 A: the name tag says 「들어가기」, so tapping it works like the pin
     }
   }

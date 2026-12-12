@@ -12,7 +12,7 @@ import { SEC263 } from '../game/data.js'; // 263 B · 267 B the series secret (t
 import { GUESTS, guestWear } from '../game/guests-data.js';
 import { SERIES, STAMP, REQUESTS, REQ, DAILY, cellsOf, have, queued, reqOf, wishName, collNo } from '../game/series.js';
 import { figureThumb, silhouetteThumb, propThumb } from './thumbs.js';
-import { toast, whenClear } from './hud.js';
+import { toast, say } from './hud.js';
 import { sfx } from './sound.js';
 
 const $ = id => document.getElementById(id), mk = (tag, cls, text) => { const e = document.createElement(tag); if (cls) e.className = cls; if (text != null) e.textContent = text; return e; };
@@ -123,7 +123,7 @@ G.on(ev => {
     if (e.type === 'series_cell') { const s = SERIES.find(s => s.id === e.id); toast($t('{0} {1}/{2}', s.name, e.n, s.cells.length), 2600); }
     else if (e.type === 'series_done') { sfx('unveil'); toast($t('{0}{을/를} 다 모았어요 · 「{1}」{을/를} 받았어요', SERIES.find(s => s.id === e.id).name, prop(SERIES.find(s => s.id === e.id).prize)), 4000); }
     // 263 A: series_secret (M.sec saved) shows nothing; the secret accessory goes to the album as before
-    else if (e.type === 'req_new') whenClear(() => { const q = G.S?.req?.on && reqQ(e.id); if (q) toast($t('{0}{이/가} 의뢰를 맡겼어요 · 시리즈 → 의뢰', who(q)), 3600); }); // 264 B ③: not over the 둥지·이름 카드
+    else if (e.type === 'req_new') say(() => { const q = G.S?.req?.on && reqQ(e.id); return q && $t('{0}{이/가} 의뢰를 맡겼어요 · 시리즈 → 의뢰', who(q)); }, 3600, false); // 264 B ③ · 335 ①: not over the 둥지·이름 카드, after it in turn (say)
     else if (e.type === 'req_done') card(e.small ? reqOf(e.id, e) : REQ[e.id], e);
     else if (e.type === 'fetch') toast($t('{0}{이/가} 알을 물어왔어요 · 둥지에서 볼 수 있어요', prop(e.prop)), 3000);
   }

@@ -85,8 +85,7 @@ export const REVEAL = { k: 0, skip: null }; // 129 넓히는 순간 (?s129, ?z14
 // with a landmark read from the home view, its own fixtures and a thing only the animals there do, opened with 129's 넓히는 순간.
 // Now the flower hill (flowerhill143), the small wood (grove143) and the fork (fork143); the reeds and the sandbar come under this flag next
 export const Z143 = 0; // release build: the 143 zone trial stays off
-// 194 0-7 (?d07): the opened zones filled to 4-5's density (zoneprops.js) and the natives drawn zone by zone (nature.js); off in every build until judged (tools/build-web.mjs)
-export const D07 = 1; // release build: 218-5f, 194 0-7 density (and 221 C) on with RC200
+// 194 0-7: the opened zones filled to 4-5's density (zoneprops.js) and the natives drawn zone by zone (nature.js): public (405: ?d07 gone)
 // 150 (user OK 11/18): the flower hill, the small wood and the fork are public (no flag); the others still under ?z143=1
 // 176: the jungle opens with its 143 zones, tied to the jungle's own gate (HOLD.dino: the source has it open, the release build holds it,
 // tools/build-web.mjs), so opening the gate opens these too; the other habitats' 143 stays the trial

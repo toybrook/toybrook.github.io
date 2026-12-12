@@ -21,7 +21,7 @@ import { linesLayer } from './lines.js';
 import { glowLayer } from './glow.js';
 import { loadModel, loadAcc } from '../animals/figure.js';
 import { DROP, STAGE_NAME, dropFrom } from '../animals/growth.js';
-import { SPECIES, MODELS, MYTHIC, PROPS, PAT, NATURE, BALANCE, SETS, SIZES, BRUSHES, SIZE, sizeF, paletteOf, sizable, YARD, S186, CAM186, TH194, YD247 } from '../game/data.js';
+import { SPECIES, MODELS, MYTHIC, PROPS, PAT, NATURE, BALANCE, SETS, SIZES, BRUSHES, SIZE, sizeF, paletteOf, sizable, YARD, S186, YD247 } from '../game/data.js';
 import { SP, habitatOf, known, topAt, kindName, plan186, spotMode, onSpots, spotTakes } from '../game/rules.js';
 import { QUALITY, DEBUG, PREFS, calm } from '../config.js';
 import { ambience, sfx, music, playing, hear, pet, lilies, buzz, touch } from '../ui/sound.js';
@@ -35,6 +35,15 @@ import { skyLayer } from './skyfx.js';
 import { wildLayer } from './wildLayer.js';
 import { strokeOn, scBlock } from '../game/scatter.js'; // 195 B-8 1-2 (?yard; the rest: the yard's build, habitat.fine = yard/fine.js)
 import { colOf, trailsOf, WILD } from '../game/wild.js';
+// <d348>
+import { D348 } from '../game/data.js'; // 348 D (?d348) 꾸미기 대개편 틀 (a trial; the build cuts every <d348> block)
+import { footOf, rectIn, rectHit, edgePts } from '../game/deco348.js';
+import { cells as cells348, batcher as batcher348 } from './deco348.js';
+// </d348>
+// <y360>
+import { Y360 } from '../game/data.js'; // 360 (?y360) 나의 뜰 테마 랜드마크 (a trial; the build cuts every <y360> block)
+import * as Y3H from './yard360.js';
+// </y360>
 const RV = Z143; // 129's 넓히는 순간 (the mist, the glide, the pop, the run in): its trial's and 143's
 
 // scene of each habitat that is ready (HABITATS ready: true). 67-2: the meadow's comes with this file (the first egg's board);
@@ -185,7 +194,20 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     ...records.filter(r => habitatOf(r) === habId).flatMap(r => [r.acc, ...r.wear || []]).filter(Boolean).map(loadAcc)]); // 26-1: the secret accessories worn here (15-2: and event wear)
   stamps.length = 0; // 28-6: the terrain stamps of the habitat before (syncStamps puts this one's back)
   const buildIt = await builder; REVEAL.k = RV && reveal ? level : 0; REVEAL.skip = null; // 129 (?s129): the zone just bought, its fixtures pop up (zoneprops.js)
+  // <y360>
+  const site360 = Y360 && yp ? () => ui.y360?.site() ?? null : null; Y3H.cutAt(open, site360?.(), W(), H()); // yard/index.js: the fence's gap, no trees or pegs on its footprint
+  // </y360>
   const habitat = buildIt(scene, { zzz: obj => ui.zzz(project(obj)) }, sunDir, level, top), popSkip = REVEAL.skip; REVEAL.k = 0; REVEAL.skip = null;
+  // <y360>
+  // the landmark on the 뒷단 (habitat/yard360.js): a stage up swaps its model (the shadows drawn again); a tap: 꾸미기 「테마」 (stage 3: the
+  // music box's tune too, as the prop's); 전체 보기 (setHome below) backs off till its top shows (411 ⑧: the pan box no wider: its 6 m past the back edge reach the model's middle, and fitWide's target, 24 m back of mid0, stays in it)
+  const lm360 = site360 && Y3H.cut.gx != null ? Y3H.layer(scene, habitat.floor, open, site360, { gather: (x, z) => gather(x, z, 3, 'rest', 1.2),
+    tap: st => { sfx(st >= 3 && Y3H.TAP[site360()?.m] || 'place'); if (st >= 3) { const k = Y3H.TUNE[site360()?.m] ?? 1, on = playing() === k; let n = null; music(true); if (!on) for (let i = 0; i < k; i++) n = music(); ui.say?.(n ? $t('오르골: {0}{1}', n, PREFS.mute || !PREFS.vAll || !PREFS.vAmb ? $t(' · 소리를 켜면 들려요') : '') : $t('오르골을 멈췄어요')); } ui.y360?.tap(); } }) : null;
+  let lmMax = 0;
+  if (lm360) { camera.far = Math.max(camera.far, 700); camera.updateProjectionMatrix(); /* 367 ①: the land's ring (yard/index.js, to 280 m out) seen to its fogged end, no cut line */ const u0 = habitat.update, d0 = habitat.dispose;
+    habitat.update = (dt, t) => { u0.call(habitat, dt, t); if (lm360.update(dt)) { habitat.ctx.shade = true; if (lm360.st < 3 && playing() && ![...placed.values()].some(e => e.prop === 'musicbox')) music(true); } if (controls.maxDistance < lmMax) controls.maxDistance = lmMax; }; // a swap to a stage-1·2 one (or none): no box left, its tune stops
+    habitat.dispose = () => { lm360.dispose(); d0.call(habitat); }; }
+  // </y360>
   renderer.shadowMap.needsUpdate = true;
   const mistTick = mist(scene, habitat.floor, open, y247 ? open : built, reveal && level > 0 ? rectAt(habId, level - 1) : open, RV ? 3.4 : 2.6, habitat.mistPad), U = habitat.unit; // U: saved decor x, z -> here // 249 A (?yd247): no white mist over the land still to come (it is the faded grass), only over the band just bought while it draws back (open as built: mist.js's last step)
   if (RV && reveal) container.addEventListener('pointerdown', () => { mistTick.skip(); popSkip?.(); }, { ...sig, once: true }); // 129: a tap skips the reveal
@@ -350,7 +372,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const y = bump(x, z); return y < -0.1 ? true : Math.abs(y) > 0.005 ? y : false; }; // 28-6: on a stamp, raised (or lowered) with it; in a puddle, gone
   // 28-6 울타리·돌담: the standing brushes' cells (lines.js), a spot each in the decor list: animals go round, props keep off
   const lines = linesLayer(scene, (x, z) => D.y(x, z), U, YARD && habId === 'yard'); let lineSpots = []; // 195 B-8: the yard's own (std)
-  const glows = TH194 || YARD && habId === 'yard' ? glowLayer(scene) : null, _gv = new THREE.Vector3(); // 194-7: syncGlow (195 B-8 1-3: the yard's every light)
+  const glows = glowLayer(scene), _gv = new THREE.Vector3(); // 194-7: syncGlow (195 B-8 1-3: the yard's every light)
   // 195 B-8 1-2 세밀 배치 (the yard, ?yard): 흩뿌리기 and 붓 포기 drawn (scatter.js; scNow: S.scatter, scCap: its cap, decor.js), a 돌담 cell's top (t) a small prop may stand on
   const yd = YARD && habId === 'yard', F = yd ? habitat.fine : null, scat = yd ? F.scatterLayer(scene, (x, z) => D.y(x, z), U) : null; let scNow = [], scCap = Infinity, magnet = null, tops = new Map(); // tops: the 돌담 cells' (F.topsOf)
   function syncLines(p = paintNow) {
@@ -615,6 +637,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     scat?.set(scNow = sc || [], paintNow);
     const want = new Map(list.filter(p => p.placed && p.hab === habId && !p.nat && PR[p.prop] && p.uid !== ed?.uid && (p.on == null || p.on !== ed?.uid)).map(p => [p.uid, p])); // 28-5: what stands on the held one goes with it
     let sigOf = r => `${r.x},${r.z},${r.rot},${r.c || 0},${r.sz || 0},${r.on ?? ''},${r.sl ?? ''}${yd && r.on == null ? ',' + wallTop(r.x * U, r.z * U) : ''}`;
+    // <d348>
+    if (D348) { const s0 = sigOf; sigOf = r => s0(r) + (r.fl === 1 ? ',f' : ''); } // 좌우 뒤집기: rebuilt when it flips
+    // </d348>
     let changed = false;
     for (const [uid, e] of placed) { const r = want.get(uid); if (!r || sigOf(r) !== e.sig) { unplace(e); placed.delete(uid); changed = true; } }
     for (const [uid, r] of [...want].sort(([, a], [, b]) => (a.on != null) - (b.on != null))) if (!placed.has(uid)) { // 344 B review H2: what is under first (seatY reads where it stands)
@@ -628,15 +653,27 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       if (P.rail) { for (const b of bodies) b.rail = true; [e.spot, ...e.more] = railSpots(P, x, z, r.rot).map(o => ({ ...o, uid, h: e.spot.h })); e.rail = { uid, prop: P.id, x, z, rot: r.rot }; } // 28-4
       const st = obj.userData.play; if (st) { Object.assign(st, { x, z, rot: r.rot, y: obj.position.y, r: P.r, ...S186 && { f } }); habitat.ctx.play.push(st); e.spot.play = st; } // 28-2 소품 쓰기 (play.js)
       if (yd) { const ov = F.OVER.has(P.id); for (const b of e.bodies) Object.assign(b, { pb: 1 }, ov && { over: 1 }); if (ov) e.spot.over = 1; } // 195 B-8 1-2 겹쳐 놓기 (fits)
+      // <d348>
+      if (D348) { e.c = r.c || 0; if (r.fl === 1 && !P.top && !obj.userData.play) { e.fl = 1; obj.scale.x *= -1; } // 좌우 뒤집기 (rules.js placeProp keeps fl); not a play prop or one with top spots (play.js W, rules.js topAt know no mirror)
+        if (P.lm) { e.bodies.length = 0; Object.assign(e.spot, { rect: P.lm.map(k => k * U / 2 * f), rot: r.rot || 0, over: 1, open: 1 }); } } // a landmark: no crowd bodies; its rect keeps animals and props out (yard/index.js)
+      // </d348>
       for (const b of e.bodies) habitat.ctx.crowd.add(b); if (!e.top) D.list.push(e.spot, ...e.more ?? []); if (e.roof) habitat.ctx.shelter.push(e.roof); placed.set(uid, e); changed = true;
       if (propsIn) habitat.ctx.fresh.push({ uid, x, z, r: P.r * f, until: performance.now() + 60e3 }); // 17-1 호기심쟁이 (walk.js peek): put down just now, for a minute
     }
     propsIn = true; syncGhosts(ghost || []); // after the placed ones: a 미리보기 on top of one stands where it is (344 B review H2)
     if (changed) { renderer.shadowMap.needsUpdate = true; syncSets(); syncTrain(); syncGlow(); } // the shadow map is drawn once; props change it
     let tune = changed && playing() && ![...placed.values()].some(e => e.prop === 'musicbox'); // 28-3: the music box put away: its tune stops
+    // <y360>
+    if (lm360?.g && lm360.st >= 3) tune = false; // a stage-3 landmark is a music box too (its tap plays the tune): it keeps playing
+    // </y360>
     if (tune) music(true);
     wildGround(); // 17-3
   }
+  // <d348>
+  // 같은 물건 묶어 그리기: out of 꾸미기, the still placed props drawn instanced (habitat/deco348.js); 꾸미기 shows the models as they are
+  const batch348 = D348 && batcher348(scene, () => { renderer.shadowMap.needsUpdate = true; }); let fake348 = [];
+  if (D348) { const s0 = syncProps; syncProps = (list = propList, ...a) => { s0(fake348.length ? [...list.filter(p => !p.f348), ...fake348] : list, ...a); if (active && !decorOn) batch348.build([...placed.values()]); }; }
+  // </d348>
   // 194-7 (?th194, glow.js): a pool of light on the ground under each lit theme prop (P.glow: its radius, colour; the model's userData.glowAt:
   // where, under the lamp), by night. Not under one that stands on another. 195 B-8 1-3 (the yard, ?yard): every light prop's too, one
   // under each lit part shown (props.js userData.glow: a halo, the bulbs of 꼬마전구 줄; one turned off or unlit has none), its colour,
@@ -750,6 +787,11 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // 195 B-8 1-2 겹쳐 놓기 (the yard): an A띠 low one (fine.js OVER) may stand in another prop's spot, and others in its (not on a line, the water, an animal)
   const flatFits = (P, x, z, f = 1) => { const ov = yd && F.OVER.has(P.id); return D.placeable(x, z, P.r * f, P.water, ov) && free(yd ? F.crowdFor(habitat.ctx.crowd, ov) : habitat.ctx.crowd, { x, z, yaw: 0, r: P.r * f, seg: [0, 0] }, x, z); };
   let fits = (P, x, z, f = 1) => P.rail ? railFits(P, x, z, ed?.rot ?? 0) : flatFits(P, x, z, f) && !steep(P, x, z, f); // 363 Q15
+  // <d348>
+  // a landmark (P.lm cells): its rect on open paintable ground, no prop's spot in it, no other rect touching (animals in it: they walk out)
+  if (D348) { const f0 = fits; fits = (P, x, z, f = 1) => { if (!P.lm) return f0(P, x, z, f); const o = { x, z, rot: ed?.rot ?? 0, rect: P.lm.map(k => k * U / 2 * f) };
+    return [[x, z], ...edgePts(o, 0.75)].every(([a, b]) => habitat.paintable ? habitat.paintable(a, b) : true) && D.list.every(s => s.nat && s.open || (s.rect ? !rectHit(o, s, 0.2) : !rectIn(o, s.x, s.z, s.r))); }; }
+  // </d348>
   // 28-5 쌓기: the free top spot of a placed prop here nearest x, z (within reach), for a small prop held: { h (its record), k, x, z } or null
   function seatNear(x, z) {
     let best = null, bd = 1e9;
@@ -827,6 +869,14 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     }
     obj.traverse(o => { o.castShadow = false; }); obj.rotation.y = ed.rot; ed.obj = obj; scene.add(obj);
   }
+  // <d348>
+  // the held one's cells (a landmark, a big building: habitat/deco348.js), its flip (ed.fl, from the record when picked up)
+  const cells = D348 && cells348(scene, U), can348 = () => !!ed && !ed.nat && !ed.P.rail && !ed.P.top && !ed.obj?.userData.play; // flips: not a play prop or one with top spots
+  if (D348) { const m0 = moveEdit, e0 = endEdit, h0 = heldModel;
+    moveEdit = (x, z) => { m0(x, z); const ft = !ed.nat && !ed.P.rail && footOf(ed.P, SZ(ed)); mark.visible = !ed.P.lm; if (ft) cells.show(ft, ed.x, mark.position.y - 0.05, ed.z, ed.rot, ed.ok); else cells.hide(); };
+    endEdit = () => { e0(); cells.hide(); mark.visible = true; };
+    heldModel = rec => { if (ed.fl == null) ed.fl = (rec ?? propList.find(p => p.uid === ed.uid))?.fl === 1 ? 1 : 0; h0(rec); if (ed.fl && !can348()) ed.fl = 0; if (ed.fl) ed.obj.scale.x *= -1; }; }
+  // </d348>
   // drag the held prop: a press near it moves it (the camera doesn't pan then); elsewhere the camera pans as usual
   const dragPlane = new THREE.Plane(new THREE.Vector3(0, 1, 0), 0), hitP = new THREE.Vector3();
   function groundAt(e) {
@@ -962,6 +1012,14 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const shown = { ...paintNow }; for (const k of stroke.cells.keys()) { if (brush === null) delete shown[k]; else shown[k] = brush; }
     showPaint(shown);
   }
+  // <d348>
+  // 곧은 줄 (decor.line348): a stroke goes straight along the axis it went furthest on, from its first cell's middle (fences, paths, flowerbeds)
+  let line348 = false, snap348 = false;
+  if (D348) { const p0 = paintTo, g0 = groundHit;
+    groundHit = e => { const p = g0(e); if (!snap348 || !p) return p; const s = stroke.from348 ??= [(Math.floor(p.x / U) + 0.5) * U, (Math.floor(p.z / U) + 0.5) * U], ax = Math.abs(p.x - s[0]) >= Math.abs(p.z - s[1]) ? 'x' : 'z';
+      if (stroke.ax348 && stroke.ax348 !== ax) { stroke.cells.clear(); stroke.last = [...s]; } stroke.ax348 = ax; if (ax === 'x') p.z = s[1]; else p.x = s[0]; return p; };
+    paintTo = e => { snap348 = line348 && typeof brush === 'number'; try { p0(e); } finally { snap348 = false; } }; }
+  // </d348>
   // inbox 42 F-6 자연 정리: one finger draws a rectangle on the screen; the board's own trees, bushes, rocks and flowers whose foot
   // is inside it get a yellow ring as it grows; on lifting, their uids go to ui.onSweep (decor.js asks, then puts them away)
   const boxEl = Object.assign(document.createElement('div'), { className: 'sweepbox', hidden: true }); container.appendChild(boxEl);
@@ -1031,6 +1089,13 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     refit,
     fitAll, picked, unit: U, cellOk: (i, j) => !!habitat.paintable?.((i + 0.5) * U, (j + 0.5) * U), // 24-2 꾸미기 코드 불러오기
   };
+  // <d348>
+  if (D348) { const mo = decor.mode, cf = decor.confirm;
+    decor.mode = on => { if (on) batch348.clear(); mo(on); if (!on) batch348.build([...placed.values()]); }; // 꾸미기: the models themselves (fade, taps, the held one)
+    decor.confirm = () => { const fl = ed?.fl ? 1 : 0, r = cf(); if (r && !r.ring) r.fl = fl; return r; };
+    decor.flip348 = () => { if (!can348()) return false; ed.fl = ed.fl ? 0 : 1; heldModel(); moveEdit(ed.x, ed.z); return true; }; // 좌우 뒤집기
+    decor.flipped348 = () => !!ed?.fl; decor.canFlip348 = can348; decor.line348 = on => { line348 = !!on; }; decor.foot348 = () => ed && !ed.nat && !ed.P.rail ? footOf(ed.P, SZ(ed)) : null; }
+  // </d348>
   let puffs = [];
   const puffGeo = new THREE.SphereGeometry(0.22, 10, 8), puffMat = new THREE.MeshBasicMaterial({ color: '#f7ead2', transparent: true, depthWrite: false });
   function updPuffs(dt) {
@@ -1050,6 +1115,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   const lump = (r, x, y, z, f = 0.8) => { const m = new THREE.Mesh(ballGeo, snowM); m.scale.set(r, r * f, r); m.position.set(x, y, z); m.castShadow = true; return m; };
   const apart = (o, x, z, d) => !o || Math.hypot(x - o.position.x, z - o.position.z) > d; // the pile and the snowman's site apart
   const spot = r => nearest((x, z) => fits({ r }, x, z) && apart(pileObj, x, z, r + 1.6) && apart(site?.obj, x, z, r + 1.6)
+    // <fest249> 250 B: from here to each closing mark left out of the release build (tools/build-web.mjs): the ?fest festival's own (ui/fest.js calls it)
+    && (lights?.userData.at ?? []).every(([a, , b]) => Math.hypot(a - x, b - z) > r + 1.2)
+    // </fest249>
     , [controls.target.x, controls.target.z]), snowPuff = (x, z) => puffs.push({ x, z, t: 0, c: '#ffffff' });
   let pileObj = null, site = null, balls = [], ballAt = -1e9;
   // 238 E2 kit (ui/fest.js, ?fest): { pile() a Group, stage(n) the build's n-th look (1-3), free(o) its geometries, puff colour, act }
@@ -1072,6 +1140,67 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     if (s.n >= 3) { unkit(s.obj); site = null; if (s.done(+(s.x / U).toFixed(4), +(s.z / U).toFixed(4))) gather(s.x, s.z, 6, 'rest', 2.4); } }
   habitat.ctx.onDig = (x, z) => { puffs.push({ x, z, t: 0, c: '#e2c890' }); ui.onDig?.(); }; // 14-3 화석 발굴: done digging at the fossil site (walk.js): a puff of sand, now and then a fossil
   habitat.ctx.onBall = (x0, z0, x1, z1) => { balls.push({ m: lump(0.24, x0, 0, z0, 1), x0, z0, x1, z1, t: 0 }); scene.add(balls.at(-1).m); ballAt = performance.now(); };
+  // <fest249>
+  // 238 E2 sky lamps (ui/fest.js, ?fest): n sky lanterns far up over the habitat (kit.lamp() makes one); rise: the last, let go now, goes up from the middle
+  let lamps = null, lights = null; // lights: 249 C (festLights)
+  const _ray = new THREE.Raycaster(), _ndc = new THREE.Vector2(), _gp = new THREE.Plane(), _up = new THREE.Vector3(0, 1, 0), _hit = new THREE.Vector3(); // 415: the pool under them, each frame
+  function skyLamps(n, kit, rise) {
+    if (!rise && (lamps?.userData.n ?? 0) === n) return;
+    unkit(lamps); lamps = null; if (!n) return;
+    lamps = new THREE.Group(); lamps.userData.kit = kit; lamps.userData.n = n; const sky = new THREE.Group(); lamps.add(sky);
+    // 415 ②: 414 put them on the home view's rays (1.8x), and from a camera that looks down (and after a reload, close on a friend) they read
+    // as big boxes on the ground. Now a sky layer that goes with the camera (updSnow): each at the screen's top edge (y .55~.63, under the HUD;
+    // x -.78~.78, golden-ratio spread), 50~70% of HOME.radius in front of it (heights differ), sized to look 0.9x the SIZE of a middle animal (about its height:
+    // 415 photo, beside the pig and sheep)
+    // (SIZE ?? 0.5) at the target of the home view, upright on the screen and its bottom tipped toward the camera (the glowing mouth shows)
+    for (let i = 0; i < n; i++) { const m = kit.lamp(), u = m.userData; u.nx = -0.78 + (i * 0.618 + 0.3) % 1 * 1.56; u.ny = 0.55 + (i * 0.382 + 0.45) % 1 * 0.08; u.f = 0.5 + (i * 0.618 + 0.15) % 1 * 0.2;
+      u.s = 0.9 * SIZE.unit * 0.5 * u.f; m.scale.setScalar(u.s); sky.add(m); }
+    if (rise) { const m = sky.children.at(-1), b = kit.burst?.(); Object.assign(m.userData, { t: 0, rise: 1, burst: b }); if (b) m.add(b); } // from low in the middle, near the ground, up toward the camera; 418 ①: a glow and sparks at first
+    const g = kit.glow?.(); if (g) { g.userData.pool = 1; lamps.add(g); } // 415 ②: one faint round light on the ground below them
+    scene.add(lamps); updLamps(0);
+  }
+  const _lb = new THREE.Box3(), _lv = new THREE.Vector3();
+  function lmRects() { // 424: the landmarks' screen boxes, NDC [x0, y0, x1, y1] with 8 px more round: the 뒷단's (lm360) and the placed ones (P.lm)
+    const W = renderer.domElement.clientWidth || 390, H = renderer.domElement.clientHeight || 844, mx = 16 / W, my = 16 / H, out = [];
+    for (const o of [lm360?.g, ...[...placed.values()].filter(e => PR[e.prop]?.lm).map(e => e.obj)]) { if (!o) continue; _lb.setFromObject(o); if (_lb.isEmpty()) continue;
+      const r = [Infinity, Infinity, -Infinity, -Infinity]; let n = 0;
+      for (let k = 0; k < 8; k++) { _lv.set(k & 1 ? _lb.max.x : _lb.min.x, k & 2 ? _lb.max.y : _lb.min.y, k & 4 ? _lb.max.z : _lb.min.z).project(camera); if (_lv.z > 1) continue; n++;
+        r[0] = Math.min(r[0], _lv.x); r[1] = Math.min(r[1], _lv.y); r[2] = Math.max(r[2], _lv.x); r[3] = Math.max(r[3], _lv.y); }
+      if (n) out.push([r[0] - mx, r[1] - my, r[2] + mx, r[3] + my]); }
+    return out;
+  }
+  function updLamps(dt) { // right before the render, after the camera has moved (no lag)
+    if (!lamps) return; const s = performance.now() / 1000, [lay, pool] = lamps.children, R = camera.position.distanceTo(controls.target), tn = Math.tan(camera.fov * Math.PI / 360);
+    // the sky layer goes with the camera; zoomed in, all of it comes nearer by k (the same size on screen) so none sinks behind the ground
+    const k = Math.min(1, 0.45 * R / (0.7 * HOME.radius)); lay.position.copy(camera.position); lay.quaternion.copy(camera.quaternion); lay.scale.setScalar(k);
+    const U0 = lamps.userData; U0.R0 = U0.R0 == null ? HOME.radius : U0.R0 + (HOME.radius - U0.R0) * Math.min(1, dt * 1.5); // 418 review: setHome moves HOME.radius now and then (few animals): ease after it, no jump
+    const V = camera.view, oy = V?.enabled ? 2 * V.offsetY / V.fullHeight : 0; // 418 review: the 입혀 보기 view offset (tryCam) lifts the picture: the same screen band
+    const rects = lmRects(), put = []; lamps.userData.rects = rects; // 424: a 풍등's place off the landmarks' screen boxes (+8 px)
+    lay.children.forEach((m, i) => { const u = m.userData, D = U0.R0 * u.f, hx = (0.4 * u.s + 0.12) / (tn * camera.aspect * D), hy = (0.5 * u.s + 0.18) / (tn * D), y = u.ny - oy,
+        on = x => rects.some(r => x + hx > r[0] && x - hx < r[2] && y + hy > r[1] && y - hy < r[3]), near = x => put.some(q => Math.abs(q - x) < 2 * hx);
+      let tx = u.nx; if (on(tx)) for (const p of [1, 0]) { let f = null; for (let j = 1; j < 90 && f == null; j++) { // the nearest free x, either side: apart from the others first, then the landmarks only
+        const a = u.nx + j * 0.02, b = u.nx - j * 0.02; if (a < 0.95 - hx && !on(a) && !(p && near(a))) f = a; else if (b > -0.95 + hx && !on(b) && !(p && near(b))) f = b; } if (f != null) { tx = f; break; } }
+      put.push(tx); u.cx = u.cx == null || !dt ? tx : u.cx + (tx - u.cx) * Math.min(1, dt * 2); // eased: the camera's turn moves it smoothly
+        if (u.t != null && u.t < 1) u.t = Math.min(1, u.t + dt / 16); const e = u.rise ? 1 - (1 - u.t) ** 2 : 1, nx = u.cx * (0.4 + 0.6 * e), ny = -0.25 + (u.ny + 0.25) * e - oy, d = D * (0.8 / u.f + (1 - 0.8 / u.f) * e);
+        m.position.set(nx * tn * camera.aspect * d + Math.sin(s * 0.4 + i) * 0.12, ny * tn * d + Math.sin(s * 0.7 + i * 1.7) * 0.18, -d);
+        if (u.rise) { m.scale.setScalar(u.s * (1.3 - 0.3 * e) * d / D); // 418 ①: 1.3x its size up there at first (on screen), down to 1x as it goes up
+          if (u.burst && !u.burst.userData.tick(u.t * 16)) { m.remove(u.burst); lamps.userData.kit.free(u.burst); u.burst = null; } }
+        m.rotation.set(-0.3 + Math.sin(s * 0.8 + i) * 0.05, 0, Math.sin(s * 0.9 + i * 2.3) * 0.07); });
+    if (pool) { _ray.setFromCamera(_ndc.set(0, 0.45), camera); if (_ray.ray.intersectPlane(_gp.set(_up, -controls.target.y), _hit)) {
+        pool.position.set(_hit.x, Math.max(habitat.ctx.heightAt(_hit.x, _hit.z), habitat.floor?.(_hit.x, _hit.z) ?? -Infinity) + 0.15, _hit.z); pool.scale.setScalar(6 * Math.min(1, R / HOME.radius)); } }
+  }
+  // 249 C ①: the festival's lit lanterns (ui/fest.js, ?fest; kit.lights): 7 beside the board's path nearest the middle, 3.2+ apart,
+  // turn about from side to side (the meadow's path runs by the stream); a board with no path (habitat.ways): round the middle
+  function festLights(on, kit) {
+    if (!on === !lights) return; unkit(lights); lights = null; if (!on) return;
+    const T = controls.target, W = habitat.ways ?? [], at = [], ok = (x, z) => fits({ r: 0.5 }, x, z) && apart(pileObj, x, z, 2) && apart(site?.obj, x, z, 2.2) && at.every(([a, , b]) => Math.hypot(a - x, b - z) > 3.2);
+    const near = W.map((p, i) => [p, i]).sort(([p], [q]) => Math.hypot(p.x - T.x, p.z - T.z) - Math.hypot(q.x - T.x, q.z - T.z));
+    for (const [p, i] of near) { if (at.length >= 7) break; const q = W[Math.min(i + 1, W.length - 1)], o = W[Math.max(i - 1, 0)], d = Math.hypot(q.x - o.x, q.z - o.z) || 1, s = at.length % 2 ? -1.4 : 1.4;
+      const x = p.x - (q.z - o.z) / d * s, z = p.z + (q.x - o.x) / d * s; if (ok(x, z)) at.push([x, habitat.ctx.heightAt(x, z), z, Math.atan2(q.x - o.x, q.z - o.z) + (s < 0 ? Math.PI : 0)]); } // the arm over the path on either side
+    for (let k = 0; at.length < 7 && k < 14; k++) { const [x, z] = nearest(ok, [T.x + Math.cos(k * 0.9) * 6, T.z + Math.sin(k * 0.9) * 6], 12); if (ok(x, z)) at.push([x, habitat.ctx.heightAt(x, z), z, k]); }
+    lights = kit.lights(at); lights.userData.kit = kit; lights.userData.at = at; scene.add(lights);
+  }
+  // </fest249>
   function updSnow(dt) {
     habitat.ctx.snowy = habId === 'snow' || snowNow.value > 0.5; // walk.js: 눈싸움 only on snow
     balls = balls.filter(b => { b.t += dt; const k = Math.min(1, b.t / 0.7), x = b.x0 + (b.x1 - b.x0) * k, z = b.z0 + (b.z1 - b.z0) * k;
@@ -1118,6 +1247,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     // 28-3: a prop that does something when tapped (props.js userData.tap), with no animal in front of it
     const toys = [...placed.values()].filter(p => p.obj.userData.tap), th = toys.length ? ray.intersectObjects(toys.map(p => p.obj), true)[0] : null;
     if (th && !(hit && hit.distance < th.distance)) { let q = th.object; while (q && !toys.some(p => p.obj === q)) q = q.parent; const p = toys.find(p => p.obj === q); if (p) { tapProp(p, shown); return; } }
+    // <y360>
+    if (lm360?.tap(ray, hit)) return;
+    // </y360>
     const t = performance.now(), dbl = lastTap && t - lastTap.t < 330 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
     lastTap = dbl ? null : { t, x: e.clientX, y: e.clientY };
     if (dbl && a) { setFocus(a); front(); return; }
@@ -1204,12 +1336,16 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     homeCam.copy(camera);
     const shows = r => { homeCam.position.copy(t).addScaledVector(homeDir, r); homeCam.lookAt(t); homeCam.updateMatrixWorld(); return g.every(a => { fv.copy(a.position).project(homeCam); return Math.abs(fv.x) < 0.8 && fv.y > -0.55 && fv.y < 0.65; }); };
     const far = atShare(0.0887); while (HOME.radius < far && !shows(HOME.radius)) HOME.radius = Math.min(HOME.radius * 1.05, far);
-    if (S186) HOME.radius = Math.min(HOME.radius * CAM186, HOME.wide); // 194 0-4 (?s186): x1.15 after the fit (on atShare the backing-off to show them all ate it)
+    if (S186) HOME.radius = Math.min(HOME.radius * 1.15, HOME.wide); // 194 0-4 (?s186): x1.15 after the fit (on atShare the backing-off to show them all ate it)
     if (S186) { // 202 B-12: on the board, and backed off again if that pushed a friend off the frame
       fitIn(t, HOME.phi, 0, HOME.radius, FIT_HOME);
       for (let i = 0; i < 8 && HOME.radius < HOME.wide && !shows(HOME.radius); i++) { HOME.radius = Math.min(HOME.radius * 1.05, HOME.wide); fitIn(t, HOME.phi, 0, HOME.radius, FIT_HOME); }
     }
   }
+  // <y360>
+  if (lm360) { const s0 = setHome; setHome = () => { s0(); if (!wide || !lm360.g) return; // 360 2.4 ④: 전체 보기 with the landmark's top and the land's front in
+    const f = Y3H.fitWide(camera, HOME.target, HOME.radius, HOME.phi, [...lm360.pts(), [open[0], 0, open[3]], [open[1], 0, open[3]]]); HOME.target.z = f.z; HOME.radius = f.r; lmMax = Math.max(lmMax, f.r * 1.05); }; }
+  // </y360>
   if (pose) { controls.target.copy(pose.target); camera.position.copy(pose.position); controls.update(); } // the old board's view; the reveal glides out to this one's (below)
   let watch = false; // 26-4 보러 가기 (look): following until the screen is touched (사진 모드: drags circle it, as a tapped one)
   let focus = null, near = 6, lift = 0.8, glide = null, facing = false, goingHome = false, aim = null, tw = null; // aim: a point to glide to { at, radius, phi? }; tw: the 정면 move
@@ -1364,6 +1500,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
         if (depth) continue;
         tw.mats.push(mat);
         tw.swap.push(on => {
+          // <d348>
+          if (D348 && batch348.show(m, on)) return; // 348 D: a part the batch draws: its instance off while the twin shows (the model stays hidden), back after
+          // </d348>
           if (!m.isInstancedMesh) return void (m.visible = on); for (let i = 0; i < n; i++) { if (on) t.getMatrixAt(i, m4); m.setMatrixAt(i0 + i, on ? m4 : ZERO); } m.instanceMatrix.needsUpdate = true; });
       }
     };
@@ -1423,6 +1562,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     return o.fade.some(([m]) => rc.intersectObject(m, true).some(h => h.object.isMesh && !h.object.material.transparent && drawn(h.object))); // not a light pool, a halo or glass
   }
   let drawn = m => { for (let q = m; q; q = q.parent) if (!q.visible) return false; return true; }; // 239 A: rays meet hidden meshes too (an unseen tap target round a thin prop: 하늘 망원경, 작품)
+  // <d348>
+  if (D348) drawn = m => { for (let q = m; q; q = q.parent) if (!q.visible && !batch348.drawn(q)) return false; return true; }; // 348 D: a part the batch draws (its model hidden) still covers
+  // </d348>
   const mids = []; let fadeN = 0, fadeDt = 0, fading = false; // 212 C P4: the free view's check (props x every animal) every 3rd frame, dt summed; every frame while one fades in or out, and when following (one animal: cheap; 154 D's guard needs it at once)
   const middle = (a, v) => { v.a = a; if (a === focus) return v.copy(controls.target); v.copy(a.obj.position).setY(a.obj.position.y + 0.5 * SIZE.unit * (SIZE[a.rec.species] ?? 0.5) * (a.rec.stage === 'baby' ? SIZE.baby : 1)); ndc3.copy(v).project(camera); return Math.abs(ndc3.x) > 1 || Math.abs(ndc3.y) > 1 || ndc3.z > 1 ? null : v; }; // its middle (data.js sized); 238 B: on the screen only
   const fadesFor = (o, v) => !o.play?.seats.includes(v.a) && covers(o, camera.position, v); // 28-2: not the play prop it is on
@@ -1503,6 +1645,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
 
   let active = true, lastTag = '', noteAt = 0;
   function setActive(on) { if (!on) flushSteps(); lastTag = null; active = on; renderer.domElement.style.display = on ? '' : 'none'; clock.getDelta(); fN = fT = slow = good = 0; camState = null; if (!on) ambience(null); else if (DEBUG) window.__hab = dbg;
+    // <d348>
+    if (D348) { if (!on) batch348.clear(); else if (!decorOn) batch348.build([...placed.values()]); } // 348 D: no instances kept while away (models change and go meanwhile)
+    // </d348>
   } // paused (and hidden: another habitat may share the container) while the world map is shown; inbox 154 B: lastTag null makes the next frame send this board's tag (or none) again
   const clock = new THREE.Clock();
   function tick(id = loop) {
@@ -1559,6 +1704,9 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     camUi();
     guard(); rEnd = real.distanceTo(controls.target); clearView(); fadeProps(dt);
     if (t > skyAt) { skyAt = t + 1; skyT = ui.skyNow?.(habId) ?? null; } fx.draw(t, dt, skyT, L, w.gray); sky.draw(t, w, L, !!skyT?.bow2); // 16-2
+    // <fest249>
+    updLamps(dt);
+    // </fest249>
     RIM.value = snapOn ? 0 : 0.2 * THREE.MathUtils.clamp((rEnd - 90) / 90, 0, 1); HAB89.value = snapOn ? 0 : 1; WET127.value = w.rain; renderer.render(scene, camera); RIM.value = 0; HAB89.value = 0; WET127.value = 0; // inbox 63: faint rim only far out; 97: the ?m89 looks' habitat level
     perf(raw);
   }
@@ -1611,10 +1759,10 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const r = open.map((v, i) => v + (i % 2 ? pad : -pad)), h = Math.round(w * (r[3] - r[2]) / (r[1] - r[0])), cx = (r[0] + r[1]) / 2, cz = (r[2] + r[3]) / 2;
     const cam = new THREE.OrthographicCamera(-(r[1] - r[0]) / 2, (r[1] - r[0]) / 2, (r[3] - r[2]) / 2, -(r[3] - r[2]) / 2, 1, 200);
     cam.up.set(0, 0, -1); cam.position.set(cx, 80, cz); cam.lookAt(cx, 0, cz); cam.updateMatrixWorld(); // the back (-z) at the top, as the home view
-    const mv = mistTick.mesh.visible; mistTick.mesh.visible = false;
+    const mv = mistTick.mesh.visible, lv = lamps?.visible; mistTick.mesh.visible = false; if (lamps) lamps.visible = false; // 418 review: nor the 풍등 and their pool
     renderer.setPixelRatio(1); renderer.setSize(w, h, false); renderer.render(scene, cam);
     const now = document.createElement('canvas'); now.width = w; now.height = h; now.getContext('2d').drawImage(renderer.domElement, 0, 0);
-    mistTick.mesh.visible = mv; renderer.setPixelRatio(pr); renderer.setSize(W(), H()); renderer.render(scene, camera);
+    mistTick.mesh.visible = mv; if (lamps) lamps.visible = lv; renderer.setPixelRatio(pr); renderer.setSize(W(), H()); renderer.render(scene, camera);
     const was = document.createElement('canvas'), c = was.getContext('2d'), X = x => (x - r[0]) / (r[1] - r[0]) * w, Y = z => (z - r[2]) / (r[3] - r[2]) * h, B = BOARD0;
     was.width = w; was.height = h; c.drawImage(now, X(B[0]), Y(B[2]), X(B[1]) - X(B[0]), Y(B[3]) - Y(B[2]), X(B[0]), Y(B[2]), X(B[1]) - X(B[0]), Y(B[3]) - Y(B[2]));
     return { was, now };
@@ -1635,10 +1783,23 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   }
   hold(ready(scene)); tick(); // 393 ②: what is built so far starts linking now (off the main thread), the first frame waits for it
   if (DEBUG) Object.assign(dbg, { showZone, topView, setFocus, fx, artView, overview });
+  // <fest249>
+  if (DEBUG) { const sn = dbg.snow; dbg.snow = () => ({ ...sn(), lights }); } // 249 C photo tools: snow().lights
+  // </fest249>
+  // <d348>
+  if (DEBUG && D348) { // 348 D perf: n placed props more (not saved: fake records, f348), the batching on / off
+    dbg.sync348 = (n, ids = 'flowers bench fence tulips stones mushrooms log hay'.split(' ')) => { const [cx, cz] = habitat.ctx.landing, w = Math.ceil(Math.sqrt(n * 1.5));
+      fake348 = Array.from({ length: n }, (_, i) => ({ uid: 9e8 + i, f348: 1, prop: ids[i % ids.length], hab: habId, placed: true, x: +((cx + (i % w - w / 2) * 1.3) / U).toFixed(4), z: +((cz + (Math.floor(i / w) - n / w / 2) * 1.3) / U).toFixed(4), rot: (i % 4) * Math.PI / 2 }));
+      syncProps(); return placed.size; };
+    dbg.batch348 = v => { if (v != null) { batch348.set(v); syncProps(); } return { on: batch348.on, meshes: batch348.n }; }; }
+  // </d348>
   return {
     resize, overview: toggle, near281(x, z) { setFocus(null); goingHome = homeOn = false; aim = { at: new THREE.Vector3(THREE.MathUtils.clamp(x * U, ...panX), 0, THREE.MathUtils.clamp(z * U, ...panZ)), radius: homeFit(0) * YARD_NEAR, phi: sph.setFromVector3(off.copy(camera.position).sub(controls.target)).phi, rate: 8 }; }, /* 294: after 놓기, one glide to the placed props at the yard's usual distance (~0.6 s) */ front, setActive, sync, drop, syncProps, decor, revealed: mistTick.done, artSpot, // 17-2
     artView, syncWild, showZone, topView, setPals: (m, d) => { habitat.ctx.bf = m; habitat.ctx.duo = d; }, // 17-1; 113 d: id -> the prop the two like
     myth, guests, pile: pileShow, snowman,
+    // <fest249>
+    lamps: skyLamps, lights: festLights,
+    // </fest249>
     building: () => !!site, ball: () => performance.now() - ballAt < 6000, // 15-2 첫눈 (ui/event.js, photo.js)
     // 27-2: the shaders of what is out now, made before the curtain lifts (main.js). inbox 49: not three's compileAsync, which reads each material's
     // program in a timer: a material let go meanwhile (a habitat built again) or a context given back (new renderer.properties) threw
@@ -1665,6 +1826,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       renderer.setPixelRatio(pr); renderer.setSize(W(), H()); renderer.render(scene, camera); return c; // drawn again: setSize cleared the screen
     },
     dispose() { dead = true; ac.abort(); unkit(pileObj); unkit(site?.obj);
+      // <d348>
+      if (D348) { batch348.dispose(); cells.dispose(); }
+      // </d348>
+      // <fest249>
+      unkit(lamps); unkit(lights); // 238 E2, 249 C
+      // </fest249>
       glows?.dispose(); scat?.dispose(); spotMesh?.geometry.dispose(); spotMat?.dispose(); /* 194 0-5 */ habitat.dispose?.(); for (const g of guests) g.dispose(); controls.dispose(); unhook(); renderer.dispose(); renderer.forceContextLoss(); renderer.domElement.remove(); boxEl.remove(); perfEl?.remove(); }, // replaced (21-3b, main.js)
     look(id) { const a = actors.get(id); if (!a) return false; setFocus(a); front(); watch = true; return true; }, // inbox 20: follow one and turn to its face (friends list, 「연못에서 보기」); 26-4 a touch lets go
     tryCam(id) { if (id == null) return void (tryK && (tryOff(), setFocus(null))); const a = actors.get(id); if (!a) return false; // 347 입혀 보기: on (its id) / off (null: and not followed)
@@ -1702,7 +1869,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       const at = [controls.target.x + (rng() - 0.5) * 6, controls.target.z + (rng() - 0.5) * 6], L = c.land(''), ok = (x, z) => x > panX[0] - 2 && x < panX[1] + 2 && z > panZ[0] - 2 && z < panZ[1] + 2 && c.walkable(x, z) && free(c.crowd, GUEST_BODY, x, z) && L.root(L.id(x, z)) === L.main; // the main land: a friend can be brought (not an island, not a pen); where the camera can go
       const seen = (x, z) => { tmpV.set(x, c.heightAt(x, z) + 0.4, z).project(camera); return tmpV.z < 1 && Math.abs(tmpV.x) < 0.7 && tmpV.y > -0.6 && tmpV.y < 0.55; }; // 66-1: in view (clear of the bars), else anywhere near
       const fit = (s, w, d) => (x, z) => ok(x, z) && (!d || from !== 'stream' || wet(x, z)) && (!s || seen(x, z)) && (!w || !want || want(x, z));
-      if (show && (carry || decorOn)) return null; // the tutorial's guest waits till the camera may go to it (꾸미기 closing goes back to the full view)
+      if (show && (carry || decorOn || tryK)) return null; // the tutorial's guest waits till the camera may go to it (꾸미기 closing goes back to the full view; 424: 입혀 보기 too, its setFocus(null) ended the try-on)
       const go = p => { if (show && !seen(...p)) { setFocus(null); aim = { at: new THREE.Vector3(THREE.MathUtils.clamp(p[0], ...panX), 0, THREE.MathUtils.clamp(p[1], ...panZ)), radius: camera.position.distanceTo(controls.target), phi: sph.setFromVector3(off.copy(camera.position).sub(controls.target)).phi }; goingHome = false; } return p; };
       for (const k of show ? [[1, 1, 1], [1, 1, 0], [0, 1, 1], [0, 1, 0]] : [[1, 1, 1], [1, 1, 0], [1, 0, 1], [1, 0, 0]]) { const p = nearest(fit(...k), at); if (fit(...k)(...p)) return go(p); } return go(nearest(fit(0, 0, 1), at)); }, // in view first, then not happy there yet, then by the stream it came down; 튜토리얼 손님: where its wish works (its ground met, not happy yet), the view glides to it
     guestEnv() { if (snapOn && guestEnvAt) return guestEnvAt; const n = (habitat.ctx.night ?? 0) >= 0.5, w = weatherNow(habId), s = n && ui.skyNow?.(habId); // the real clock and weather (사진 모드's picked night or rain: the last real one)

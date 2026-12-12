@@ -27,6 +27,10 @@ import { sfx } from './sound.js';
 import { railEnds } from '../habitat/train.js';
 import { trails } from '../game/wild.js'; // 17-3
 import { VIEW } from '../config.js'; // 195 B-8 1-3: 낮·밤 미리보기 (the look only, as 사진 모드)
+// <d348>
+import { D348 } from '../game/data.js'; // 348 D (?d348) 꾸미기 대개편 틀: the panel's extra rows (ui/deco348.js), the test landmark in the big tab
+import { after as after348 } from './deco348.js';
+// </d348>
 
 const el = document.getElementById('decor'), habEl = document.getElementById('habitat');
 // 13-2: a play prop's 놀이 장면 (seen / all): a reason to buy and place it
@@ -44,6 +48,11 @@ const TABS = [['nature', $t('자연'), 'flowers tulips tallgrass stones mushroom
   ['furniture', $t('가구'), 'bench mailbox pinwheel vane hay trough snowman sled dinonest ribs'], ['big', $t('큰 소품'), BIGS], ['water', $t('물가'), 'lily boat stepping'],
   ['play', $t('놀이'), 'swing slide seesaw ball hammock fountain campfire feeder musicbox bubbles lights fireworks pinhill bell'], ['home', $t('집'), 'table shelf platform doll'], ['land', $t('땅'), 'hillock puddle flowermound rockmound'], ['train', $t('기차'), 'rail railcurve railfork railbridge'], ['gift', $t('선물'), PROPS.filter(P => P.gift).map(P => P.id).join(' ')]].map(([id, name, ps]) => ({ id, name, ps: ps.split(' ') }));
 if (G190) TABS.push({ id: 'theme', name: $t('테마'), ps: [] }); // 203 D5 ?g190: 소품 세트 → 꾸미기 테마 (the props keep their own tabs too)
+// <y360>
+if (Y360) { TABS.find(t => t.id === 'light')?.ps.push('wv_lamp'); TABS.find(t => t.id === 'big')?.ps.push('wv_bellhut', 'wv_bakery', 'wv_tree', 'wv_rink', 'rv_coop', 'rv_shed', 'rv_cart', 'gv_shed');
+  TABS.find(t => t.id === 'path')?.ps.push('rv_gate', 'rv_flowerfence', 'gv_stepping'); TABS.find(t => t.id === 'light')?.ps.push('gv_flylamp'); TABS.find(t => t.id === 'water')?.ps.push('gv_pondbridge');
+  TABS.find(t => t.id === 'big')?.ps.push('nv_cloudswing', 'nv_tent'); TABS.find(t => t.id === 'path')?.ps.push('nv_starsteps'); TABS.find(t => t.id === 'light')?.ps.push('nv_moonlamp', 'nv_mushlamp', 'nv_flyjar'); TABS.find(t => t.id === 'water')?.ps.push('nv_moonpond'); } // 369 ⑤ (the mailbox: 가구), 371 ③ (the ranch's other 7: 가구), 378 ③ (the garden's other 8: 가구), 383 ① (the nightglow's other 5: 가구)
+// </y360>
 export const tabOf = P => (TABS.find(t => t.ps.includes(P.id)) ?? TABS[3]).id;
 export const tabName = id => TABS.find(t => t.id === tabOf({ id })).name; // 66-1: where a guest's gift waits
 const NAT = Object.fromEntries(NATURE.map(n => [n.id, n])), cut = id => id === 'rock' ? $t('치우기') : $t('베기');
@@ -193,11 +202,17 @@ function yPage() {
     return;
   }
   const mineA = S.animals.filter(a => callable(a) && !a.stay && !a.stored), here = visitors(S), cap = capOf(S, 'yard'), n = here.filter(a => !a.stored).length;
+  // <y360>
+  if (Y360) mineA.push(...S.animals.filter(a => away(a) >= 0 && callable(a) && !a.stored)); // 361 5.4: a friend in another yard, called over from there
+  // </y360>
   yList = [...here.map(a => ['home', a]), ...mineA.map(a => ['call', a])];
   const swim = S.animals.some(a => !walker(a) && !a.stored && !a.pending);
   el.innerHTML = GRIP() + $t('<div class="dhead"><b>동물 부르기</b><span{0}>뜰에 {1}/{2}</span><button class="back" data-yv="">뒤로</button></div>\n<div class="dlist"><div class="dgrid">{3}</div>\n<p class="dhint">{4}</p></div>', n >= cap ? ' class="no"' : '', n, cap,
     yList.map(([k, a]) => $t('<button class="dprop" data-{0}="{1}"><img alt=""><b>{2}</b><small>{3}</small><em>{4}</em></button>', k, a.id, esc(callName(a)), k === 'home' ? $t('뜰에 놀러 왔어요') : $t('{0}에 있어요', HAB[habitatOf(a)]?.name ?? ''), k === 'home' ? $t('집으로') : $t('부르기'))).join(''),
     $t('걷는 동물만 올 수 있어요{0} · 넓히면 더 많이 와요 · 부른 동물은 언제든 집으로 돌아가요', swim ? $t(' (오리·백조는 다음에)') : ''));
+  // <y360>
+  if (Y360) el.querySelectorAll('.dprop[data-call] small').forEach((t, i) => { const a = yList[here.length + i][1], k = away(a); if (k >= 0) t.textContent = $t('{0}번 뜰에 있어요', k + 1); }); // 361: where it is now
+  // </y360>
   el.querySelectorAll('.dprop img').forEach((img, i) => { const a = yList[i][1]; figureThumb(a.species, a.variant, a.color, a.acc, a.stage).then(u => { img.src = u; }, () => {}); });
 }
 function draw() {
@@ -250,6 +265,15 @@ function draw() {
   el.querySelectorAll('.dprop[data-p] img').forEach((img, i) => propThumb(list[i].id, hab.decor.model).then(u => { img.src = u; }, () => {}));
 }
 
+// <d348>
+if (D348) { const d0 = draw; draw = () => { d0(); if (el.hidden || !hab) return; after348({ el, held, pick, brush, sweep, yv, habId, hab, draw, keep, can, picks, themes, setPick: v => { pick = v; } }); }; }
+// </d348>
+// <y360>
+import { Y360 } from '../game/data.js'; // 360 (?y360): 「테마」 in the yard, its landmark's card on top (ui/yard360.js)
+import { after360 } from './yard360.js';
+import { away } from '../game/yard360.js'; // 361
+if (Y360) { const d1 = draw; draw = () => { d1(); if (!el.hidden && hab) after360({ el, tab, habId, held, pick, brush, sweep, yv, draw }); }; }
+// </y360>
 
 // put the held one down where it is (null: red there, or the cap)
 function put() {

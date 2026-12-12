@@ -13,7 +13,7 @@ import { when, TODS } from '../game/story.js';
 import { tonight, skyTime, AURORAS } from '../game/sky.js';
 import { weatherAt } from '../habitat/weather.js';
 import { gameHours } from '../habitat/daylight.js';
-import { toast, say, hideToast, heart, span, josa, overlayOpen, clock, tip, resting, redodge, cardUp, topWindow, whenClear } from './hud.js';
+import { toast, say, hideToast, heart, span, josa, overlayOpen, clock, tip, resting, redodge, cardUp, topWindow } from './hud.js';
 import { crowded, chip } from './hud.js'; // 382
 import { openCodex, hasNew } from './codex.js';
 import { initNest } from './nest.js';
@@ -237,7 +237,7 @@ export function initPlay(nav) {
     }
     if (e.what === 'bye' && hab) { if (!topWindow()) toast($t('{0}: 「다음에 또 올게」', nm), 2400, true); if (bubbleFor?.wg === e.id) { bubble.hidden = true; bubbleFor = null; } }
     if (e.what === 'free') { const P = PROPS.find(p => p.id === e.prop); G.flag('ui:decorBtn'); decorBtn.classList.add('newly'); setTimeout(() => decorBtn.classList.remove('newly'), 4200);
-      if (!['hatch', 'name', 'pet', 'feed', 'decor'].includes(TUT181 && step181(G.S, G.now()))) whenClear(() => toast($t('「{0}」{을/를} 받았어요 · 꾸미기 › {1}에서 꺼내 손님 곁에 놓아 주세요', P?.name ?? '', tabName(e.prop)), 4200, true)); } // 182 ②: unless the tutorial's decor step (still ahead) says it; skipped or done: the toast
+      if (!['hatch', 'name', 'pet', 'feed', 'decor'].includes(TUT181 && step181(G.S, G.now()))) say($t('「{0}」{을/를} 받았어요 · 꾸미기 › {1}에서 꺼내 손님 곁에 놓아 주세요', P?.name ?? '', tabName(e.prop)), 4200, true); } // 335 ①: say // 182 ②: unless the tutorial's decor step (still ahead) says it; skipped or done: the toast
     // 66-2 단골 · 큰 소원 · 정착 (after the 기뻐해요 toast: the next one waits for it)
     const later = (ms, f) => setTimeout(f, ms);
     // <sec263> 263 B (trial flag SEC263): a series secret out here: the guest knows it from the rumor, once a day, after the big wish's line

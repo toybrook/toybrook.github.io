@@ -39,7 +39,7 @@ export function storyCards(S) {
   return out.sort((a, b) => a.t - b.t);
 }
 
-export const cardName = c => { if (c.k !== 'l') return MY[c.id].name; const [sp, v] = c.id.split(':'); return twoName(variantOf(sp, v).name, SP[sp].name); };
+export const cardName = c => { if (c.k !== 'l') return MY[c.id].name; const [sp, v] = c.id.split(':'), V = variantOf(sp, v); return twoName(V.name, V.solo ? '' : SP[sp].name); };
 export function cardTitle(c) {
   const n = cardName(c), d = $t('{0}월 {1}일 {2}', +c.day.slice(4, 6), +c.day.slice(6), TODS[c.tod]), ga = josa(n, '이', '가');
   if (c.k === 'm') return $t('{0}, {1}에 {2}{3} 내려옴', d, MY[c.id].tales.at, n, ga);

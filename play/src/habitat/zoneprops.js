@@ -7,7 +7,7 @@
 // spray, the sandbar's shells and driftwood, the lotus pond, the isle's long bridge, the swamp's fog and stumps, the snow's
 // blue pillars and sparkling ice), and a small wooden sign with the zone's name at its entrance (설정 「구역 팻말 보이기」).
 import * as THREE from 'three';
-import { strip, inRect, polyD, poolAt, ORCHARD_ROWS, S129, Z143, D07, z143on, SOAK, REVEAL, fore143, otherWater } from './zones.js';
+import { strip, inRect, polyD, poolAt, ORCHARD_ROWS, S129, Z143, z143on, SOAK, REVEAL, fore143, otherWater } from './zones.js';
 import { sfx } from '../ui/sound.js';
 import { ZONES, UNIT, NAT_K } from '../game/data.js';
 
@@ -90,7 +90,7 @@ export function zoneProps(scene, hab, o) {
     for (const q of L.rock.slice(rk0)) if (inRect(r, q.x, q.z)) nm += disk(mid, q.x, q.z, q.s[0] * 0.92);
     for (const o of occupied) if (o.fade && !o.nat && inRect(r, o.x, o.z)) nm += disk(mid, o.x, o.z, o.r); // the board's own trees (the orchard's rows)
     const st = D07STAT[hab + k] = { id: s.id, land: nl, mid0: nm / nl, gc0: ng / nl, cl: 0, pa: 0, add: 0 };
-    if (D07) {
+    {
       let s7 = 19407 * k + (snow ? 57 : hab === 'pond' ? 31 : dino ? 71 : 3); const r7 = () => { s7 = (s7 * 16807) % 2147483647; return (s7 - 1) / 2147483646; };
       const K7 = kit(L, { rand: r7, heightAt, occupied }), n7 = kit(N.Ls, { rand: r7, heightAt, occupied }), j7 = K7.jitter;
       const lanes = Z.F.filter(f => f.t === 'tint' && f.pts), clear = (x, z, m) => Z.wd(x, z) > m + 0.8 && !Z.paths.some(f => polyD(x, z, f.pts) < f.w + m) && !lanes.some(f => polyD(x, z, f.pts) < f.rw + m);
@@ -1171,7 +1171,7 @@ void main() { vec2 p = vUv * 2.0 - 1.0; float r2 = dot(p, p); if (r2 > 1.0) disc
       if ((!bank && !free(x, z, 0)) || (bank && rnd() < 0.6)) return;
       L.grass.push({ x, y: heightAt(x, z) - 0.03, z, s: bank ? 1.6 + rnd() * 0.6 : 0.8 + rnd() * 0.6, big: bank, ry: rnd() * 6, c: jitter(bank ? '#4f9032' : pickOf(GREENS), 0.06) });
     }));
-    if (D07 || DEBUG) dense07(k, s, rk0, { low, fore4 });
+    dense07(k, s, rk0, { low, fore4 });
   }
   if (Lr.stem.length) addReeds(scene, Lr);
   if (pads.length) addPads(scene, pads);

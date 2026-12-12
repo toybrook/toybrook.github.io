@@ -292,7 +292,7 @@ async function shootNow(c) {
   const F = makeFigure(c.sp, c.v, c.st || 'adult', c.acc, c.c), fig = F.obj, a = THREE.MathUtils.degToRad(S.face);
   F.pose(swim ? { ...S.p, lie: 0 } : S.p); fig.position.set(x, S.y ?? (swim ? WY : heightAt(x, z)), z);
   const nose = [-P.r[0] * Math.cos(a) + P.f[0] * Math.sin(a), -P.r[1] * Math.cos(a) + P.f[1] * Math.sin(a)]; fig.rotation.y = Math.atan2(-nose[1], nose[0]); // (yaw θ: nose to cos θ, -sin θ)
-  fig.traverse(o => { if (o.isMesh) o.castShadow = o.receiveShadow = true; });
+  fig.traverse(o => { if (o.isMesh) { o.castShadow = !o.material?.userData?.noShadow; o.receiveShadow = true; } }); // noShadow: see-through water (materials.js see235)
   const extra = [fig], made = [];
   if (S.boat) { // the "duck boat": a big yellow duck (the duck's own figure) on the water, going across
     const b = makeFigure('duck', 'solid', 'adult').obj, [u, v] = S.boat; b.scale.setScalar(2.2);

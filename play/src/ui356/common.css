@@ -1,0 +1,105 @@
+
+:root[data-ui356] #habitat>.bar{display:flex;align-items:flex-start;left:var(--sa-l)!important;right:var(--sa-r)!important;top:var(--sa-t);height:0;padding:0;gap:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-ui356] #habitat>.bar .u26pill{position:relative;flex:none;height:44px;padding:0;gap:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:1}
+:root[data-ui356] #habitat>.bar .u26pill #habName{position:static;padding:0;gap:0}
+:root[data-ui356] #habitat>.bar .u26pill #habName::before{width:44px;height:22px;margin:0;-webkit-mask-size:22px 22px;mask-size:22px 22px}
+:root[data-ui356] #habitat>.bar #habName::after{display:none!important}
+:root[data-ui356] #habitat>.bar #habName b{min-width:0;font-size:calc(17px*var(--fs));white-space:nowrap}
+:root[data-ui356] #habitat>.bar .u26pill #hearts{gap:4px;padding:0;background:none}
+:root[data-ui356] #habitat>.bar #hearts span{width:15px;height:15px;-webkit-mask:none;mask:none;background:none}
+:root[data-ui356] #habitat>.bar #lvPill{position:relative;flex:none;flex-direction:column;justify-content:center;align-items:center;min-height:0;padding:0;gap:0;border-radius:50%;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;z-index:2}
+:root[data-ui356] #lvPill :is(.u26lt,.btag){display:none}
+:root[data-ui356] #lvPill .u26ring{width:100%;height:100%;background:none;font-size:calc(13px*var(--fs));line-height:1}
+:root[data-ui356] #lvPill .u26ring::before{display:none}
+:root[data-ui356] #lvPill::after{inset:auto;left:50%;top:50%;width:44px;height:44px;margin:-22px 0 0 -22px} :root[data-ui356] #habitat>.bar .u26grp{position:absolute;display:flex;height:auto;padding:0;gap:0;border-radius:0;background:none;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none}
+:root[data-ui356] #habitat>.bar .u26grp :is(#overview,#serBtn,#mailBtn,#prefsBtn){position:relative;width:44px;min-width:44px!important;max-width:44px!important;height:44px;padding:0!important;gap:0;font-size:0!important;letter-spacing:0;overflow:visible}
+:root[data-ui356] #habitat>.bar .u26grp :is(#overview,#serBtn,#mailBtn,#prefsBtn)::before{position:relative;width:22px;height:22px;z-index:1}
+:root[data-ui356] .u26lb{display:none}
+
+:root[data-ui356] #mailBtn .u26mn{display:none!important}
+:root[data-ui356] #habitat :is(.bar,.dock) .back:is(.new,.u26has)::after{content:'';display:block!important;position:absolute;left:auto;right:6px!important;top:6px!important;bottom:auto;width:8px!important;height:8px!important;box-sizing:content-box;border-radius:50%;background:var(--n6-dot,#D85A22)!important;box-shadow:0 0 0 2px var(--n6-dotr,#FFFBF5)!important;animation:none;z-index:2}
+:root[data-ui356] #habitat :is(.bar,.dock) .back:not(.new,.u26has)::after{display:none!important}
+:root[data-ui356] #habitat:has(#mailBtn:is(.new,.u26has)) :is(.bar,.dock) .back:not(#mailBtn)::after,
+:root[data-ui356] #habitat:has(#codexBtn.new) :is(.bar,.dock) .back:not(#mailBtn,#codexBtn)::after,
+:root[data-ui356] #habitat:has(#prefsBtn.new) :is(.bar,.dock) .back:not(#mailBtn,#codexBtn,#prefsBtn)::after,
+:root[data-ui356] #habitat:has(#decorBtn.new) :is(.bar,.dock) .back:not(#mailBtn,#codexBtn,#prefsBtn,#decorBtn)::after,
+:root[data-ui356] #habitat:has(#storeBtn.new) :is(.bar,.dock) .back:not(#mailBtn,#codexBtn,#prefsBtn,#decorBtn,#storeBtn)::after,
+:root[data-ui356] #habitat:has(#friendsBtn.new) :is(.bar,.dock) .back:not(#mailBtn,#codexBtn,#prefsBtn,#decorBtn,#storeBtn,#friendsBtn)::after{display:none!important}
+
+:root[data-ui356] #habitat .tools{left:auto;right:auto;top:auto;gap:0}
+:root[data-ui356] #habitat .evpill{position:relative;display:inline-flex;align-items:center;justify-content:center;gap:4px;height:44px;min-height:44px;min-width:0;padding:0 10px;border:0;border-radius:0;background:none!important;box-shadow:none!important;-webkit-backdrop-filter:none!important;backdrop-filter:none!important;font-family:var(--u26-fj);font-weight:var(--u26-fw,400);white-space:nowrap;isolation:isolate}
+:root[data-ui356] #habitat .evpill::before{content:'';position:absolute;z-index:-1;left:0;right:0;top:50%}
+:root[data-ui356] #habitat .evpill::after{content:'';flex:none;order:-1;width:13px;height:13px;background:none;background-size:contain;background-repeat:no-repeat;background-position:center}
+:root[data-ui356] #habitat .evpill span:empty{display:none}
+:root[data-ui356] #habitat .evpill small{font-size:calc(10px*var(--fs));font-weight:inherit;opacity:.8}
+
+:root[data-ui356] #habitat::after{display:none}
+:root[data-ui356] .dock{display:flex;gap:0;height:auto}
+:root[data-ui356] .dock .back{position:relative;flex:none;justify-content:center;min-width:0;min-height:0;padding:0;gap:1px;line-height:1.1;white-space:nowrap;letter-spacing:0}
+:root[data-ui356] .dock .back::before{width:23px;height:23px}
+:root[data-ui356] .dock #friendsBtn span{display:none} :root[data-ui356] .dock.l #friendsBtn,:root[data-ui356] .dock.r #decorBtn{order:-1} :root[data-ui356] .nestbtn,:root[data-ui356] .nestbtn.ready{transform:none;flex-direction:column;justify-content:center;gap:1px;padding:0;min-width:0;min-height:0;border:0;animation:none;-webkit-backdrop-filter:none;backdrop-filter:none;isolation:isolate}
+:root[data-ui356] .nestbtn::before{display:block!important;content:'';position:static;width:24px;height:24px;margin:0;-webkit-mask:none;mask:none;background:none;background-size:contain;background-repeat:no-repeat;background-position:center}
+:root[data-ui356] .nestbtn i{display:grid;place-items:center;padding:0;line-height:1;font-style:normal}
+:root[data-ui356] .nestbtn i[hidden]{display:none}
+:root[data-ui356] .npill{gap:8px}
+:root[data-ui356]:lang(ja) .npill{gap:4px}
+:root[data-ui356]:lang(ja) .npill :is(.u26go,.u26time,.back){font-size:calc(12px*var(--fs))}
+:root[data-ui356] .npill :is(.u26go,.u26time,.back){position:relative;height:30px;min-height:30px;padding:0 10px;gap:4px;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:calc(13.5px*var(--fs))}
+:root[data-ui356] .npill .u26time{height:23px;min-height:23px;padding:0 7px 0 4px;font-size:calc(13px*var(--fs))}
+:root[data-ui356] .npill :is(.u26go,.u26time,.back)::after{content:'';position:absolute;left:0;right:0;top:50%;height:44px;margin-top:-22px} :root[data-ui356] .npill :is(.u26go,.u26time)::before{width:16px;height:16px;-webkit-mask:none;mask:none;background:none;background-size:contain;background-repeat:no-repeat;background-position:center}
+
+:root[data-ui356] #nest:has(.nsheet>.ntop>#nstage:not([hidden])){background:var(--n6-dim)}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])){--u26t:calc(132px + 60px);--u26h:min(300px,40dvh);inset:132px 0 0;top:calc(132px + var(--sa-t));color:var(--n6-ink);background:var(--n6-paper);overflow:hidden}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) :is(.u26rays,.u26sp){display:none}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .u26ped{top:calc(var(--u26h)*.73 + 60px - 22px);left:calc(50% - 90px);width:180px;height:44px;background:none;box-shadow:none}
+:root[data-ui356] .u26top{top:12px;left:16px;right:60px;min-height:44px}
+:root[data-ui356] .u26ser b{color:inherit;font-size:calc(14px*var(--fs))}
+:root[data-ui356] .u26dots i{width:9px;height:9px;background:var(--n6-line)}
+:root[data-ui356] .u26dots i.on{background:var(--n6-acc)}
+:root[data-ui356] .u26all{height:44px;padding:0 12px;border-radius:0;background:none;color:inherit;font-size:calc(13px*var(--fs))}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .chead{top:0;right:4px;padding:12px 0 0}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .chead [data-close]{color:inherit;width:44px;min-width:44px;height:44px;padding:0;font-size:0}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .chead [data-close]::before{-webkit-mask:none;mask:none;background:none;background-size:contain;background-repeat:no-repeat;background-position:center;width:22px;height:22px;margin:auto}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .ntop{left:16px;right:16px;top:calc(var(--u26t) - 132px);overflow:hidden}
+:root[data-ui356] #nest .nsheet:has(>.ntop>#nstage:not([hidden])) .nlow{left:calc(16px + var(--sa-l));right:calc(16px + var(--sa-r));top:calc(var(--u26t) - 132px + var(--u26h) + 10px);bottom:calc(14px + var(--sa-b))}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard:not([hidden]){color:var(--n6-ink);align-items:center;text-align:center}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard .rar{letter-spacing:0;padding:4px 10px;font-size:calc(13px*var(--fs));background:var(--u26-d);color:#fff} :root[data-ui356] #nest .nsheet:has(.u26st) .nname{margin-top:6px;font-size:calc(22px*var(--fs));color:var(--n6-ink)}
+:root[data-ui356] #nest .nsheet:has(.u26st) .nname small{color:var(--n6-ink3)}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard :is(.nwhy,.nsecret){margin-top:2px;font-size:calc(13px*var(--fs));color:var(--n6-ink3)}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard .nwhy.away{color:var(--n6-accT)}
+:root[data-ui356] #nest .u26rw{margin-top:6px;font-size:calc(13px*var(--fs));color:var(--n6-accT)}
+:root[data-ui356] #nest .u26rw span+span::before{background:var(--n6-line)}
+:root[data-ui356] #nest .nsheet:has(.u26st) .nlow:has(>#ncard:not([hidden])) #ngauges{padding-top:8px}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard .nbtns .go{min-height:44px;height:44px;border-radius:0;box-shadow:none;font-size:calc(15px*var(--fs))}
+:root[data-ui356] #nest .nsheet:has(.u26st) .ncard .nbtns .sb{color:var(--n6-ink3)}
+
+:root[data-ui356] :is(#event[data-step=win],#mail){background:var(--n6-dim)}
+:root[data-ui356] :is(#event[data-step=win],#mail)>div{position:absolute;width:auto;box-sizing:border-box;left:calc(12px + var(--sa-l));right:calc(12px + var(--sa-r));max-width:none;max-height:none;margin:0;padding:12px 16px 16px;display:flex;flex-direction:column;align-items:stretch;text-align:left;overflow:hidden;color:var(--n6-ink);background:var(--n6-paper);box-shadow:none;animation:none}
+:root[data-ui356] #event[data-step=win]>div{top:calc(52px + var(--sa-t));bottom:calc(40px + var(--sa-b))}
+:root[data-ui356] #mail>div{top:calc(96px + var(--sa-t));bottom:calc(96px + var(--sa-b))}
+:root[data-ui356] :is(#event[data-step=win],#mail)>div>*{flex:none;align-self:stretch}
+:root[data-ui356] :is(#event[data-step=win],#mail) h2{display:flex;align-items:center;min-height:44px;margin:0 44px 0 0;padding:0;font-size:calc(22px*var(--fs));line-height:1.2;color:inherit;text-align:left}
+:root[data-ui356] :is(#event[data-step=win],#mail) .nbtns{position:static}
+:root[data-ui356] :is(#event[data-step=win],#mail) .nbtns .go[data-close]{position:absolute;top:12px;right:6px;z-index:3;width:44px;min-width:44px;height:44px;min-height:44px;padding:0;border:0;border-radius:0;background:none!important;box-shadow:none;color:inherit;font-size:0}
+:root[data-ui356] :is(#event[data-step=win],#mail) .nbtns .go[data-close]::before{content:'';display:block;width:22px;height:22px;margin:auto;background-size:contain;background-repeat:no-repeat;background-position:center}
+:root[data-ui356] #event[data-step=win] .note{margin:0;font-size:calc(13px*var(--fs));line-height:1.45;color:var(--n6-ink3);text-align:left}
+:root[data-ui356] #event[data-step=win] .evtabs{display:flex;gap:4px;margin:8px 0 8px;padding:0;border-radius:0;background:none}
+:root[data-ui356] #event[data-step=win] .evtabs button{position:relative;flex:1;min-width:0;height:44px;min-height:44px;padding:0 4px;border:0;border-radius:0;background:none;box-shadow:none;font-size:calc(14px*var(--fs))}
+:root[data-ui356] #event[data-step=win] .evtabs~*:not(.nbtns){min-height:0}
+:root[data-ui356] #event[data-step=win] :is(ul,ol){flex:1 1 auto;min-height:0;max-height:none;overflow-y:auto;margin:6px 0 0;padding:0}
+:root[data-ui356] #event[data-step=win] .evwear li{flex:none;display:grid;grid-template-columns:minmax(0,1fr) auto auto;align-items:center;gap:6px;min-height:60px;margin:0 0 6px;padding:8px 8px 8px 12px;border:0;border-radius:0;background:none}
+:root[data-ui356] #event[data-step=win] .evwear li span{font-family:var(--u26-fj);font-size:calc(15px*var(--fs))}
+:root[data-ui356] #event[data-step=win] .evwear button{display:inline-flex;align-items:center;gap:4px;min-height:44px;min-width:64px;padding:0 10px;border:0;border-radius:0;box-shadow:none;font-size:calc(13px*var(--fs));white-space:nowrap}
+:root[data-ui356] #event[data-step=win] .evwear button::first-letter{font-size:0} :root[data-ui356] #event[data-step=win] .evwear button::before{content:'';flex:none;width:18px;height:18px;background-size:contain;background-repeat:no-repeat;background-position:center}
+:root[data-ui356] #event[data-step=win] .nbtns{flex:none;margin-top:8px}
+:root[data-ui356] #event[data-step=win] .nbtns:not(:has(>:not([data-close]))){height:0;min-height:0;margin:0;padding:0;overflow:visible} :root[data-ui356] #event[data-step=win]>div>.note:last-of-type{margin-top:4px}
+:root[data-ui356] #mail ul{flex:1 1 auto!important;min-height:0;max-height:none;overflow-y:auto;margin:6px 0 0;padding:0}
+:root[data-ui356] #mail li{flex:none;display:grid;grid-template-columns:44px minmax(0,1fr) auto;align-items:center;column-gap:10px;min-height:60px;margin:0 0 6px;padding:8px 8px;border:0;border-radius:0;background:none;box-shadow:none}
+:root[data-ui356] #mail li>i{display:block;width:44px;height:44px;font-size:0;font-style:normal;background-size:26px 26px;background-repeat:no-repeat;background-position:center}
+:root[data-ui356] #mail li span{font-family:var(--u26-fj);font-size:calc(15px*var(--fs));line-height:1.25}
+:root[data-ui356] #mail li small{font-family:var(--u26-fg);font-size:calc(12.5px*var(--fs));line-height:1.35}
+:root[data-ui356] #mail li button{min-height:44px;height:44px;min-width:64px;padding:0 12px;border-radius:0;font-size:calc(15px*var(--fs))}
+:root[data-ui356] #mail .nbtns{display:flex;gap:8px;margin-top:8px}
+:root[data-ui356] #mail .nbtns :is(.sb,.go:not([data-close])){flex:1;min-height:44px;height:44px;border-radius:0;font-size:calc(15px*var(--fs))}
+
+@media (prefers-reduced-motion:reduce){:root[data-ui356] :is(.dock .back,.nestbtn,.u26grp .back,.evpill,.npill button){transition:none!important;transform:none}}

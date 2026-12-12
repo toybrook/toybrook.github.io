@@ -19,6 +19,16 @@ import { HAB, EGG, PROP, hatchMs, layEgg, needFor, outIn, colorsOf, fits } from 
 import { peOf } from './pals.js';
 import { nightNo } from './sky.js';
 import { dayOf } from './clock.js';
+// <y360>
+// 363 D ② (?y360 trial, 채팅 판정): a 348D theme set placed in full (S.flags.set348) makes the guests whose wish pool asks for one of
+// its props' tags come a little more often: their arrival weight x (1 + SET_TAG). ❓ 채팅 물을 것 — 0.25 is a trial number
+// (docs/design/myyard360.md 4.5); BALANCE (egg odds, pity) untouched
+import { Y360, SETS } from './data.js';
+export const SET_TAG = 0.25;
+export const setW = (S, R) => { const d = S.flags?.set348; if (!Array.isArray(d) || !d.length) return 1;
+  const tg = new Set(SETS.filter(s => d.includes(s.id)).flatMap(s => s.props.flatMap(id => PROP_TAGS[id] || [])));
+  return R.wish.some(w => (WISH[w]?.k === 'tag' || WISH[w]?.k === 'theme') && [WISH[w].v].flat().some(t => tg.has(t))) ? 1 + SET_TAG : 1; };
+// </y360>
 
 const BY = Object.fromEntries(GUESTS.map(R => [R.k, R]));
 export const rosterOf = g => BY[g.k];
@@ -210,6 +220,9 @@ function arrive(S, hab, now, rng, env, ev) {
       }
     }
   }
+  // <y360>
+  if (Y360) { const R = pick(pool, R => (R.when ? 4 : due(S, R, day) ? G.bigW : 1) * setW(S, R), rng); return !!R && one(R); } // 363 D ②
+  // </y360>
   const R = pick(pool, R => R.when ? 4 : due(S, R, day) ? G.bigW : 1, rng); return !!R && one(R);
 }
 // 69-3 tomorrow's first guest (its shadow at 하루 마무리): a 단골 with a step left first, else any open now (no `when`: tomorrow's sky)

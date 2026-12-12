@@ -7,6 +7,11 @@ import { YARD_B, YD247, Y247, Y861, NATURE, HABITATS, MODELS, BRUSHES, brushIn, 
 import { scrub, SP, PROP, known, fits, capOf, natIn, natCap, levelOf, tidy, seatFree, unlockInfo, tidyPc } from './rules.js';
 import { rectAt, inRect } from '../habitat/zones.js';
 import { fitSc, capOf as scCap, scBlock } from './scatter.js';
+// <y360>
+import { Y360 } from './data.js'; // 361 여러 뜰 (game/yard360.js): the save of more than one yard, a friend from another yard
+import * as Y3 from './yard360.js';
+export { homeOf };
+// </y360>
 
 export const YKEY = 'toyhabitat.yard';
 const NATS = new Set(NATURE.map(n => n.id)), HABS = new Set(HABITATS.map(h => h.id));
@@ -23,6 +28,9 @@ export const yardEmpty = S => !S.props.some(p => p.hab === 'yard' && p.placed) &
 // whole part); `yard247` whole (an unknown key: 0.86.1 keeps it as it came). yardIn takes back from yard247 what 0.86.1 could only
 // drop or put away (mergeNew); what was changed there wins
 export const saveOf = S => {
+  // <y360>
+  if (Y360 && S.yards?.at && S.unlocked.includes('yard')) return Y3.saveAt(S, saveOf); // 361: not in the 1번 yard: a copy switched to it is saved (yard360.js)
+  // </y360>
   const o = yardOut(S), y = yardPart(S); if (y && YD247) { o.yard = old861(y, idOf(S)); o.yard247 = y; } else if (y) o.yard = y; return o; };
 // 254 A-4: y (the 247 yard part) as 0.86.1 keeps it once it has opened it, by its yardIn's rules: its land (L at most 6, Y861) and
 // caps, its brushes (0..20, no theme ones). A prop it cannot place is put away; nature, paint, scatter and visitors it cannot keep
@@ -88,6 +96,9 @@ export function yardOut(S) {
   const gone = new Set(S.props.filter(p => p.hab === 'yard').map(p => p.uid));
   o.props = o.props.map(p => p.on != null && gone.has(p.on) ? (q => (delete q.on, delete q.sl, q))({ ...p, placed: false }) : p);
   o.animals = S.animals.map(a => { if (a.stay === undefined) return a; const b = { ...a }; delete b.stay; return b; });
+  // <y360>
+  if (Y360) Y3.out(S, o); // 361: S.yards as kept (each other yard's part), its own props as home-storage rows
+  // </y360>
   return o;
 }
 
@@ -155,6 +166,10 @@ export function yardIn(S, raw) {
 // 9 동물 부르기: a walking friend of the player's (no guest, no 신수 look, not on a walk, not just hatched) comes to the yard
 export const callable = a => known(a) && !a.pending && !a.stroll && !a.guest && !a.hab && walker(a);
 export function callToYard(S, id) {
+  // <y360>
+  const w = Y360 && S.animals.find(a => a.id === id && Y3.away(a) >= 0); // 361 5.4: one in another yard comes over (stays there if it does not fit here)
+  if (w) { const t = w.stay; delete w.stay; const a = callToYard(S, id); if (!a) w.stay = t; return a; }
+  // </y360>
   const a = S.animals.find(a => a.id === id); if (!a || a.stay || !S.unlocked.includes('yard') || !callable(a)) return null;
   a.stay = 'yard'; if (!fits(S, a)) { delete a.stay; return null; }
   a.stored = false; delete a.home; return a;

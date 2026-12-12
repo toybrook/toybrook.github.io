@@ -90,6 +90,7 @@ export function makeEgg(mat, light, opt = {}) { // opt.sec: 263 B the series sec
   const seams = EGG.seams.map((g, i) => { const m = new THREE.Mesh(g, seamMat); m.visible = false; m.userData.d = i ? 0.06 + i * 0.03 : 0; pivot.add(m); return m; });
   return {
     group, dispose: () => seamMat.dispose(), // 195 B-10b M4: its own material (the geometry, EGG, is shared)
+    idle(t) { const k = ss(t, k0, k0 + 0.15); pivot.rotation.z = rock(t) * k; pivot.rotation.x = 0.08 * Math.sin(t * 17) * k; }, // 409: the wobble alone (hatch's, no crack) while the friend's model is fetched; idle(0): still
     // t = seconds since the tap. Returns true once the shell is gone.
     hatch(t) {
       if (t < HATCH.pop) { // wobble (builds up, rocks on the base), easing into a tremble while the seams run and light up

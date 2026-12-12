@@ -159,6 +159,7 @@ export function createActor(ctx, rec) {
     h.tuck = W.oneLeg && Math.random() < W.oneLeg; // this rest on one leg (the flamingo)
     const p = pe(); // 17-1: 깔끔이 shakes itself now and then; 잠꾸러기 naps more and longer; 먹보, 느긋이 graze longer
     if (p === 'tidy' && Math.random() < 0.1) { h.state = 'shake'; h.t = 0; h.dur = 1.3; return; }
+    if (W.spread && Math.random() < W.spread) { h.state = 'spread'; h.t = 0; h.dur = 2.4; return; } // 318: now and then opens its wings where it stands (the ?m89 pteranodon's walk.spread), as 깔끔이's shake
     if (rec.stage === 'baby' && Math.random() < 0.25) { const g = gauge(rec, clock()), k = GROW_ACTS.filter(a => g >= a.at); // 69-2: what it has learned so far, now and then
       if (k.length) { h.state = k[Math.floor(Math.random() * k.length)].id; h.t = 0; h.dur = h.state === 'twirl' ? 1.4 : 1.35; h.side = Math.random() < 0.5 ? 1 : -1; return; } }
     if (r < (p === 'sleepy' ? 0.62 : 0.78)) { h.state = 'graze'; h.t = 0; h.dur = (2.5 + Math.random() * 3) * (p === 'glutton' ? 1.6 : p === 'easy' ? 1.5 : 1); return; }
@@ -504,7 +505,7 @@ export function createActor(ctx, rec) {
       if (h.wu ??= !!SP[rec.species].extra?.some(v => v.id === rec.variant && v.windup)) { pose.wind = 'rest'; if (h.state !== 'walk') h.wd = 0; } // picked up, sent off mid run-down: not carried into the next walk
       // </sec263>
       h.t += dt; h.now = t; if (h.state !== 'graze') h.sn = h.dr = 0; if (h.state !== 'sleep') h.nap = h.gz = 0; if (h.state !== 'nuzzle') h.bt = h.snw = 0; // 143: sniffing only while it grazes there, lying in the shade only while it sleeps there
-      let dig = 0, spr = 0; if (h.state !== 'graze') h.dg = h.sw = 0; if (h.state !== 'sleep') h.sun = 0; if (h.state !== 'shake') h.wet = 0; // 143 B the sandbar: digging only while it grazes there, sunning only while it sleeps there
+      let dig = 0, spr = 0, wing = 0; if (h.state !== 'graze') h.dg = h.sw = 0; if (h.state !== 'sleep') h.sun = 0; if (h.state !== 'shake') h.wet = 0; // 143 B the sandbar: digging only while it grazes there, sunning only while it sleeps there
       if (h.pad && h.state !== 'sleep') unpad(); // 143 B the lotus marsh: on the pad only while it sleeps there (picked up, sent off: off it)
       // inbox 42 B: what unstick watches. On the go (walk, hop, idle) the time since it was last 1.5 from a spot (a rest pauses it);
       // every 2 s: standing in a prop or wall, or on a pocket of land too small for a walk (ROOM)
@@ -583,6 +584,8 @@ export function createActor(ctx, rec) {
         else { const hp = (h.t / 0.45) % 1, n = Math.floor(h.t / 0.45); lift = Math.sin(hp * Math.PI) * 0.22 * M[look.stage].s; sq = hp < 0.15 || hp > 0.85 ? 0.95 : 1.02; gait = 'jump'; ph = hp * 0.999; // 첨벙: little hops
           if (n > h.spl) { h.spl = n; splash(); } } // a ring of water as it lands
         if (k >= 1) { h.state = 'idle'; h.t = 0; h.dur = 0.6 + Math.random(); } }
+      else if (h.state === 'spread') { const k = Math.min(1, h.t / h.dur); wing = smooth(Math.min(1, k / 0.3, (1 - k) / 0.3)) * (1 + 0.06 * Math.sin(h.t * 8)); rot = 0.1 * Math.min(1, wing); // 318 날개 펴기: up on the hind legs a little, the wings out and back (figure.js p.wing), a little flutter held open
+        if (k >= 1) { h.state = 'idle'; h.t = 0; h.dur = 0.8 + Math.random(); } }
       else if (h.state === 'roll' || h.state === 'throw') { const k = Math.min(1, h.t / h.dur); // 15-2 첫눈
         if (h.state === 'roll') { const e = Math.sin(k * Math.PI); roll = Math.sin(k * Math.PI * 4) * 0.75 * e; lie = e * 0.8; sq = 1 - 0.04 * e; } // on its belly, side to side
         else { const q = Math.min(1, h.t / 0.6); rot = 0.18 * Math.sin(q * Math.PI * 2); lift = Math.sin(q * Math.PI) * 0.12 * M[look.stage].s; // rears up, then throws
@@ -622,7 +625,7 @@ export function createActor(ctx, rec) {
         const tg = on ? pitchOf(heightAt(h.x + c * b, h.z + n * b), heightAt(h.x + c * f, h.z + n * f), f - b) : 0;
         h.pt = (h.pt || 0) + (tg - (h.pt || 0)) * Math.min(1, dt * 4); root.rotation.z = h.pt; }
       rings(dt); if (grains.length || h.dg) sandUp(dt, gy); if (beads.length || h.sw || h.wet) wetUp(dt, gy);
-      pose.dig = dig; pose.spr = spr; // 143 B
+      pose.dig = dig; pose.spr = spr; pose.wing = wing; // 143 B; 318
       Object.assign(pose, { sq, rot, gait, ph, tuck, lie, shut }); look.fig.pose(pose);
       const lx = (body.seg[1] - body.seg[0] + 2 * body.r) / 3.47, lz = body.r / 0.56; // sized off the crowd capsule (the 17-1 adult horse's = 1)
       sh.position.set(h.x, gy + 0.05, h.z); sh.scale.set(lx * (1 - lift * 0.2), lz * (1 - lift * 0.2), 1);

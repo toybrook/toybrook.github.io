@@ -113,8 +113,8 @@
 .h373row:has(>li:only-child){grid-template-columns:56px;margin:4px 0 10px} /* no series: one cell, the sticker in it, room under it (373 판정 5·11) */
 .h373row:has(>li:only-child) li.new img{width:108%;height:108%;top:50%}
 .h373cells:has(>.h373row>li:only-child){position:relative}
-.h373memo{position:absolute;left:70px;right:0;top:4px;height:56px;display:flex;align-items:center;margin:0;font-family:var(--h3-fh);font-weight:700;font-size:calc(17px*var(--fs));line-height:1.2;color:var(--h3-ink3);text-wrap:balance;rotate:-1.5deg;overflow:hidden} /* 389: the note right of the one cell, on the card's lines; absolute so the card is no taller; two lines at most (ja) */
-:root[data-hatch373]:lang(ja) .h373memo{font-size:calc(15px*var(--fs))}
+.h373memo{position:absolute;left:70px;right:0;top:4px;height:max(56px,calc(56px*var(--fs)));display:flex;align-items:center;margin:0;font-family:var(--h3-fh);font-weight:700;font-size:calc(17px*var(--fs));line-height:1.2;color:var(--h3-ink3);text-wrap:balance;word-break:keep-all;line-break:strict;overflow-wrap:anywhere;rotate:-1.5deg;overflow:hidden} /* 389: the note right of the one cell, on the card's lines; absolute so the card is no taller; two lines (ja; three at 글자 크게, so the height follows --fs); 433: breaks at spaces only (no 草/原), a too-long word still wraps */
+:root[data-hatch373]:lang(ja) .h373memo{font-size:calc(15px*var(--fs));font-family:var(--u26-fj,sans-serif);word-break:keep-all!important;word-break:auto-phrase!important} /* 433: ja memo in the body font like the card's other ja lines (Yomogi has 400 only and #stage *{font-synthesis:none} in ui2611.css drew it thin at 700); style.css:14 html.ja *{word-break:normal!important} split 草/原, so override like .evcard .note (auto-phrase, keep-all where unsupported) */
 @keyframes h373land{from{transform:scale(1.5) rotate(-12deg) translateY(-6px);opacity:0}to{transform:rotate(-4deg);opacity:1}}
 @keyframes h373stamp{from{transform:scale(1.35);opacity:0}to{transform:none;opacity:1}}
 .h373mark>svg,.h373word{animation:h373stamp .18s cubic-bezier(.2,.9,.4,1) both}

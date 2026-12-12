@@ -5,7 +5,7 @@
 // With the flag tidy() checks their shape after every load. Eggs may carry v (shaken), pick (swapped), sp (fetched): rules.crack
 // honours them in any build, each only when it is a real look of the egg's rarity.
 import { $t } from '../i18n/i18n.js';
-import { BALANCE as B, HABITATS, ACCESSORIES, TUT228, TH194 } from './data.js';
+import { BALANCE as B, HABITATS, ACCESSORIES, TUT228 } from './data.js';
 // <sec263>
 import { SEC263, SEC263_CELLS } from './data.js'; // 263 B · 267 B the series secret (trial flag)
 // </sec263>
@@ -235,6 +235,6 @@ export function reqShot(S, id, met) {
 // in the yard's storage, free (cost 0: nothing back if sold), never placed; once a save (flags.cab254)
 export const CAB_TASTE = ['fence', 'th_logchair'];
 export function cabTaste(S) { // 281 ②: also from the empty yard's card (main.js yard281)
-  if (!TH194 || S.flags.cab254 || !S.unlocked.includes('yard') || !CAB_TASTE.every(id => PROP[id])) return null;
+  if (S.flags.cab254 || !S.unlocked.includes('yard') || !CAB_TASTE.every(id => PROP[id])) return null;
   S.flags.cab254 = 1; return CAB_TASTE.map(id => putGift(S, id, null, { cost: 0, hab: 'yard' }).prop);
 }

@@ -9,12 +9,22 @@ import { scatterLayer } from './scatter.js';
 import { buildBase, terrainMesh } from '../meadow/terrain.js';
 import { decorModel } from '../meadow/props.js';
 import { X230, FEST, YD247 } from '../../game/data.js';
+// <d348>
+import { D348 } from '../../game/data.js'; // 348 D (?d348) trial: the landmark's rect (animals round it, props out of it), its model
+import { rectFree } from '../../game/deco348.js';
+// </d348>
+// <y360>
+import { cut as cut360, inFoot, rise as rise360 } from '../yard360.js'; // 360 (?y360): the landmark behind the land (habitat.js sets cut360 first)
+// </y360>
 import { $t } from '../../i18n/i18n.js';
 // 230 C3 theme drafts · 230 C4 festival mockup: loaded only under ?x230 / ?fest (243 A Q3: both files left out of the build)
 const { fest230 } = X230 ? await import('./fest230.js') : {};
 if (X230 || FEST) await import('./props230.js');
 import { edgeOf } from '../zones.js';
 import { toyMat, roundedBox, instanced, snowTop, skyLit } from '../toyKit.js';
+// <y360>
+import { GLSL_NOISE, nightGlow } from '../toyKit.js';
+// </y360>
 import { QUALITY } from '../../config.js';
 import { mergeGeometries } from '../../../vendor/utils/BufferGeometryUtils.js';
 
@@ -62,6 +72,10 @@ function frame(scene, O) {
     [B, H + 0.05, d, 0.06, O[0] - B / 2 + 0.01, H / 2 - 0.01, cz], [B, H + 0.05, d, 0.06, O[1] + B / 2 - 0.01, H / 2 - 0.01, cz]];
   const L = T + 0.14, lip = [[w + 2 * L, 0.2, L, 0.08, cx, 0.06, O[2] - L / 2], [w + 2 * L, 0.2, L, 0.08, cx, 0.06, O[3] + L / 2],
     [L, 0.2, d, 0.08, O[0] - L / 2, 0.06, cz], [L, 0.2, d, 0.08, O[1] + L / 2, 0.06, cz]];
+  // <y360>
+  if (cut360.gx != null) for (const a of [rail, bead, lip]) { const [w, h, d, r, x, y, z] = a[0], x0 = x - w / 2, x1 = x + w / 2, g0 = cut360.gx - cut360.gap, g1 = cut360.gx + cut360.gap; // the back side open at the landmark's gate and steps (its width x k: 411 ④)
+    a.splice(0, 1, [g0 - x0, h, d, r, (x0 + g0) / 2, y, z], [x1 - g1, h, d, r, (g1 + x1) / 2, y, z]); }
+  // </y360>
   return [merged(scene, rail, WOOD), merged(scene, bead, CREAM), merged(scene, lip, WOODD)];
 }
 // the tray under the board R (in place of the meadow's soil and stones): its wooden side, tucked under the ground's rounded
@@ -87,11 +101,28 @@ const FAR = new THREE.Color('#d3d6b8'), AMB = 'vec3(2.8, 2.8, 3.0)'; // 250 A: t
 // 250 A: Lambert (half the screen at full pixel ratio: no GGX, no env map); the env map's ambient put back as AMB x the hour's light (skyLit)
 function ringMat(o) {
   const mat = new THREE.MeshLambertMaterial(o); let more = null;
+  // <y360>
+  if (cut360.gx != null) { more = ring360; mat.customProgramCacheKey = () => 'ring360'; }
+  // </y360>
   mat.onBeforeCompile = sh => { snowTop(sh); sh.uniforms.uAmb = skyLit; // 15-2 첫눈 on it too
     sh.fragmentShader = 'uniform vec3 uAmb;\n' + sh.fragmentShader.replace('#include <lights_fragment_end>', `#include <lights_fragment_end>
   reflectedLight.indirectDiffuse += ${AMB} * uAmb * BRDF_Lambert(diffuseColor.rgb);`); more?.(sh); };
   return mat;
 }
+// <y360>
+// 367 ①: no world's end behind the landmark. The ring's snow lies in the land's drifts (meadow/terrain.js 15-2, the same noise:
+// no seam where the land stops), evened out far off (no shimmer), and the ring fades into the fog's colour (= the sky's horizon,
+// daylight.js) 130..300 m from the middle, before its own end (habitat.js: the camera's far 700 m with ?y360, so the far plane never
+// cuts it): a haze, then the horizon. 0 triangles, 0 draw calls
+function ring360(sh) {
+  sh.uniforms.uNight360 = nightGlow; // at night the Lambert ring came out ~11 % lighter than the land's standard ground at the seam (measured)
+  sh.vertexShader = 'varying vec3 vWp;\n' + sh.vertexShader.replace('#include <begin_vertex>', '#include <begin_vertex>\nvWp = (modelMatrix * vec4(transformed, 1.0)).xyz;');
+  sh.fragmentShader = 'varying vec3 vWp;\nuniform float uNight360;\n' + GLSL_NOISE + `float drift360() { float d = vnoise(vWp.xz * 2.3) * 0.55 + vnoise(vWp.xz * 7.5) * 0.45;
+  return 0.92 * mix(smoothstep(0.32, 0.58, vnoise(vWp.xz * 0.33) * 0.75 + d * 0.25 + 0.12), 0.8, smoothstep(60.0, 160.0, length(vWp.xz))); }\n`
+    + sh.fragmentShader.replace('uSnow * smoothstep(0.3, 0.65,', 'uSnow * drift360() * smoothstep(0.3, 0.65,')
+      .replace('#include <fog_fragment>', 'gl_FragColor.rgb *= 1.0 - 0.11 * uNight360;\n#include <fog_fragment>\n#ifdef USE_FOG\n  gl_FragColor.rgb = mix(gl_FragColor.rgb, fogColor, smoothstep(130.0, 300.0, length(vWp.xz)));\n#endif');
+}
+// </y360>
 // 251 A: 낮음 (no ring, no trees): one flat floor of the ring's first colour from under the board's shoulder (where the ring starts)
 // out 300 m, so the board does not float. One draw call; disposed with the board (buildYard's made)
 function flat(scene, R) {
@@ -103,7 +134,11 @@ function flat(scene, R) {
 function beyond(scene, R) {
   const I = R.map((v, i) => v + (i % 2 ? -1.2 : 1.2)), n = 24, K = 4 * n, c = new THREE.Color();
   const E = [0, 1.5, 3.5, 6, 9, 13, 18, 24, 32, 42, 55, 72, 95, 125, 165, 215, 280]; // ring offsets (m) past I (250 A: to 280, the camera's far is 300)
-  const hill = (x, z, e) => sm((e - 14) / 70) * (3 + 9 * (0.5 + 0.5 * Math.sin(x * 0.033 + 1.3) * Math.cos(z * 0.029 - 0.6)));
+  let keep = () => 1;
+  // <y360>
+  if (cut360.gx != null) keep = (x, z) => rise360(layout.O, x, z); // 407 ①: the ring flat under the landmark stood back (yard360.js rise)
+  // </y360>
+  const hill = (x, z, e) => sm((e - 14) / 70) * (3 + 9 * (0.5 + 0.5 * Math.sin(x * 0.033 + 1.3) * Math.cos(z * 0.029 - 0.6))) * keep(x, z);
   const at = (e, side, s) => { const x0 = I[0] - e, x1 = I[1] + e, z0 = I[2] - e, z1 = I[3] + e;
     return side === 0 ? [x0 + (x1 - x0) * s, z0] : side === 1 ? [x1, z0 + (z1 - z0) * s] : side === 2 ? [x1 - (x1 - x0) * s, z1] : [x0, z1 - (z1 - z0) * s]; };
   const pos = [], cols = [], idx = [];
@@ -119,7 +154,16 @@ function beyond(scene, R) {
   let sd = 7; const rnd = () => (sd = sd * 16807 % 2147483647) / 2147483647, trees = [];
   for (let i = 0; i < 60; i++) { const side = rnd() * 4 | 0, e = Math.max(side === 2 ? 45 : 4, 4 + 80 * rnd() ** 1.8), [x, z] = at(e, side, rnd()), s = 1.6 + 2.2 * rnd();
     const ry = rnd() * 6.3, cl = new THREE.Color().setHSL(0, 0, 0.85 + 0.15 * rnd()).getHex(); // (drawn first, in the old order: the same trees with or without the cut below)
+    // <y360>
+    if (inFoot(layout.O, x, z, 1.2 * s)) continue; // 360: none on the landmark's footprint
+    // </y360>
     trees.push({ x, y: hill(x, z, e) - 0.1, z, s, ry, c: cl }); }
+  // <y360>
+  // 367 ①: a wood behind the landmark (the back side, 3..70 m out), in the same instanced mesh: + triangles, 0 draw calls
+  if (cut360.gx != null) for (let i = 0; i < 48; i++) { const e = 3 + 67 * rnd() ** 1.4, [x, z] = at(e, 0, 0.1 + 0.8 * rnd()), s = 2 + 2.6 * rnd();
+    if (inFoot(layout.O, x, z, 1.2 * s)) continue;
+    trees.push({ x, y: hill(x, z, e) - 0.1, z, s, ry: rnd() * 6.3, c: new THREE.Color().setHSL(0, 0, 0.85 + 0.15 * rnd()).getHex() }); }
+  // </y360>
   const tm = toyMat('#ffffff', { vertexColors: true, roughness: 0.8 }); tm.onBeforeCompile = snowTop;
   scene.add(instanced(tg, tm, trees, { cast: false, receive: false }));
 }
@@ -129,6 +173,9 @@ function nextLand(scene, O, N) {
   if (N.every((v, i) => v === O[i])) return;
   const at = [], w = N[1] - N[0], d = N[3] - N[2], n = Math.round(2 * (w + d) / 1.5);
   for (let i = 0; i < n; i++) { let s = i * 2 * (w + d) / n; const p = s < w ? [N[0] + s, N[2]] : (s -= w) < d ? [N[1], N[2] + s] : (s -= d) < w ? [N[1] - s, N[3]] : [N[0], N[3] - (s - w)];
+    // <y360>
+    if (inFoot(O, ...p, 0.4)) continue; // 360: not on the landmark's footprint
+    // </y360>
     if (Math.abs(edgeOf(O, ...p)) > 0.8) at.push(p); } // not on the frame (a side the step does not move)
   const pegs = new THREE.InstancedMesh(roundedBox(0.26, 0.6, 0.26, 0.08, 2), toyMat(WOOD, { roughness: 0.7 }), at.length), m4 = new THREE.Matrix4();
   at.forEach(([x, z], i) => pegs.setMatrixAt(i, m4.makeTranslation(x, layout.heightAt(x, z) + 0.26, z))); pegs.castShadow = true; scene.add(pegs);
@@ -160,6 +207,14 @@ export function buildYard(scene, ui, sunDir, level = 0, top = level) {
     shelter: [], perches: [], spawn: layout.spawn, spots: [], landing: [(O[0] + O[1]) / 2, (O[2] + O[3]) / 2 + 2],
   };
   const decor = { list: layout.decor, placeable: layout.placeable, model: decorModel, y: (x, z) => layout.heightAt(x, z) };
+  // <d348>
+  if (D348) { const w0 = ctx.walkable, s0 = ctx.spawn, p0 = decor.placeable, m0 = decor.model; // a landmark's rect (habitat.js spot.rect): walked round (in only by its gate: play.js K.lm348)
+    ctx.walkable = (x, z) => w0(x, z) && rectFree(layout.decor, x, z, 0.5);
+    ctx.pathClear = (x1, z1, x2, z2, ok = ctx.walkable) => layout.pathClear(x1, z1, x2, z2, ok);
+    ctx.spawn = () => { for (let k = 0; k < 200; k++) { const p = s0(); if (rectFree(layout.decor, p[0], p[1], 0.5)) return p; } return s0(); };
+    decor.placeable = (x, z, r, w, ov) => p0(x, z, r, w, ov) && rectFree(layout.decor, x, z, r);
+  }
+  // </d348>
   return { ctx, decor, fine: { ...fine, scatterLayer }, floor: layout.heightAt, solid: layout.occupied, update(dt, t) { fest?.update(dt, t); if (fest?.shaded()) ctx.shade = true; }, built: layout.R, unit: layout.S, mistPad: board ? 1.5 : 0,
     natives: null, grass: [], ground, paintable: layout.paintable,
     dispose() { // 135 rule 5: what this board made (the shared prop models and the meadow's base stones' geometry cache aside)

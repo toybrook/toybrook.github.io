@@ -10,7 +10,7 @@ import { UNIT, YD247 } from '../../game/data.js';
 import { under } from './fine.js';
 
 export const S = UNIT;
-export const BASE = 'board'; // release build: ?yard=meadow off (209 B) // 184 ④ Q2: the board by default; ?yard=meadow the 182 one, to compare
+export const BASE = 'board'; // 184 ④ Q2; 405: ?yard=meadow (the 182 one, to compare) gone
 const M = BASE === 'board' ? 2.5 : 15;
 export let O = rectAt('yard', 0), N = rectAt('yard', 1), R = O.map((v, i) => v + (i % 2 ? M : -M));
 

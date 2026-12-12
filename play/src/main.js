@@ -3,7 +3,7 @@ import { reportText, copyNow, placeFrom, glRebuilt } from './ui/report.js'; // f
 import { $t, LANG, LANGS, localize, ko, SEP, esc } from './i18n/i18n.js';
 import * as G from './game/game.js';
 import { HAB, outIn, habitatOf, unlockInfo, firstEgg, spotMode } from './game/rules.js';
-import { BALANCE, HABITATS, ZONES, PROPS, F170, TUT181, S186, G190, FEST } from './game/data.js';
+import { BALANCE, HABITATS, ZONES, PROPS, F170, TUT181, S186, G190, FEST, festNews as festAt } from './game/data.js';
 import { CAB_TASTE } from './game/series.js'; // 281 ②
 import { initWorldMap } from './worldmap/worldmap.js';
 import { z143on } from './habitat/zones.js'; // 145 B: the new zone cards under ?z143
@@ -16,7 +16,7 @@ import { initPhoto } from './ui/photo.js';
 import { ASSETS, DEBUG, TOSS, VERSION, FEEDBACK_URL, FEEDBACK_FIELD, RATING, PREFS, savePrefs, OFFLINE, calm, applyLook, VIEW } from './config.js';
 import { applySound, sfx, toy } from './ui/sound.js';
 import { watch, track, loaded } from './ui/stats.js';
-import { openCode } from './ui/mail.js'; // inbox 41 B 우편함
+import { openCode, initMail } from './ui/mail.js'; // inbox 41 B 우편함
 import { initAttend, todayRow, takeToday, weekOn, weekCells } from './ui/attend.js'; // inbox 41 C 출석부
 import './ui/first.js'; // inbox 41 D 첫날 할 일
 import { initEvent } from './ui/event.js'; // 15-1 계절 이벤트
@@ -114,7 +114,7 @@ const ui = {
     const c = document.createElement('canvas'), g = c.getContext('webgl2') || c.getContext('webgl'); if (!g || g.isContextLost()) return glFail('no context');
     g.getExtension('WEBGL_lose_context')?.loseContext(); redo(id); built[id]?.then(glRebuilt, glFail); },
   onDig: () => { const id = G.dig(); if (id) toast($t('화석을 발견했어요! {0} · 꾸미기 › 선물에 넣어 두었어요', PROPS.find(p => p.id === id).name), 2800, true); return id; }, // 14-3 화석 발굴
-  onPile: () => { const n = G.tapPile(), L = n && G.event(); if (n) toast($t('눈더미에서 {0} {1} {2}개!', L.e.coin.icon, L.e.coin.name, n), 2200, true); return n; }, // 15-2 첫눈; 238 E2 the festival's unlit lantern
+  onPile: () => { const n = G.tapPile(), L = n && G.event(); if (n) toast($t(L.e.own ? '꺼진 등을 켰어요! {0} {1} {2}개' : '눈더미에서 {0} {1} {2}개!', L.e.coin.icon, L.e.coin.name, n), 2200, true); return n; }, // 15-2 첫눈; 238 E2 the festival's unlit lantern
   hello: (x, y) => heart(x, y), // inbox 64-A: the first friend's hop
   skyNow, onStar, // 16-2 특별한 하늘 (ui/sky.js)
   onMyth, // 14-1 the meadow's fire prints, hoofprints, altar and 신수 tapped (ui/myth.js)
@@ -150,7 +150,7 @@ const build = (id, opt) => { lv[id] = G.S.expand[id] || 0; return new Promise(r 
 const firstHere = id => code().then(() => new Promise(done => {
   const L = $('loading'), b = L.querySelector('.lfirst'), say = L.firstChild, off = () => document.body.classList.remove('building');
   document.body.classList.add('building');
-  say.textContent = $t('첫 알이에요! 눌러서 부화해 보세요'); b.hidden = false; b.focus?.();
+  say.textContent = $t('첫 알이에요! 눌러서 부화해 보세요'); b.hidden = false; b.focus?.(); // 410: the fonts no longer here (405 (나)): they went with the tap and raced the friend's model (card 0.5 s later); nest.js asks for them once the card is up
   if (F170 && eggTap) setTimeout(() => b.onclick?.(), 300); // 170 A: tapped while it was coming: cracked as soon as it can be
   b.onclick = () => { b.onclick = null; b.hidden = true; eggTap = true; /* cracked: later taps say nothing */ say.textContent = ''; play.firstEgg(id, () => { say.textContent = $t('서식지 불러오는 중…'); done(); }, () => (built[id] ??= build(id)).then(off, off)); };
 }), () => {});
@@ -169,7 +169,9 @@ function moved(then) {
   ok.textContent = $t('알겠어요'); ok.onclick = () => { el.remove(); then(); firstDone(); }; // 돌아왔어요 waited for it (away; and for 194's card, if then() put it up)
   $('habitat').append(el); sfx('level');
 }
+let late = null; // 440: a window still on its way (its code loading on a slow phone: opening() below); a habitat entered drops it
 async function enter(id) {
+  late = null;
   // 257 B: a habitat still to load comes in at once under its cover (#loading, style.css): no .6 s map fade and no 토이브룩 (boot) fade, which stall under the load and let the map labels show through (under 170 the cover is the same still)
   const now = !built[id] && !hab.classList.contains('now'); if (now) { world.classList.add('now'); hab.classList.add('now'); $('boot')?.remove(); }
   cur = id; world.classList.add('hidden'); hab.classList.remove('hidden');
@@ -188,7 +190,7 @@ async function enter(id) {
   if (!SEE) artPlace(id); // 17-2: the 작품 made while away, on this board's empty ground
   await api.warm().catch(() => {}); loadBar(false); const n194 = () => { if (G.S.note194 && spotMode(id) && !SEE && cur === id) note194(); }; if (S186 && G.S.flags.mv214 && !SEE && cur === id) moved(n194); else { n194(); firstDone(); } if (id === 'yard') yard281(); idle(mapUp); return true; // 194 0-5 // 168: shaders made ahead or not, the curtain lifts (style.css hides the buttons while it shows); 202: these two were inside the comment since 168
 }
-const mapUi = initWorldMap(world, { enter });
+const mapUi = initWorldMap(world, { enter, opening: p => opening(p) }); // 440: the 「나의 뜰」 sheet's code comes late
 G.on(ev => { if (ev.some(e => e.type === 'unlock' || e.type === 'reset')) mapUi.refresh(); });
 // 21-3b 땅 넓히기 (or a new game: back to the first board): a built habitat is built again at its step. On screen, a cloud
 // covers the change; the new board starts from the old view and glides out while the mist on the bought band draws back.
@@ -248,6 +250,18 @@ G.on(ev => {
 });
 // 26-3 그래픽 품질 changed: the habitat on screen is built again now (under the cloud), the others when next entered
 const redo = id => { if (id === cur) rebuild(id); else if (built[id]) { const p = built[id]; delete built[id]; p.then(a => a.dispose(), () => {}); } }, regfx = () => Object.keys(built).forEach(redo);
+// <y360>
+// 360 (?y360) 나의 뜰 테마 랜드마크: what stands behind the yard's land (habitat/yard360.js asks site; a tap on it opens 꾸미기 「테마」).
+// A theme picked or a landmark stood: the yard built again (the fence's gap moves with the gate), 꾸미기 closed over the old board
+// and opened again on the new one. A stage up: a note (design 4.4); a b3 one given: a second
+import { Y360, LMS } from './game/data.js';
+if (Y360) { ui.y360 = { site: G.site360, tap: () => import('./ui/decor.js').then(D => D.decorTab('theme')) };
+  G.on(ev => { const nm = id => LMS.find(l => l.id === id)?.name ?? '';
+    if (ev.some(e => e.type === 'yd360') && cur !== 'yard') redo('yard'); // 361: another yard picked on the map: the old board goes now, enter builds the new
+    else if (ev.some(e => e.type === 'yd360')) import('./ui/decor.js').then(D => { const on = !$('decor').hidden; D.closeDecor(); if (ev.some(e => e.go)) built.yard?.then(o => { o.pose = () => null; }, () => {}); /* 361: another yard starts at its own view, not this one's camera (its bounds differ) */ redo('yard'); if (on) built.yard?.then(() => D.decorTab('theme'), () => {}); });
+    for (const e of ev) if (e.type === 'lm360') { sfx('level'); toast($t('{0}{이/가} {1}단계가 됐어요', nm(e.id), e.to), 2600, true);
+      if (e.got.length) setTimeout(() => toast($t('새 랜드마크: {0} · 꾸미기 「테마」의 바꿔 세우기에서 골라요', e.got.map(nm).join(', ')), 3200, true), 2800); } }); }
+// </y360>
 // inbox 53: no new GL context either (the GPU gone for the page): a short note and a reload (the save is kept on every change)
 const glFail = e => { console.warn('rebuild', e); if ($('glFail')) return; const el = document.createElement('section'); el.id = 'glFail'; el.className = 'intro pop'; el.setAttribute('aria-label', $t('다시 불러오기'));
   el.innerHTML = $t('<div><h2>화면을 다시 그리지 못했어요</h2><p>모은 동물과 꾸미기는 저장돼 있어요.</p><button>다시 불러오기</button></div>'); el.querySelector('button').onclick = () => location.reload(); $('stage').append(el); };
@@ -258,6 +272,10 @@ $('back').onclick = () => { mapUp(); snap.leave(); hab.classList.add('hidden'); 
 
 // 74: one button (the habitat's name, ‹) back to the world map; the map moves between habitats
 $('habName').onclick = () => $('back').click();
+// <y360>
+// 361 (design 5.3): in the yard the name chip opens the 「나의 뜰」 sheet (another yard, or 지도로: the map as the chip did)
+if (Y360 && !SEE) $('habName').onclick = () => cur === 'yard' ? opening(import('./ui/yard360.js').then(U => () => U.yards(null, () => $('back').click()))) : $('back').click(); // 440: as the map's spot (opening)
+// </y360>
 if (SEE) { // 69-4: only the sender's habitat; back (‹, Esc, the phone's back) is 「내 정원으로」. Taps follow a friend, nothing more
   $('back').onclick = () => location.replace(location.pathname + location.search); seeBar(SEE);
   Object.assign(ui, { onTap() {}, onCarry() {}, scene() {}, note() {}, cramped() {}, onDig: () => null, onPile: () => 0, onHome() {}, onGuestMove() {}, onArt() {}, onWalk() {}, onWild() {} });
@@ -266,16 +284,24 @@ if (SEE) { // 69-4: only the sender's habitat; back (‹, Esc, the phone's back)
 // inbox 20 C9: Esc (PC) and the phone's back button close the window on top first, then leave the habitat for the map.
 // One history entry stands for "there is something to close" (a window, or a habitat on screen); back uses it up.
 const leaveHab = () => { if (!cur) return false; $('back').click(); return true; };
-addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && !closeTop()) leaveHab(); });
+// 440: one back (Esc) also drops a window still on its way (opening): it never comes up
+const backOne = () => closeTop() || (late ? (late = null, true) : leaveHab());
+addEventListener('keydown', e => { if (e.key === 'Escape' && !e.repeat && backOne()) setTimeout(guard, 50); }); // 440 검수 1: a dropped opening leaves no entry behind
 let skipPop = false; // 174 앱인토스: no history entries at all (the checklist bars history tricks); src/toss.js takes the phone's back (backEvent)
 const guard = () => { if (TOSS) return;
-  const deep = !!cur || !!topWindow();
+  const deep = !!cur || !!topWindow() || !!late;
   if (deep && !history.state?.th) history.pushState({ th: 1 }, '');
   else if (!deep && history.state?.th && !skipPop) { skipPop = true; history.back(); } // 26-8: one back at a time (back is async; two events in a row asked twice → off the page)
 };
-addEventListener('popstate', () => { if (TOSS) return; if (skipPop) { skipPop = false; return; } if (!closeTop()) leaveHab(); setTimeout(guard, 50); });
+addEventListener('popstate', () => { if (TOSS) return; if (skipPop) { skipPop = false; return guard(); } backOne(); setTimeout(guard, 50); }); // 440: a window that opened while that back was on its way gets its entry
 document.addEventListener('click', () => setTimeout(guard, 50), true);
 G.on(() => guard());
+// 440: a window opened from a tap whose code is still loading (p: its code, then the function that opens it) holds its history entry from the tap,
+// not from when it shows (the click's 50 ms guard came before it on a slow phone: the phone's back left the page). A back before it shows drops it
+const opening = p => { const t = late = {}; guard(); return p.then(f => { if (late === t) { late = null; f(); } }, e => { if (late === t) late = null; console.warn('opening', e); }).finally(guard); }; // 검수 2: only its code not coming is quiet (the window's own error still reported)
+// 440: a window that opens late (its code still loading on a slow phone: 나의 뜰 sheet; a timer) came after the click's 50 ms guard: no entry,
+// the phone's back left the page. Any window that shows gets its entry (push only: with an entry there, nothing to do; taking it back stays with guard above)
+if (!TOSS) new MutationObserver(() => { if (!history.state?.th) guard(); }).observe(document.body, { subtree: true, childList: true, attributes: true, attributeFilter: ['hidden', 'class', 'data-lock'] });
 
 // 20-1 open beta: the intro card once (flags.betaIntro); the feedback form with the game's state filled in (no personal
 // data: the version, where the player is, how many animals are out there, or how many in all on the map); the rating mark once rated
@@ -283,10 +309,17 @@ const intro = $('intro'), fb = $('feedback'), rating = $('rating');
 // inbox 43: once per version on this device, also kept in the prefs (apart from the save and its tab lock); 설정 › 정보 shows it again
 intro.hidden = !!G.S.flags.betaIntro || PREFS.introAt === VERSION;
 if (intro.hidden && !G.S.flags.betaIntro) { G.flag('betaIntro'); G.flag('news', VERSION); }
-dispatchEvent(new Event('toy:first')); // 381 ①: the first screen is decided (the start card or the habitat loading) — index.html starts the ui2611 fonts (and plan 2's hand font) now, not with the page load (they slowed the last modules on 4G)
+const fontsGo = () => dispatchEvent(new Event('toy:fonts')); // 405 (나): index.html fetches the web fonts (ui2611 · hand) on this, once — a new player's start card and egg stay in the system font (on Toss 4G the fonts, ~470 KB, slowed the egg 3 s), a player back gets them at once
+dispatchEvent(new Event('toy:first')); if (!fresh) fontsGo(); else setTimeout(fontsGo, 30000); /* 405: never left without them */ // 381 ①: the first screen is decided (the start card or the habitat loading) — index.html starts the ui2611 fonts (and plan 2's hand font) now, not with the page load (they slowed the last modules on 4G)
 // 26-8 새 소식: once after VERSION changes (flags.news = the version last shown); a new player gets the intro card instead. 설정 › 다시 보기
 // 76: a player back gets it as one line of 돌아왔어요 (the whole card on a tap), not a card of its own
 const news = $('news'); news.querySelector('[data-ver]').textContent = VERSION;
+// 410 ⓑ: the 별빛 축제 line (data-fest; app · Toss builds drop it): the preview before 12-15, 「축제 중」 till 01-05, none from 01-06 (KST, data.js festNews)
+const festLi = news.querySelector('li[data-fest]'), festPre = festLi?.querySelector('span').textContent;
+// returns the line's words for the 돌아왔어요 card; in the list it hides while live if event.js's data-ev row already says the festival (410 검토: no twice)
+const festNews = () => { if (!festLi) return ''; const p = festAt(G.now()), t = p === 'live' ? $t('겨울 별빛 축제 중이에요: 1월 5일까지, 불씨를 모아 석등을 쌓고 밤하늘에 풍등을 띄워요') : p ? festPre : '';
+  festLi.querySelector('span').textContent = t || festPre; festLi.hidden = !p || p === 'live' && !!news.querySelector('li[data-ev]'); return t; };
+const openNews = () => { festNews(); news.hidden = false; };
 let newsDue = intro.hidden && G.S.flags.news !== VERSION;
 const calm214 = () => intro.hidden && news.hidden && !(S186 && G.S.flags.mv214 && cur) && !document.querySelector('#zoneCard:is(.m214,.n194)'); // 214: 돌아왔어요 also waits for the move's card (it came up over it) while a habitat is open to show it or it is up, then for 194's (enter calls firstDone when neither came)
 const firstDone = () => { if (retWait && calm214()) { retWait = false; showRet(); } }; // 자리 비운 사이 waits for these
@@ -340,11 +373,16 @@ function showRet() {
     pend && ['🐣', $t('아직 안 데려간 동물 {0}', pend), $t('결과 카드 보기'), 'pend']].filter(Boolean); // 355: hatched, its card closed unanswered (a.pending, rules.js): the nest opens on that card (nest.js resume); fixed words and a count only
   const today = G.dayOf(now); // inbox 21: the backup reminder, at most once a day
   if (BK.due(now) && G.S.flags.backupNag !== today) { rows.push(['💾', $t('백업해 두면 기기를 바꿔도 이어서 할 수 있어요'), $t('설정 › 내 저장 백업'), 'backup']); G.flag('backupNag', today); }
-  if (top) rows.push(['📰', $t('새 소식 {0}', VERSION), esc(top), 'news']); // 133: last. Opened on the older build, the new one reloads in (offline.js fresh) and this row is the only new one: the rows above stay put
+  const fest = newsDue && festNews(); // 405 ①: the 별빛 축제 preview (web only, build-web FEST_ON) its own row, under this version's
+  if (top) rows.push(['📰', $t('새 소식 {0}', VERSION), esc(top), 'news']); // 133: last (405 ①: with the festival row under it). Opened on the older build, the new one reloads in (offline.js fresh) and this row is the only new one: the rows above stay put
+  if (fest) rows.push(['<i class="fic f-lantern"></i>', $t('겨울 별빛 축제'), esc(fest), 'news']);
   ret.innerHTML = $t('<div><h2>돌아왔어요</h2><ul>{0}</ul>\n<div class="nbtns"><button class="go" data-close>확인</button></div></div>', rows.map(([i, t, sub, k]) => `<li><button data-go="${k}"${k === 'attend' ? ' class="take"' : ''}><i aria-hidden="true">${i}</i><span>${t}<small>${sub}</small></span>${k === 'attend' ? `<em class="tk">${$t('받기')}</em>` : ''}</button>${
     (k === 'attend' || k === 'd2') && wk ? weekCells() : k === 'grown' ? `<p class="minis">${grown.slice(0, 3).map(() => $t('<span><img class="b" alt="유체"><b>→</b><img alt="성체"></span>')).join('')}${grown.length > 3 ? `<b>${$t(' 외 {0}', grown.length - 3).trim()}</b>` : ''}</p>` : ''}</li>`).join(''));
   ret.dataset.wild = wn ? JSON.stringify([wn.hab, wn.at]) : ''; if (wn) G.wildSeen();
   ret.dataset.eggs = most || ''; ret.dataset.grown = grown[0] ? habitatOf(grown[0]) : ''; retGrown = grown.map(a => a.id);
+  // <y360>
+  if (Y360 && !HAB[ret.dataset.grown]) ret.dataset.grown = ''; // 361: one grown in another yard ('yard2'...: no habitat on screen): the map
+  // </y360>
   if (grown.length) code().then(() => import('./ui/thumbs.js')).then(({ figureThumb: f }) => ret.querySelectorAll('.minis > span').forEach((p, i) => { const a = grown[i], [b, c] = p.querySelectorAll('img');
     f(a.species, a.variant, a.color, a.acc, 'baby').then(u => { b.src = u; }, () => {}); f(a.species, a.variant, a.color, a.acc, 'adult').then(u => { c.src = u; }, () => {}); })).catch(() => {}); // offline: the row without them
   ret.hidden = false; if (myth) G.mythShown(); if (mn) { ret.dataset.mn = mn.id; mythNightTold(); } if (sk) retShown(sk.n); if (newsDue) { newsDue = false; G.flag('news', VERSION); }
@@ -359,7 +397,7 @@ ret.onclick = async e => {
   if (d.go == null || d.go === 'q283') { if (cur === 'yard') setTimeout(yard281); return; } // 281 ②: closed on the yard (a row that goes elsewhere: no card); 292: the q283 row is only read: the card closes
   if (d.go === 'd2') { ret.dataset.eggs = Object.keys(G.S.nests).find(h => G.S.nests[h].eggs.some(e => e.now)) || ''; d.go = 'eggs'; } // taken above (retAttend)
   if (d.go === 'backup') return BK.open();
-  if (d.go === 'news') { news.hidden = false; return; }
+  if (d.go === 'news') { openNews(); return; }
   if (d.go === 'mnight') return mythGo(ret.dataset.mn, 'win'); // 167 C: to its habitat, its window
   const home = retHome(), to = { eggs: ret.dataset.eggs || home, ready: home, pend: home, grown: ret.dataset.grown || home, cards: home, myth: 'meadow', sky: 'meadow', art: home, wild: JSON.parse(ret.dataset.wild || '[]')[0] || home }[d.go];
   // the 3D comes in under a cloud, at once: no map in between (it showed for seconds on a phone the first time); the loading bar says the rest
@@ -390,7 +428,7 @@ if (FEST && !SEE) import('./ui/fest.js').then(m => m.initFest(() => cur, () => a
 if (G190 && !SEE) import('./ui/series.js').then(m => m.useCam(() => cur && api ? [cur, ...api.camAt()] : null)); // 199 B-11 시리즈 · 의뢰 (?g190 only); 208 A: where the camera looks, for the request's 채움 / 모자람
 if (F170 && !SEE) import('./ui/first170.js'); // 170 C·D: the first day's one line and its end card
 let tut = null; if (TUT181 && !SEE) import('./ui/tut181.js').then(m => { tut = m; m.initTut(() => cur, () => api); }); // 182 ②: the 181 tutorial on the 170 flow (F170 is on with it)
-if (!SEE) { initAttend(() => cur); initEvent(() => cur, () => api, nav); initMyth(() => cur, () => api, nav); initVisit(nav); initArt({ api: () => api, cur: () => cur, back: () => { if (ret.hidden) away({}); } }); }
+if (!SEE) { initAttend(() => cur); initMail(nav, () => cur); /* 405 (397) */ initEvent(() => cur, () => api, nav); initMyth(() => cur, () => api, nav); initVisit(nav); initArt({ api: () => api, cur: () => cur, back: () => { if (ret.hidden) away({}); } }); }
 if (backTo) nav.go(backTo);
 if (!SEE) { const eggs = {}; for (const e of offline) if (e.type === 'egg') eggs[e.habitat] = (eggs[e.habitat] || 0) + 1;
   // 227 B: a page a worker served (a player back) may be an older build with a newer one on its way: offline.js first, and
@@ -439,7 +477,7 @@ rows.onclick = e => {
   if (d.act === 'help') { prefs.hidden = true; return openHelp(); } // 74: was the 「?」 button
   if (d.act === 'home') { G.flag('homeHintSeen', false); prefs.hidden = true; return toast(cur ? $t('홈 화면 안내를 다시 보여 줄게요') : $t('서식지에 들어가면 홈 화면 안내를 다시 보여 줄게요'), 2200, true); } // play.js shows it
   if (d.act === 'backup') return BK.open();
-  if (d.act === 'news') { prefs.hidden = true; news.hidden = false; return; }
+  if (d.act === 'news') { prefs.hidden = true; openNews(); return; }
   if (d.act === 'intro') { prefs.hidden = true; intro.classList.add('all'); intro.hidden = false; return; } // 264 B ⑥: with the sentences the first card leaves out
   if (d.act === 'code') { prefs.hidden = true; return openCode(); }
   if (d.act === 'desk' || d.act === 'pip') { prefs.hidden = true; const a = api; if (!a) return toast($t('서식지를 그리는 중이에요 · 조금 뒤에 다시 눌러 주세요'), 2200, true); return import('./ui/desk.js').then(m => d.act === 'pip' ? m.openPip(a) : m.deskOn(a)).catch(e => { console.warn('desk', e); toast($t('작은 창을 열지 못했어요'), 2200, true); }); } // 16-3
