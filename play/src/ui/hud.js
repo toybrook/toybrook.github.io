@@ -20,6 +20,7 @@ export function toast(text, ms = 2200, small = false) {
   toastEl.style.top = ''; // 64-A: below any top-row button it would cover (첫날 할 일, 진열장 …)
   const st = stageEl(), s = window.__stageScale || 1, sr = st.getBoundingClientRect();
   const btns = [...st.querySelectorAll('.scene:not(.hidden) button, .tip')].filter(b => shown(b) && b.offsetParent && !b.closest('.scene > section,[role=dialog]')).map(b => b.getBoundingClientRect()).filter(r => r.width && r.top < sr.top + sr.height * .4);
+  const tp = TUT228 && document.querySelector('.t2pill:not([hidden])'); if (tp?.getClientRects().length) btns.push(tp.getBoundingClientRect()); // 470: nor under the line's pill (dropped under the festival chip it covered the toast whole)
   for (let k = 0; k < 4; k++) {
     const t = toastEl.getBoundingClientRect(), b = btns.find(r => r.left < t.right && r.right > t.left && r.top < t.bottom && r.bottom > t.top); if (!b) break;
     toastEl.style.top = (b.bottom - sr.top) / s + 6 + 'px';

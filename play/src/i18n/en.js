@@ -1893,6 +1893,7 @@ export default {
  "연못 알에 두 번째 전설 6종: 흑진주 오리·에메랄드 등껍질 거북·금박 레진 수달·흑요석 백조·네온 플라밍고·문스톤 카피바라": "Six new second Legendaries in the Pond egg: Black Pearl Duck, Emerald Shell Turtle, Gold Leaf Resin Otter, Obsidian Swan, Neon Flamingo, Moonstone Capybara",
  "초원 알에 새 전설: 무지개 티타늄 말": "A new Legendary in the Meadow egg: Rainbow Titanium Horse",
  "설원 알에 새 전설: 극야 곰": "A new Legendary in the Snowfield egg: Polar Night Bear",
+ "새 판 0.88.5: 축제 예고 창을 다듬고, 위쪽 안내가 축제 표시를 가리던 것을 고쳤어요": "New in 0.88.5: the festival preview is tidier, and the hint at the top no longer covers the festival badge",
  "새 판 0.88.4: 화면 아래 안내·알림 글자가 겹쳐 보이던 곳을 고쳤어요": "New in 0.88.4: text in the hints and notices at the bottom of the screen no longer overlaps",
  "새 판 0.88.3: 화면이 손글씨 수첩 모양으로 바뀌고, 꾸미기에 겨울 마을·목장·정원·밤빛 테마와 나의 뜰 랜드마크가 생겼어요. 일본어 부화 카드의 이름 줄바꿈도 고쳤어요": "New in 0.88.3: the screens get a handwritten notebook look, and decorating adds the Winter Village, Ranch, Garden and Night lights themes with landmarks for My Yard. Names on the Japanese hatch card no longer break mid-word",
  "새 판 0.88.2: 새 부화 화면이 켜지고, 큰 단추는 한 번에 하나만 떠요. 입어 보기를 열면 동물이 바로 보여요": "New in 0.88.2: the new hatching screen is on, only one big button shows at a time, and try-on shows the friend right away",
@@ -2313,6 +2314,10 @@ export default {
  "풍등을 띄웠어요 · {0} {1}개": "A sky lantern is flying · {0} {1}",
  "둥지에서 기다리는 동물을 먼저 맞아 주세요": "Welcome the animal waiting in the nest first",
  "곧 시작": "Soon",
+ "{0}일 뒤 시작": "Starts in {0}d", // 470
+ "오늘 시작": "Starts today", // 470
+ "보상 길에서 받는 것": "Rewards on the path", // 470
+ "{0} {1}개 모으면": "at {1} {0}", // 470
  "끝났어요": "Over",
  "곧 끝나요": "Ending soon",
  "불씨": "Embers",

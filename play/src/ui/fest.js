@@ -79,6 +79,7 @@ const hours = () => { const off = -new Date(G.now()).getTimezoneOffset() - 540; 
 const left = R => { const ms = R.end - G.now(); return ms >= DAY ? $t('{0}일 남음', Math.floor(ms / DAY)) : $t('{0}시간 남음', Math.max(1, Math.ceil(ms / 3600e3))); };
 const rew = s => s.ticket ? $t('야광 교환권 1장') : s.hearts ? `♥${s.hearts}` : $t('소품 「{0}」', PROP[s.prop].name) + (s.back ? $t(' (있으면 ♥{0})', s.back) : '');
 const hint = n => n.prop ? $t('「{0}」 놓고 찍기', PROP[n.prop].name) : n.fly ? $t('풍등을 띄운 뒤 밤에 찍기') : n.date ? $t('1월 1일 낮에 찍기') : n.hab ? $t('{0}에서 밤에 찍기', HAB[n.hab].name) : n.sky === 'snow' ? $t('눈 오는 날 찍기') : $t('찍기');
+const until = t => { const a = new Date(G.now()), b = new Date(t); a.setHours(0, 0, 0, 0); b.setHours(0, 0, 0, 0); const n = Math.round((b - a) / DAY); return n > 0 ? $t('{0}일 뒤 시작', n) : $t('오늘 시작'); }; // 470 ②: days by the calendar here
 const AGAIN = $t('놓쳐도 괜찮아요. 내년 이맘때 다시 와요.'); // 8-5 복각; the design's 「주말 장터」 half waits (no market yet): 238e2.md Q
 function phase() { // { w (evWhen), R (the save's run), p: before | live | after } or null
   const w = G.S && (G.evWhen(E.id) ?? (([key, R]) => key && { key, start: R.start, end: R.end })(Object.entries(G.S.events).find(([, R]) => R.id === E.id && R.over && !R.told) ?? [])), now = G.now(); if (!w) return null; // a run ended unseen (away a week+): its end card still
@@ -93,14 +94,16 @@ const button = (text, data, off = false) => { const b = el('button', { type: 'bu
 
 function sheet(P, body, extra = []) {
   const close = button($t('닫기'), { close: '' }); close.className = 'go';
-  const head = [el('h2', {}, ...icons(`${E.icon} ${E.name}`)), el('p', { className: 'note', textContent: `${md(P.w.start)} ~ ${md(P.w.end - 1)}` + (P.p === 'live' && P.R ? ' · ' + left(P.R) : '') })];
+  const head = [el('h2', {}, ...icons(`${E.icon} ${E.name}`)), el('p', { className: 'note', textContent: `${md(P.w.start)} ~ ${md(P.w.end - 1)}` + (P.p === 'live' && P.R ? ' · ' + left(P.R) : P.p === 'before' ? ' · ' + until(P.w.start) : '') })];
   if (G.evHeld()) head.push(el('p', { className: 'note got', textContent: $t('기기의 날짜와 시간을 확인해 주세요 · 맞는 시간이 되면 이어서 모여요') }));
-  box.replaceChildren(el('div', {}, ...head, ...body, ...extra, el('p', { className: 'note', textContent: AGAIN }), el('div', { className: 'nbtns' }, close)));
+  box.replaceChildren(el('div', { className: P.p === 'before' ? 'evpre' : '' }, ...head, ...body, ...extra, ...P.p === 'before' ? [] : [el('p', { className: 'note', textContent: AGAIN })], el('div', { className: 'nbtns' }, close))); // 470 ①④: the week before, a card as tall as its lines (common.css .evpre), no 「놓쳐도」 yet
   box.dataset.step = 'win'; box.dataset.fest = '1'; box.hidden = false;
 }
 function draw() {
   const P = phase(); if (!P) { box.hidden = true; return; }
-  if (P.p === 'before') return sheet(P, [el('p', { className: 'note', textContent: $t('{0}부터 새해 첫 주까지 열려요', md(P.w.start)) }), el('p', { className: 'note', textContent: E.news })]);
+  // 470 ②③: the dates once (the head's line, 「n일 뒤 시작」 on it) and the first three things of the 보상 길 that are not ♥ (its own data, so the next festival's own)
+  if (P.p === 'before') { const pv = (E.track ?? []).filter(s => s.ticket || PROP[s.prop]).slice(0, 3); return sheet(P, [el('p', { className: 'note', textContent: E.news }), ...pv.length ? [el('h3', { textContent: $t('보상 길에서 받는 것') }),
+    el('ul', { className: 'evsoon' }, ...pv.map(s => row(s.ticket ? '✨' : '', rew(s), $t('{0} {1}개 모으면', E.coin.name, s.at), null, s.prop)))] : []]); } // a festival with no such thing: no empty head
   const R = P.R;
   if (P.p === 'after' || !R) return sheet(P, R ? [el('p', { className: 'note', textContent: $t('축제가 끝났어요 · 모은 {0} {1}개 · 보상 길 {2}/{3}칸', E.coin.name, R.got, R.step, E.track.length) }),
     ...R.tkPaid ? [el('p', { className: 'note got', textContent: $t('쓰지 않은 교환권 → ♥{0}', R.tkPaid) })] : []] : [el('p', { className: 'note', textContent: P.p === 'live' ? $t('곧 이어서 열려요') : $t('축제가 끝났어요') })]);

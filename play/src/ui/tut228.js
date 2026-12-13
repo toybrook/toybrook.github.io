@@ -182,15 +182,20 @@ export function draw(o) {
   body.classList.toggle('t2lead', on);
   pill.hidden = !(on || mini) || document.hidden || body.classList.contains('photo') || !!W && !W.matches('#nest, #decor, .tip, #n170'); // a window over the screen: its own head stays clear
   pill.classList.toggle('mini', mini);
-  if (pill.hidden) { board.hidden = true; ask.hidden ||= !fin; return; }
-  const tp = q('.tip'); let py = ''; if (vis(tp)) { pill.style.top = ''; const a = pill.getBoundingClientRect(), b = tp.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top) py = Math.round(b.bottom + 8) + 'px'; } // 258 B 추가: a hud tip card (자라기 …) up top: the line under it, not on its lines
-  // 339 ⑦: the line not over the level chip's 「· 다음까지 n%」: under the chip when they meet
-  if (!py && vis($('lvPill'))) { pill.style.top = ''; const a = pill.getBoundingClientRect(), b = $('lvPill').getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top && b.left < a.right && b.right > a.left) py = Math.round(b.bottom + 6) + 'px'; }
-  if (pill.style.top !== py) pill.style.top = py;
-  const next = nextRow(S), t = lead ? o.line : mini ? '' : next ? $t('다음: {0}', ROW[next]) : '';
+  if (pill.hidden) { const c = q('.chips382'); if (c) c.style.marginTop = ''; /* 470 rv2: a chip pushed under the line comes back up */ board.hidden = true; ask.hidden ||= !fin; return; }
+  const next = nextRow(S), t = lead ? o.line : mini ? '' : next ? $t('다음: {0}', ROW[next]) : ''; // 470 rv3: the words first, then the measures (a line grown to two rows measured at its own height)
   if (lab.textContent !== t) { lab.textContent = t; pill.classList.remove('turn'); void pill.offsetWidth; pill.classList.add('turn'); }
   const row = lead ? o.late && o.line === ROW[ROWOF[o.late]] && ROWOF[o.late] : !mini && next; // 461: the row the words name (a guide's own step words name none; mini has no words: the board's)
   sm.textContent = inPill || (o?.key ? '' : row ? cnt(S, row) : `${got(S)}/${rows().length}`); // 461: beside a row's words its own count; else (mini, all waiting, a guide's own words like 이정표): the board's
+  const tp = q('.tip'); let py = ''; if (vis(tp)) { pill.style.top = ''; const a = pill.getBoundingClientRect(), b = tp.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top) py = Math.round(b.bottom + 8) + 'px'; } // 258 B 추가: a hud tip card (자라기 …) up top: the line under it, not on its lines
+  // 339 ⑦: the line not over the level chip's 「· 다음까지 n%」: under the chip when they meet
+  // 470: nor over the festival chips (.evpill 「곧 시작」: 0.88.4 ja 360 covered it, a tap there opened the board): under the lowest one it meets
+  if (!py) { pill.style.top = ''; const a = pill.getBoundingClientRect(); let y = 0;
+    for (const e of [$('lvPill'), ...document.querySelectorAll('.evpill')]) { if (!vis(e)) continue; const b = e.getBoundingClientRect(), h = document.elementFromPoint((b.left + b.right) / 2, (b.top + b.bottom) / 2); if (h && !e.contains(h) && !pill.contains(h)) continue; /* under a window (#nest …): nothing to clear */ if (b.top < a.bottom && b.bottom > a.top && b.left < a.right && b.right > a.left) y = Math.max(y, Math.round(b.bottom + 6)); }
+    if (y) py = y + 'px'; }
+  if (pill.style.top !== py) pill.style.top = py;
+  const ch = q('.chips382'); if (ch) { ch.style.marginTop = ''; if (py && vis(ch)) { const a = pill.getBoundingClientRect(), b = ch.getBoundingClientRect(); if (b.top < a.bottom + 6 && b.bottom > a.top && b.left < a.right && b.right > a.left) ch.style.marginTop = (a.bottom + 6 - b.top) / (window.__stageScale || 1) + 'px'; } } // 470: the hud chips (top 150) under the pill when it is down (320 l)
+  const to = $('toast'); if (to?.classList.contains('on')) { const a = pill.getBoundingClientRect(), b = to.getBoundingClientRect(), y0 = a.bottom + 6, c = ch && vis(ch) && ch.getBoundingClientRect(); if (b.top < a.bottom && b.bottom > a.top && b.left < a.right && b.right > a.left) to.style.top = ((c && c.top < y0 + b.height && c.bottom > y0 && c.left < b.right && c.right > b.left ? c.bottom + 6 : y0) - $('stage').getBoundingClientRect().top) / (window.__stageScale || 1) + 'px'; } // 470: a toast up before the pill dropped (load) goes under it too
   const n = o?.key ? R.STEPS181.length : 0, at = o?.key ? R.STEPS181.indexOf(o.key) : -1;
   if (dots.childElementCount !== n || dots.dataset.at !== String(at)) { dots.textContent = ''; dots.dataset.at = at; for (let i = 0; i < n; i++) dots.append(el('i', i < at ? 'on' : i === at ? 'now' : '')); }
   if (!board.hidden) { tags(); under(board); }
