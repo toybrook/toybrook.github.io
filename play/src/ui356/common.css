@@ -42,7 +42,7 @@
 :root[data-ui356] .nestbtn i{display:grid;place-items:center;padding:0;line-height:1;font-style:normal}
 :root[data-ui356] .nestbtn i[hidden]{display:none}
 :root[data-ui356] .npill{gap:8px}
-:root[data-ui356]:lang(ja) .npill{gap:4px}
+:root[data-ui356] body:not(.evtrying) #nestPill:not([hidden])~.next170{bottom:calc(110px + var(--sa-b))} :root[data-ui356]:lang(ja) .npill{gap:4px}
 :root[data-ui356]:lang(ja) .npill :is(.u26go,.u26time,.back){font-size:calc(12px*var(--fs))}
 :root[data-ui356] .npill :is(.u26go,.u26time,.back){position:relative;height:30px;min-height:30px;padding:0 10px;gap:4px;border-radius:0;box-shadow:none;-webkit-backdrop-filter:none;backdrop-filter:none;font-size:calc(13.5px*var(--fs))}
 :root[data-ui356] .npill .u26time{height:23px;min-height:23px;padding:0 7px 0 4px;font-size:calc(13px*var(--fs))}

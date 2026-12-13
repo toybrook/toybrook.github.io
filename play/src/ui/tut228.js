@@ -75,6 +75,10 @@ const TX = {
 export const tx = (c, n, h) => TX[c]?.(n, h) ?? null;
 const LINE = { hatch: $t('알 부화하기'), name: $t('이름 짓기'), pet: $t('쓰다듬기'), feed: $t('먹이 주기'), codex: $t('도감 보기'), nest: $t('다음 알 넣기'), end: $t('첫날 선물') };
 const ROW = { hatch: $t('알 3개 깨기'), prop: $t('꾸미기 자리에 소품 놓기'), photo: FIRST.tasks.find(t => t.id === 'photo').text, ...Object.fromEntries(FIRST2.tasks.map(t => [t.id, t.text])) };
+// 461 (채팅 rc459 사진 ②): the line's small count is the named row's own — 「다음: 알 3개 깨기 0/3」. It was the board's (0/7: rows
+// done of 7) beside one row's words, read as that row's. A row done in one go has no count; the board's own n/7 stays in its head
+const CNT = { hatch: S => [R.FIRST_V.hatch(S), FIRST.tasks.find(t => t.id === 'hatch').n], ser: S => [S.ser?.m1?.n || 0, 3] }; // ser: rules F2_V's 3
+const cnt = (S, id) => { const c = CNT[id]?.(S); return c ? `${R.f2Done(S, id) ? c[1] : Math.min(c[0], c[1])}/${c[1]}` : ''; }; // done (an old save's S.first.hatch, stats under 3): n/n
 const GUIDE = { hatch: 'egg', prop: 'prop', yard: 'yard', ser: 'ser', req: 'req', swap: 'swap', photo: 'photo' }, ROWOF = { egg: 'hatch', prop: 'prop', yard: 'yard', ser: 'ser', req: 'req', swap: 'swap', photo: 'photo' };
 // the line: a cell's own, else the step's (꾸미기 n/7), else the guide's row
 export function line(o, T) { return T?.[3] || (o.sub ? $t('꾸미기 {0}/{1}', o.di + 1, o.dn) : LINE[o.key] ?? ROW[ROWOF[o.late]] ?? ''); }
@@ -185,7 +189,8 @@ export function draw(o) {
   if (pill.style.top !== py) pill.style.top = py;
   const next = nextRow(S), t = lead ? o.line : mini ? '' : next ? $t('다음: {0}', ROW[next]) : '';
   if (lab.textContent !== t) { lab.textContent = t; pill.classList.remove('turn'); void pill.offsetWidth; pill.classList.add('turn'); }
-  sm.textContent = inPill || (o?.key ? '' : `${got(S)}/${rows().length}`);
+  const row = lead ? o.late && o.line === ROW[ROWOF[o.late]] && ROWOF[o.late] : !mini && next; // 461: the row the words name (a guide's own step words name none; mini has no words: the board's)
+  sm.textContent = inPill || (o?.key ? '' : row ? cnt(S, row) : `${got(S)}/${rows().length}`); // 461: beside a row's words its own count; else (mini, all waiting, a guide's own words like 이정표): the board's
   const n = o?.key ? R.STEPS181.length : 0, at = o?.key ? R.STEPS181.indexOf(o.key) : -1;
   if (dots.childElementCount !== n || dots.dataset.at !== String(at)) { dots.textContent = ''; dots.dataset.at = at; for (let i = 0; i < n; i++) dots.append(el('i', i < at ? 'on' : i === at ? 'now' : '')); }
   if (!board.hidden) { tags(); under(board); }

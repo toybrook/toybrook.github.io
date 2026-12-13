@@ -14,7 +14,7 @@ const W = {
     res: '{0}마리가 나왔어요', out: '{0}에 나왔어요', kept: '보관함에서 기다려요', ok: '좋아요', filt: '필터', swapQ: '{0} · {1} 칸을 토큰 {2}개로 교환할까요? 둥지의 선물 알로 와요', swapOk: '교환', hatchT: '부화 {0}', nextT: '다음 알 {0}' },
   en: { lv: 'Lv {1} · {0}% to next', go1: 'Hatch {0} now', all: '{0} left · Hatch all', cell: 'New in Collection', find: 'Search by name or species', findL: 'Find a friend',
     res: '{0} hatched', out: 'Out in {0}', kept: 'Waiting in Storage', ok: 'Nice', filt: 'Filter', swapQ: 'Swap {2} tokens for a {1} spot in {0}? It comes as a gift egg in the nest', swapOk: 'Swap', hatchT: 'Hatch {0}', nextT: 'Next egg {0}' },
-  ja: { lv: 'Lv {1} · 次まで{0}%', go1: 'たまご{0}個 すぐふ化', all: 'のこり{0} · ぜんぶふ化', cell: '図鑑に新登録', find: '名前や種類でさがす', findL: 'ともだちをさがす',
+  ja: { lv: 'Lv {1} · 次まで{0}%', go1: 'たまご{0}こ すぐふ化', all: 'のこり{0} · ぜんぶふ化', cell: '図鑑に新登録', find: '名前や種類でさがす', findL: 'ともだちをさがす',
     res: '{0}ひき うまれたよ', out: '{0}に出たよ', kept: 'ほかんこで待っているよ', ok: 'いいね', filt: 'しぼりこみ', swapQ: '{0}の{1}のマスを トークン{2}個で交換する？ 巣のプレゼントのたまごで届くよ', swapOk: '交換', hatchT: 'ふ化 {0}', nextT: 'つぎのたまご {0}' },
 }[LANG] || {};
 const w = (k, ...a) => (W[k] ?? '').replace(/\{(\d)\}/g, (_, i) => a[i]);
