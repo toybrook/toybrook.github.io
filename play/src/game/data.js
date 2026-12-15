@@ -1392,7 +1392,7 @@ if (FEST) PROPS.push(...[
   // 254 B: the rest of 등불 마을 (E-11 「나머지」, the ?x230 drafts p033 ... p044) put in for the festival, sold in its shop (no block 놀이방)
   ['tm_stall', '야시장 좌판', 'p033', 1.0, 1], ['tm_drum', '큰 북', 'p035', 0.6], ['tm_moongate', '달 문', 'p040', 1.35], ['tm_board', '알림 판', 'p042', 0.6], ['tm_tops', '팽이 판', 'p043', 0.8],
   ['tm_shadow', '그림자 놀이 막', 'p034', 0.85, 1], ['tm_wishtree', '소원 쪽지 나무', 'p036', 0.9], ['tm_cricket', '귀뚜라미 집', 'p041', 0.3], ['tm_goldfish', '태엽 금붕어 대야', 'p044', 0.55],
-].map(([id, name, as, r, light]) => ({ id, name: $t(name), as, price: 0, r, ...light && { light: true }, ...as === 'icelamp' && { k: 2.7 }, gift: $t('겨울 별빛 축제'), ev: 'lantern' })));
+].map(([id, name, as, r, light]) => ({ id, name: $t(name), as, price: 0, r, ...light && { light: true }, ...as === 'icelamp' && { k: 2.7 }, ...id === 'ev_lanterntower' && { k: 1.8 }, gift: $t('겨울 별빛 축제'), ev: 'lantern' }))); // 501 ②: the 석등 x1.8 (its model, r 0.75 → 1.35 as stood on, bodies: sizeF k; 500 photo, about a horse's height)
 // </fest243>
 // 66-1 손님 선물 (guests-data.js GUEST_PROPS): only from a guest's 대만족; drawn with an existing prop's model (as), its size and light
 for (const g of GUEST_PROPS) { const A = PROPS.find(p => p.id === g.as);

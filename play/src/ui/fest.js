@@ -22,12 +22,13 @@ let at = () => null, hab = () => null, tab = 'do', quiet = 0, stepWas = null, pi
 
 // the 3D bits handed to the habitat (habitat.js kit): free() their own geometries (the materials are props.js's shared ones)
 const free = o => o.traverse(m => { if (m.isMesh && !m.userData.keep) m.geometry.dispose(); m.userData.mats?.forEach(x => x.dispose()); }); // keep: 415 the 풍등's shared parts; mats: 418 burst's own
-const KIT = { free, puff: '#ffd08a', act: 'rest',
+const TK = () => PROP[E.build.prop]?.k || 1; // 501 ②: the 석등's own growth (data.js PROPS k 1.8)
+const KIT = { free, puff: '#ffd08a', act: 'rest', get r() { return PROP[E.build.prop].r * TK(); }, // r: the site's spot as the built prop stands (habitat.js snowman)
   pile() { const g = new THREE.Group(); // a 꺼진 등: a low post with a paper lantern hanging dark (no glow till it is lit: a tap)
     part(g, new THREE.CylinderGeometry(0.05, 0.06, 0.9, 8), '#6b4a33', 0, 0.45, 0); part(g, new THREE.BoxGeometry(0.42, 0.05, 0.05), '#6b4a33', 0.16, 0.88, 0);
     part(g, lathe([[0, -0.32], [0.1, -0.32], [0.17, -0.26], [0.2, -0.16], [0.17, -0.06], [0.1, 0], [0, 0]], 14), '#b9a58c', 0.3, 0.84, 0);
     g.scale.setScalar(1.6); return bake(g); },
-  stage: n => bake(B230.p039(n)), // 1 the foot to the 상대석, 2 + the 화사석 and its light, 3 + the roof and 보주 (then the prop, saved)
+  stage: n => { const o = bake(B230.p039(n)); o.scale.multiplyScalar(TK()); return o; }, // 501 ②: each stage x the prop's k (no jump at the 3rd tap); 1 the foot to the 상대석, 2 + the 화사석 and its light, 3 + the roof and 보주 (then the prop, saved)
   lamp() { // 415 ①③: a paper 풍등, one smooth round body wide at the top and open below (243 A's square box with bamboo rods read
     // as a crate), its paper lit warm from the mouth up — a little by day (paper colour), bright by night — and a soft halo at the mouth,
     // faint by day too. Height 1, its middle at 0 (habitat.js skyLamps scales it). The parts are shared by every 풍등 (lampParts)

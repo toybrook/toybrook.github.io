@@ -95,6 +95,7 @@ export function newGame(now) {
   S.nests[first.id] = { t: now, eggs: Array.from({ length: B.nest.start }, () => egg(S, first.nest, B.nest.startRarity)) };
   S.guests = guestsBlank(S); // 66-1
   S.flags.q283 = 2; // 292: a new game never held 페이퍼 퀼링 (fromSave)
+  S.flags.lt501 = 1; // 501 review 2: a new game builds its 석등 at r 1.35 already (no refit)
   return S;
 }
 
@@ -128,7 +129,7 @@ export function fromSave(raw, now) {
   if (raw?.layoutUndo) try { const o = scrub(JSON.parse(snap)); if (!Array.isArray(o?.p)) throw 0; raw.layoutUndo.snap = JSON.stringify(o); } catch { delete raw.layoutUndo; }
   if (!raw || typeof raw !== 'object' || !(raw.schemaVersion >= 1) || raw.schemaVersion > SCHEMA_VERSION) return null;
   try {
-    const T = newGame(now), S = { ...T }; delete T.flags.s186; delete T.flags.sp194; // 214: s186 only from the save (a new game's is born with it); 218-5f: sp194 too (a new game skips the 9-1 migration)
+    const T = newGame(now), S = { ...T }; delete T.flags.s186; delete T.flags.sp194; delete T.flags.lt501; // 501 review 2: lt501 only from the save too; 214: s186 only from the save (a new game's is born with it); 218-5f: sp194 too (a new game skips the 9-1 migration)
     for (const [k, v] of Object.entries(raw)) if (!(k in T) || T[k] === null || shape(v) === shape(T[k])) S[k] = v;
     S.animals = S.animals.filter(isObj); S.props = S.props.filter(isObj);
     for (const [h, n] of Object.entries(S.nests)) if (!isObj(n) || !Array.isArray(n.eggs)) delete S.nests[h]; else n.eggs = n.eggs.filter(isObj); // advance lays it again
@@ -145,6 +146,7 @@ export function fromSave(raw, now) {
     { const m = S.flags.mv214; if (!(isObj(m) && Number.isInteger(m.n) && m.n >= 0 && m.n < 1e6)) delete S.flags.mv214; else S.flags.mv214 = { n: m.n }; } // 229 E ①: from a save, only { n } (a whole count)
     if (S186) { const moved = !raw.flags?.s186; to186(S); to194(S); const n = to203(S); // 194 0-2, 0-5; 203 D4
       if (moved) S.flags.mv214 = { n }; } // 214 (229 E ① saved): the first open with ?rc200 of a save from before it: main.js says what changed, once (it clears the flag as the card shows; the next open has s186)
+    toLt501(S); // 501 ②: the 석등 grew x1.8
     { const num = (v, lo, hi) => Number.isFinite(v) ? Math.min(hi, Math.max(lo, v)) : lo; // 143 C (135 audit): outside numbers in range; a save the game wrote keeps its own
       S.hearts = num(S.hearts, 0, 1e9); S.xp = num(S.xp, 0, 1e9); S.lv = Math.floor(num(S.lv, 1, 1e6));
       let top = 0; const ids = v => { if (Array.isArray(v)) v.forEach(ids); else if (isObj(v)) for (const [k, x] of Object.entries(v)) if ((k === 'id' || k === 'uid') && Number.isInteger(x)) top = Math.max(top, x); else ids(x); };
@@ -925,6 +927,9 @@ export function setLayout(S, habId, snap) {
 // 194 0-2 9-2 (?s186 trial): the size table grew props and natives, so they may overlap now: each habitat with any placed is
 // refit on its next visit (habitat.js refit -> plan186). flags.s186: once (at release this is a MIGRATIONS step)
 export function to186(S) { if (S.flags.s186) return; S.flags.s186 = 1; const h = new Set([...(Array.isArray(S.refit) ? S.refit : []), ...S.props.filter(p => p.placed && p.hab).map(p => p.hab)].filter(x => typeof x === 'string')); if (h.size) S.refit = [...h]; } // review: a bad refit / hab from a save does not throw
+// 501 ② (review 1): the 석등 (ev_lanterntower, PROPS k 1.8) stands on r 1.35 now, not 0.75: a habitat with one built (0.88.5 / 0.88.6) is refit
+// once on its next visit (habitat.js refit: what no longer fits moves to the nearest spot it fits), as to186. flags.lt501: once (501 review 2: not 나의 뜰: plan186 has no 겹쳐 놓기/돌담 위, it would move those)
+export function toLt501(S) { if (S.flags.lt501) return; S.flags.lt501 = 1; const h = new Set([...(Array.isArray(S.refit) ? S.refit : []), ...S.props.filter(p => p.placed && p.prop === 'ev_lanterntower' && p.hab !== 'yard').map(p => p.hab)].filter(x => typeof x === 'string')); if (h.size) S.refit = [...h]; }
 // 194 0-5 (?s186, decor-redesign.md 4-1·4-3·9-1): the habitats' 꾸미기 자리 (zones.js SPOTS: { id, L (the 넓히기 step it opens at), k
 // big | mid | small | water, r metres, x, z saved units, egg (「알이 놓일 점」) }). One prop a spot (p.sp its id; x, z from the spot, rot in
 // quarter turns, no size). Not on spots: rails, nature, 작품, the altar (14-1), the event snowman and what stands on another (p.on)

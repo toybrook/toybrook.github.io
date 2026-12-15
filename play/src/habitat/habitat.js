@@ -31,7 +31,7 @@ import { newPlay } from '../animals/play.js';
 import { blobSlot, ROOM } from '../animals/walk.js';
 import { landOf, tooSteep } from './land.js';
 import { mythLayer, guestLayer } from './myth.js';
-import { screenGap, nearPick } from './neartap.js'; // 499 ③
+import { boxGap, nearPick, offSpots } from './neartap.js'; // 499 ③
 import { skyLayer } from './skyfx.js';
 import { wildLayer } from './wildLayer.js';
 import { strokeOn, scBlock } from '../game/scatter.js'; // 195 B-8 1-2 (?yard; the rest: the yard's build, habitat.fine = yard/fine.js)
@@ -1115,7 +1115,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   const snowM = toyMat('#f4f7fb', { roughness: 0.85 }), ballGeo = new THREE.SphereGeometry(1, 16, 12);
   const lump = (r, x, y, z, f = 0.8) => { const m = new THREE.Mesh(ballGeo, snowM); m.scale.set(r, r * f, r); m.position.set(x, y, z); m.castShadow = true; return m; };
   const apart = (o, x, z, d) => !o || Math.hypot(x - o.position.x, z - o.position.z) > d; // the pile and the snowman's site apart
-  const spot = r => nearest((x, z) => fits({ r }, x, z) && apart(pileObj, x, z, r + 1.6) && apart(site?.obj, x, z, r + 1.6)
+  const spot = r => nearest((x, z) => fits({ r }, x, z) && apart(pileObj, x, z, r + 1.6) && apart(site?.obj, x, z, r + 1.6) && offSpots(spots, U, x, z, r) /* 501 review 1: off the 꾸미기 자리 (one put there later would stand in the x1.8 석등) */
     // <fest249> 250 B: from here to each closing mark left out of the release build (tools/build-web.mjs): the ?fest festival's own (ui/fest.js calls it)
     && (lights?.userData.at ?? []).every(([a, , b]) => Math.hypot(a - x, b - z) > r + 1.2)
     // </fest249>
@@ -1132,7 +1132,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   function pileTap() { const { x, z } = pileObj.position, k = pileObj.userData.kit, n = ui.onPile?.(); if (!n) return; /* onPile's tick may take it away already */ sfx('place'); puffs.push({ x, z, t: 0, c: k?.puff ?? '#ffffff' }); pileShow(false); gather(x, z, 3, k?.act ?? 'roll', 2); }
   function snowman(done, kit) { // done(x, z as saved) builds it (false: not)
     unkit(site?.obj);
-    const [x, z] = spot(1.3), obj = new THREE.Group(); obj.position.set(x, habitat.ctx.heightAt(x, z), z); obj.userData.kit = kit; obj.add(kit ? kit.stage(1) : lump(0.55, 0, 0, 0, 0.45)); scene.add(obj);
+    const [x, z] = spot(kit?.r ?? 1.3), obj = new THREE.Group(); obj.position.set(x, habitat.ctx.heightAt(x, z), z); obj.userData.kit = kit; obj.add(kit ? kit.stage(1) : lump(0.55, 0, 0, 0, 0.45)); scene.add(obj);
     site = { obj, x, z, n: 0, done, kit }; centre(new THREE.Vector3(x, 0, z)); puffs.push({ x, z, t: 0, c: kit?.puff ?? '#ffffff' });
   }
   function siteTap() { const s = site; s.n++; sfx('place'); puffs.push({ x: s.x, z: s.z, t: 0, c: s.kit?.puff ?? '#ffffff' });
@@ -1244,7 +1244,8 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     }
     if (fx.tap(ndc.x, ndc.y)) { sfx('place'); ui.onStar?.(e.clientX, e.clientY); return; } // 16-2 a falling star caught: 별 조각
     if (myth?.tap(ray, hit, e) || guests.some(g => g.tap(ray, hit, e))) return; // 14-1, 158
-    for (const [o, f] of [[site?.obj, siteTap], [pileObj, pileTap]]) if (o && ray.intersectObject(o, true).length) return void f(); // 15-2: tapped on purpose
+    { const [sh, f] = [[site?.obj, siteTap], [pileObj, pileTap]].map(([o, f]) => [o && ray.intersectObject(o, true).find(h => h.object.castShadow), f]).filter(([h]) => h).sort((p, q) => p[0].distance - q[0].distance)[0] ?? [];
+      if (sh && !(hit && hit.distance < sh.distance)) return void f(); } // 15-2: tapped on purpose (501: on the model, not its halo sprites (6 m wide x1.8) or ground pool, which took an animal's tap; review 1: an animal in front keeps its tap, as the toys below; review 2: of the site and the lantern the nearer)
     // 28-3: a prop that does something when tapped (props.js userData.tap), with no animal in front of it
     const toys = [...placed.values()].filter(p => p.obj.userData.tap), th = toys.length ? ray.intersectObjects(toys.map(p => p.obj), true)[0] : null;
     if (th && !(hit && hit.distance < th.distance)) { let q = th.object; while (q && !toys.some(p => p.obj === q)) q = q.parent; const p = toys.find(p => p.obj === q); if (p) { tapProp(p, shown); return; } }
@@ -1252,7 +1253,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     if (lm360?.tap(ray, hit)) return;
     // </y360>
     // 498: a near miss within NEAR px of the site's or the lantern's middle (no animal, toy or 360 spot under the finger); 499 ①: the closer of it and a near-missed animal
-    const ns = hit ? -1 : nearPick([site?.obj, pileObj].map(o => gapOf(o, e)), a ? ad : Infinity);
+    const ns = hit ? -1 : nearPick([site?.obj, pileObj].map(o => gapOf(o, e, !a)), a ? ad : Infinity);
     const t = performance.now(), dbl = lastTap && t - lastTap.t < 330 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
     lastTap = dbl ? null : { t, x: e.clientX, y: e.clientY };
     if (ns >= 0 && !dbl) return void [siteTap, pileTap][ns](); // 499 ②: one tap one stage; a quick second one is the 화면 맞춤 below, as anywhere
@@ -1267,8 +1268,14 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   // 498: the 석등 site (stage 1: ~11 px wide at the home view, 390x844) and the unlit lantern (~14 px) were hard to hit by ray alone:
   // a tap within NEAR px (as the animals' 32) of its box's middle on screen counts too
   // 499 ③: the screen numbers in neartap.js (pure, tools/check-fest.mjs tests them); here its box's middle on screen
-  const _nb = new THREE.Box3(), _nv = new THREE.Vector3();
-  const gapOf = (o, e) => !o || _nb.setFromObject(o).isEmpty() ? Infinity : screenGap(_nb.getCenter(_nv).project(camera), renderer.domElement.getBoundingClientRect(), e.clientX, e.clientY);
+  // 501: with no near-missed animal its whole box on screen (8 corners), so the x1.8 석등 stages take a near tap round their outline, not only
+  // round the middle; with one (a), its middle as in 499 (the animal's own gap is to its middle too, so a big box doesn't take the animal's taps)
+  const _nb = new THREE.Box3(), _nc = Array.from({ length: 8 }, () => new THREE.Vector3());
+  // (review 1: the box of the meshes that cast a shadow only: the 석등's halo sprites and its ground pool, 3.4~4.2 m wide x1.8, made a near tap of half the screen)
+  const solid = o => { _nb.makeEmpty(); o.updateWorldMatrix(true, true); o.traverse(m => { if (m.isMesh && m.castShadow) _nb.expandByObject(m); }); return _nb; };
+  const gapOf = (o, e, edge) => { if (!o || solid(o).isEmpty()) return Infinity; const { min: m, max: M } = _nb;
+    const pts = edge ? _nc.map((v, i) => v.set(i & 1 ? M.x : m.x, i & 2 ? M.y : m.y, i & 4 ? M.z : m.z).project(camera)) : [_nb.getCenter(_nc[0]).project(camera)];
+    return boxGap(pts, renderer.domElement.getBoundingClientRect(), e.clientX, e.clientY); };
   function actorAt(e) {
     const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
