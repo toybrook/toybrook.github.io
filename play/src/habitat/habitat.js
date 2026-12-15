@@ -31,6 +31,7 @@ import { newPlay } from '../animals/play.js';
 import { blobSlot, ROOM } from '../animals/walk.js';
 import { landOf, tooSteep } from './land.js';
 import { mythLayer, guestLayer } from './myth.js';
+import { screenGap, nearPick } from './neartap.js'; // 499 ③
 import { skyLayer } from './skyfx.js';
 import { wildLayer } from './wildLayer.js';
 import { strokeOn, scBlock } from '../game/scatter.js'; // 195 B-8 1-2 (?yard; the rest: the yard's build, habitat.fine = yard/fine.js)
@@ -1234,7 +1235,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const solo = !multi; if (--fingers <= 0) { fingers = 0; multi = false; }
     if (skipTap) { skipTap = false; return; }
     if (!solo || !downAt || Math.hypot(e.clientX - downAt[0], e.clientY - downAt[1]) > 6) return;
-    const { a, hit, shown } = actorAt(e);
+    const { a, hit, shown, ad } = actorAt(e);
     if (decorOn) { // decorate mode: a tap picks up a placed prop (22-1: or a tree, bush, rock, flowers of the board's own), animals are left alone
       if (brush !== undefined || sweepOn) return;
       if (spotHeld()) { const g = groundHit(e), s = g && freeFor(ed.P).find(s => Math.hypot(s.x * U - g.x, s.z * U - g.z) < s.r + 0.6); if (s) { moveEdit(s.x * U, s.z * U); return; } } // 194 0-5: a tap on a lit 꾸미기 자리
@@ -1250,9 +1251,12 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     // <y360>
     if (lm360?.tap(ray, hit)) return;
     // </y360>
+    // 498: a near miss within NEAR px of the site's or the lantern's middle (no animal, toy or 360 spot under the finger); 499 ①: the closer of it and a near-missed animal
+    const ns = hit ? -1 : nearPick([site?.obj, pileObj].map(o => gapOf(o, e)), a ? ad : Infinity);
     const t = performance.now(), dbl = lastTap && t - lastTap.t < 330 && Math.hypot(e.clientX - lastTap.x, e.clientY - lastTap.y) < 30;
     lastTap = dbl ? null : { t, x: e.clientX, y: e.clientY };
-    if (dbl && a) { setFocus(a); front(); return; }
+    if (ns >= 0 && !dbl) return void [siteTap, pileTap][ns](); // 499 ②: one tap one stage; a quick second one is the 화면 맞춤 below, as anywhere
+    if (dbl && a && ns < 0) { setFocus(a); front(); return; }
     if (dbl) { if (ray.ray.intersectPlane(flat, mid)) centre(mid); return; }
     if (a) { // 69-2 쓰다듬기: the spot under the finger (a near miss: no spot) is its 좋아하는 곳, 싫어하는 곳 or neither
       const m = MODELS[SP[a.rec.species]?.model]?.[a.look?.stage], hd = m?.attach?.head && [m.attach.head.p[0] * m.s, m.attach.head.p[1] * m.s];
@@ -1260,14 +1264,20 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       if (a.pat) a.pat(z); else a.poke(); pet(a); setFocus(a); ui.onTap('actor', a.rec, e.clientX, e.clientY, z && { z, part }); }
   }, sig);
   // the animal under a screen point (hit: the ray's own hit; a: that one, or on a phone's small moving targets a near miss within ~32 px)
+  // 498: the 석등 site (stage 1: ~11 px wide at the home view, 390x844) and the unlit lantern (~14 px) were hard to hit by ray alone:
+  // a tap within NEAR px (as the animals' 32) of its box's middle on screen counts too
+  // 499 ③: the screen numbers in neartap.js (pure, tools/check-fest.mjs tests them); here its box's middle on screen
+  const _nb = new THREE.Box3(), _nv = new THREE.Vector3();
+  const gapOf = (o, e) => !o || _nb.setFromObject(o).isEmpty() ? Infinity : screenGap(_nb.getCenter(_nv).project(camera), renderer.domElement.getBoundingClientRect(), e.clientX, e.clientY);
   function actorAt(e) {
     const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
     const shown = [...actors.values()].filter(a => a.obj.visible && !a.hold), hit = ray.intersectObjects(shown.map(a => a.pickTarget), true)[0];
     let o = hit?.object, a = null;
     while (o && !(a = shown.find(an => an.pickTarget === o))) o = o.parent;
-    if (!a) { let best = 32; for (const an of shown) { const [sx, sy] = project(an.obj, 0.5 * height(an)), d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < best) { best = d; a = an; } } } // inbox 42 C2: the animals x0.75: its middle, a bit wider
-    return { a, hit, shown };
+    let ad = Infinity; // 499 ①: a near miss's own px (to weigh against the site's and the lantern's)
+    if (!a) { let best = 32; for (const an of shown) { const [sx, sy] = project(an.obj, 0.5 * height(an)), d = Math.hypot(sx - e.clientX, sy - e.clientY); if (d < best) { best = d; a = an; } } if (a) ad = best; } // inbox 42 C2: the animals x0.75: its middle, a bit wider
+    return { a, hit, shown, ad };
   }
 
   // 28-3: the prop does its own part (props.js); here its sound, and for the music box the next tune (the animals near hop to it),

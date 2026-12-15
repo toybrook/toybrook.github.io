@@ -1893,6 +1893,7 @@ export default {
  "연못 알에 두 번째 전설 6종: 흑진주 오리·에메랄드 등껍질 거북·금박 레진 수달·흑요석 백조·네온 플라밍고·문스톤 카피바라": "Six new second Legendaries in the Pond egg: Black Pearl Duck, Emerald Shell Turtle, Gold Leaf Resin Otter, Obsidian Swan, Neon Flamingo, Moonstone Capybara",
  "초원 알에 새 전설: 무지개 티타늄 말": "A new Legendary in the Meadow egg: Rainbow Titanium Horse",
  "설원 알에 새 전설: 극야 곰": "A new Legendary in the Snowfield egg: Polar Night Bear",
+ "새 판 0.88.6: 축제의 석등·꺼진 등을 더 쉽게 누를 수 있게 했어요": "New in 0.88.6: the festival's stone lantern and dark lanterns are easier to tap",
  "새 판 0.88.5: 축제 예고 창을 다듬고, 위쪽 안내가 축제 표시를 가리던 것을 고쳤어요": "New in 0.88.5: the festival preview is tidier, and the hint at the top no longer covers the festival badge",
  "새 판 0.88.4: 화면 아래 안내·알림 글자가 겹쳐 보이던 곳을 고쳤어요": "New in 0.88.4: text in the hints and notices at the bottom of the screen no longer overlaps",
  "새 판 0.88.3: 화면이 손글씨 수첩 모양으로 바뀌고, 꾸미기에 겨울 마을·목장·정원·밤빛 테마와 나의 뜰 랜드마크가 생겼어요. 일본어 부화 카드의 이름 줄바꿈도 고쳤어요": "New in 0.88.3: the screens get a handwritten notebook look, and decorating adds the Winter Village, Ranch, Garden and Night lights themes with landmarks for My Yard. Names on the Japanese hatch card no longer break mid-word",
