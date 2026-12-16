@@ -911,14 +911,15 @@ export function buyBrush(S, b) {
 // 22-1 되돌리기 / 다시 하기: a habitat's layout (its props where they stand, its paint) and putting one back. A prop bought since
 // goes into storage; one sold since stays gone. Hearts never move.
 // 24-2: the 미리보기 (S.ghost) go with it.
-// 28-5: an entry is [uid, placed, x, z, rot, c, sz, on, sl] (one of 5 leaves those as they are)
-export const layoutOf = (S, habId) => JSON.stringify({ p: S.props.filter(p => p.hab === habId).map(p => [p.uid, p.placed ? 1 : 0, p.x, p.z, p.rot, p.c || 0, p.sz || 0, p.on ?? null, p.sl ?? null]), paint: S.paint[habId] || {}, g: S.ghost?.[habId] || [], ...(habId === 'yard' && { sc: S.scatter || [] }) }); // 195 B-8 1-2 sc: the yard's 흩뿌리기 (?yard)
+// 28-5: an entry is [uid, placed, x, z, rot, c, sz, on, sl, fl] (one of 5 leaves those as they are; 510: one of 9, an undo kept before, its fl)
+export const layoutOf = (S, habId) => JSON.stringify({ p: S.props.filter(p => p.hab === habId).map(p => [p.uid, p.placed ? 1 : 0, p.x, p.z, p.rot, p.c || 0, p.sz || 0, p.on ?? null, p.sl ?? null, p.fl === 1 ? 1 : 0]), paint: S.paint[habId] || {}, g: S.ghost?.[habId] || [], ...(habId === 'yard' && { sc: S.scatter || [] }) }); // 195 B-8 1-2 sc: the yard's 흩뿌리기 (?yard)
 export function setLayout(S, habId, snap) {
   const o = JSON.parse(snap), at = new Map(o.p.map(e => [e[0], e]));
   for (const p of S.props) if (p.hab === habId) {
     const e = at.get(p.uid); if (!e) { p.placed = false; continue; }
     Object.assign(p, { placed: !!e[1], x: e[2], z: e[3], rot: e[4] });
     if (e.length > 5) { Object.assign(p, { c: e[5], sz: e[6], on: e[7], sl: e[8] }); if (e[7] == null) { delete p.on; delete p.sl; } }
+    if (e.length > 9) { if (e[9] === 1) p.fl = 1; else delete p.fl; } // 510: 좌우 뒤집기 too (↶ ↷); tidy below drops one that may not flip
   }
   const pcs = {}, paint = Object.fromEntries(Object.entries(o.paint || {}).filter(([, b]) => !BRUSHES[b]?.piece || habId === 'yard' && (pcs[b] = (pcs[b] || 0) + 1) <= piecesOwned(S, b))); // 238 E1: a made-up layoutUndo gets no pieces
   S.paint = { ...S.paint, [habId]: paint }; S.ghost = { ...S.ghost, [habId]: o.g || [] };
@@ -1011,6 +1012,8 @@ export function topAt(h, k) {
 export const seatFree = (S, h, k, p) => !!PROP[h?.prop]?.top?.[k] && h.placed && !S.props.some(o => o !== p && o.placed && o.on === h.uid && o.sl === k);
 // what a save may hold (a backup code is text from outside): c and sz in range (else dropped: 0); a small prop whose prop under
 // it went (put away, sold, moved off) goes into storage; one on a prop moved (고르기, 되돌리기) stands on its spot again
+// 348 D 좌우 뒤집기: what may be mirrored (habitat.js can348 as well): not a rail, one with top spots (topAt) nor a ground stamp (510: its flowers stand on the ground)
+export const flips = P => !!P && !P.rail && !P.top && P.stamp == null;
 export function tidy(S) {
   // <d348>
   if (D348) tidySets(S); // 348 D: flags.set348 from a save, only the known set ids once each
@@ -1022,7 +1025,7 @@ export function tidy(S) {
     if (!p.placed) delete p.sp; // 194 0-5: put away, off its spot
     if (!(Number.isInteger(p.c) && p.c > 0 && p.c < (paletteOf(P)?.length ?? 0))) delete p.c;
     if (!(Number.isInteger(p.sz) && p.sz > 0 && p.sz < SIZES.length && sizable(P))) delete p.sz;
-    if (p.fl !== undefined && (p.fl !== 1 || P.rail || P.top)) delete p.fl; // fl: 1 or nothing, always (a save from a trial build keeps a 1 as it came); none on a rail or with top spots (topAt)
+    if (p.fl !== undefined && (p.fl !== 1 || !flips(P))) delete p.fl; // fl: 1 or nothing, always (a save from a trial build keeps a 1 as it came); none on a rail, with top spots (topAt) or a ground stamp (510)
     if (p.on != null && p.sz === 3) p.sz = 2; // inbox 42 F-3: 아주 크게 is too big for a top spot (it hits the next one)
     if (p.on == null && p.sl == null) { delete p.on; delete p.sl; continue; }
     const h = by.get(p.on);
@@ -1059,7 +1062,7 @@ export function importLayout(S, habId, d, fit, cell) {
     const pool = top && !seat ? [] : mine.filter(p => p.prop === it.prop && !!p.nat === nat && !used.has(p.uid)), at = { x: top?.x ?? it.x, z: top?.z ?? it.z, rot: it.rot }; // on a 미리보기: a 미리보기 too
     if (!pool.length) { if (nat) return n.nat++; ghost.push({ prop: it.prop, ...at, ...look, ...top && { y: top.y } }); if (r) rails += r; else props++; return n.ghost++; }
     const far = p => Math.hypot(p.x - it.x, p.z - it.z), p = pool.reduce((a, b) => far(b) < far(a) ? b : a);
-    used.add(p.uid); Object.assign(p, { placed: true }, at, look, seat); if (nat) n.trees++; else { if (r) rails += r; else props++; n.placed++; }
+    used.add(p.uid); Object.assign(p, { placed: true }, at, look, seat); if (!nat) { if (it.fl === 1 && flips(P)) p.fl = 1; else delete p.fl; } if (nat) n.trees++; else { if (r) rails += r; else props++; n.placed++; }
   })(d.items[k]);
   const paint = {}, pcs = {};
   for (const [key, b] of Object.entries(d.paint || {})) {

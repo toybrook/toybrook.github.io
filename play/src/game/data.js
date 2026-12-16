@@ -1891,7 +1891,7 @@ let did186 = false;
 export function apply186() { if (did186) return; did186 = true; // once: the tables are multiplied in place
   const k = Object.fromEntries(K186.match(/\S+ \S+/g).map(w => w.split(' ')));
   for (const [band, s] of Object.entries(B186)) { const l = s.split(' '); for (let i = 0; i < l.length; i += 2) { const P = PROPS.find(p => p.id === l[i]); if (!P) continue;
-    P.band = band; P.h = +l[i + 1]; if (k[P.id]) P.k = (P.k || 1) * +k[P.id]; } }
+    P.band = band; P.h = +l[i + 1]; if (k[P.id]) { P.g186 = +k[P.id]; P.k0 = P.k || 1; P.k = P.k0 * P.g186; } } } // 510 g186: its growth; 511 k0: its k before it (deco348 tierOf reads that, not k / g186: 1 ulp off)
   const of = { tree: 'tree', treefern: 'tree', snowpine: 'pine', bush: 'bush', rock: 'rock' };
   for (const N of NATURE) { const f = NAT186[of[N.id]]; if (f) { N.r *= f; N.h *= f; } }
   for (const n in NAT186) NAT_K[n] *= NAT186[n]; // meadow/props.js kit and zoneprops.js read it when they build

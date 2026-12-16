@@ -22,23 +22,23 @@ import { glowLayer } from './glow.js';
 import { loadModel, loadAcc } from '../animals/figure.js';
 import { DROP, STAGE_NAME, dropFrom } from '../animals/growth.js';
 import { SPECIES, MODELS, MYTHIC, PROPS, PAT, NATURE, BALANCE, SETS, SIZES, BRUSHES, SIZE, sizeF, paletteOf, sizable, YARD, S186, YD247 } from '../game/data.js';
-import { SP, habitatOf, known, topAt, kindName, plan186, spotMode, onSpots, spotTakes } from '../game/rules.js';
+import { SP, habitatOf, known, topAt, kindName, plan186, spotMode, onSpots, spotTakes, flips } from '../game/rules.js';
 import { QUALITY, DEBUG, PREFS, calm } from '../config.js';
 import { ambience, sfx, music, playing, hear, pet, lilies, buzz, touch } from '../ui/sound.js';
 import { tracksOf, network, railEnds, joinTurn, newTrain, moveTo, stepTrain, boardAt, TILE, CARS } from './train.js';
 import { trainModel, recolor, treeCover } from './meadow/props.js';
 import { newPlay } from '../animals/play.js';
 import { blobSlot, ROOM } from '../animals/walk.js';
-import { landOf, tooSteep } from './land.js';
+import { landOf, tooSteep, standY, childAt } from './land.js';
 import { mythLayer, guestLayer } from './myth.js';
-import { boxGap, nearPick, offSpots } from './neartap.js'; // 499 ③
+import { boxGap, nearPick, offSpots, propFirst } from './neartap.js'; // 499 ③, 506
 import { skyLayer } from './skyfx.js';
 import { wildLayer } from './wildLayer.js';
 import { strokeOn, scBlock } from '../game/scatter.js'; // 195 B-8 1-2 (?yard; the rest: the yard's build, habitat.fine = yard/fine.js)
 import { colOf, trailsOf, WILD } from '../game/wild.js';
 // <d348>
 import { D348 } from '../game/data.js'; // 348 D (?d348) 꾸미기 대개편 틀 (a trial; the build cuts every <d348> block)
-import { footOf, rectIn, rectHit, edgePts } from '../game/deco348.js';
+import { footOf as cellFoot, rectIn, rectHit, edgePts } from '../game/deco348.js'; // 508: as cellFoot (the 344 B footOf further down, a model's foot, hid it: foot348 and moveEdit's cells threw on every held prop since 0.88.1)
 import { cells as cells348, batcher as batcher348 } from './deco348.js';
 // </d348>
 // <y360>
@@ -527,11 +527,10 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const F = [...new Map(V.filter(p => p[1] < lo + 0.02).map(p => [`${Math.round(p[0] * 20)},${Math.round(p[2] * 20)}`, p])).values()]; return Object.assign(F.filter((p, i) => i % Math.ceil(F.length / 128) === 0), { h: V.length ? hi - lo : 0 }); })(); // one a 5 cm cell (a cylinder's cap repeats its middle); h: its height (0 when all of it moves: the ball)
   // 344 B: on a slope a prop stands on the lowest ground under its foot (it was the ground under its middle: the low side floated, barn 0.43),
   // sunk no deeper than a third of its height under its middle or 0.3 m for a low one (on a cliff the lowest ground buried a windmill 3.6 m, a slide's stairs 1.9 m; a shell row floated 7 cm at a third)
-  const footY = (obj, x, z, rot) => { const c = Math.cos(rot), s = Math.sin(rot), k = obj.scale.x, F = footOf(obj), y0 = D.y(x, z); let y = y0;
-    for (const [fx, , fz] of F) y = Math.min(y, D.y(x + (fx * c + fz * s) * k, z + (-fx * s + fz * c) * k)); return Math.max(y, y0 - Math.min(Math.max(F.h * k / 3, 0.3), 0.6)); }; // 344 B review M3: and never more than 0.6 m (a barn sank 2.26 m)
+  const footY = (obj, x, z, rot) => standY(footOf(obj), D.y, x, z, rot, obj.scale.x, obj.scale.z); // 344 B review M3: and never more than 0.6 m (a barn sank 2.26 m); 510: land.js, a mirrored one (scale.x < 0) as its mirror image
   const putProp = (obj, x, z, rot, P) => { obj.position.set(x, P.water || P.stamp != null ? D.y(x, z, P.water) : footY(obj, x, z, rot), z); obj.rotation.y = rot;
     if (P.stamp) for (const c of obj.children) { const u = c.userData, cx = c.position.x, cz = c.position.z; u.y0 ??= c.position.y; // 28-6: each flower or rock on the ground under it;
-      c.position.y = u.flat ? u.y0 - bump(x, z) : u.y0 + D.y(x + cx * Math.cos(rot) + cz * Math.sin(rot), z - cx * Math.sin(rot) + cz * Math.cos(rot)) - obj.position.y; } }; // flat (the dome, the water): from the ground round it
+      c.position.y = u.flat ? u.y0 - bump(x, z) : u.y0 + D.y(...childAt(cx, cz, x, z, rot, obj.scale.x, obj.scale.z)) - obj.position.y; } }; // flat (the dome, the water): from the ground round it; 510: land.js childAt, with its scale (a mirrored one)
   // 28-5: a prop's look as saved (c: its colour, sz: its size) and its size factor; the ground under what stands on top spot k of h
   const SZ = r => sizeF(r?.P ?? PR[r?.prop], r?.sz); // r: a record, or ed (its P)
   const build = (P, r) => { if (P.ring) { const g = new THREE.Group(); for (const [x, z, q] of RING) { const o = D.model('railcurve'); o.position.set(x, 0, z); o.rotation.y = q * Math.PI / 2; g.add(o); } return g; } // inbox 37 작은 고리
@@ -646,6 +645,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     for (const [uid, r] of [...want].sort(([, a], [, b]) => (a.on != null) - (b.on != null))) if (!placed.has(uid)) { // 344 B review H2: what is under first (seatY reads where it stands)
       const P = PR[r.prop], obj = build(P, r), x = r.x * U, z = r.z * U, f = SZ(r), h = r.on != null && list.find(o => o.uid === r.on);
       const wt = !h && P.small && wallTop(x, z); // 195 B-8 1-2: a small one on a 돌담 cell stands on its top (no body, no spot: the wall's spot keeps others off)
+      const fl = D348 && r.fl === 1 && flips(P) && !obj.userData.play; if (fl) obj.scale.x *= -1; // 좌우 뒤집기 before putProp: footY reads the mirrored foot (510 검수 1차); not a play prop or one with top spots (play.js W, rules.js topAt know no mirror)
       putProp(obj, x, z, r.rot, P); if (P.rail) drape(obj, P, x, z, r.rot); if (h) obj.position.y = seatY(h, r.sl); else if (wt) obj.position.y = wt; scene.add(obj);
       const bodies = h || wt ? [] : bodiesOf(P, obj, x, z, r.rot, f), un = P.open && obj.userData.under; // 28-5: one on top of another: no body, no spot of its own on the ground
       const tall = new THREE.Box3().setFromObject(obj).max.y - obj.position.y, cv = P.cover === 'side' ? { y: tall, core: P.r * f, r: Infinity, side: true } : P.cover ? { y: P.cover[0] * f, core: P.cover[1] * f, r: P.cover[2] * f } : null; // inbox 42 D (walk.js shelter)
@@ -655,7 +655,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
       const st = obj.userData.play; if (st) { Object.assign(st, { x, z, rot: r.rot, y: obj.position.y, r: P.r, ...S186 && { f } }); habitat.ctx.play.push(st); e.spot.play = st; } // 28-2 소품 쓰기 (play.js)
       if (yd) { const ov = F.OVER.has(P.id); for (const b of e.bodies) Object.assign(b, { pb: 1 }, ov && { over: 1 }); if (ov) e.spot.over = 1; } // 195 B-8 1-2 겹쳐 놓기 (fits)
       // <d348>
-      if (D348) { e.c = r.c || 0; if (r.fl === 1 && !P.top && !obj.userData.play) { e.fl = 1; obj.scale.x *= -1; } // 좌우 뒤집기 (rules.js placeProp keeps fl); not a play prop or one with top spots (play.js W, rules.js topAt know no mirror)
+      if (D348) { e.c = r.c || 0; if (fl) e.fl = 1; // 좌우 뒤집기 (rules.js placeProp keeps fl; mirrored above, before putProp)
         if (P.lm) { e.bodies.length = 0; Object.assign(e.spot, { rect: P.lm.map(k => k * U / 2 * f), rot: r.rot || 0, over: 1, open: 1 }); } } // a landmark: no crowd bodies; its rect keeps animals and props out (yard/index.js)
       // </d348>
       for (const b of e.bodies) habitat.ctx.crowd.add(b); if (!e.top) D.list.push(e.spot, ...e.more ?? []); if (e.roof) habitat.ctx.shelter.push(e.roof); placed.set(uid, e); changed = true;
@@ -866,15 +866,15 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     const obj = ed.nat ? nature.model(rec) : build(ed.P, ed), f = SZ(ed);
     if (ed.P.top) for (const o of propList) if (o.placed && o.on === ed.uid && PR[o.prop]) {
       const m = build(PR[o.prop], o), t = ed.P.top[o.sl]; if (!t) continue;
-      m.position.set(t[0], t[1], t[2]); m.rotation.y = (o.rot || 0) - (rec?.rot || 0); m.scale.multiplyScalar(1 / f); obj.add(m);
+      m.position.set(t[0], t[1], t[2]); m.rotation.y = (o.rot || 0) - (rec?.rot || 0); m.scale.multiplyScalar(1 / f); if (D348 && o.fl === 1 && flips(PR[o.prop])) m.scale.x *= -1; obj.add(m); // 510 검수 2차: one on top, flipped, stays mirrored while held
     }
     obj.traverse(o => { o.castShadow = false; }); obj.rotation.y = ed.rot; ed.obj = obj; scene.add(obj);
   }
   // <d348>
   // the held one's cells (a landmark, a big building: habitat/deco348.js), its flip (ed.fl, from the record when picked up)
-  const cells = D348 && cells348(scene, U), can348 = () => !!ed && !ed.nat && !ed.P.rail && !ed.P.top && !ed.obj?.userData.play; // flips: not a play prop or one with top spots
+  const cells = D348 && cells348(scene, U), can348 = () => !!ed && !ed.nat && flips(ed.P) && !ed.obj?.userData.play; // flips: not a play prop, one with top spots, a rail or a ground stamp (510, rules.js flips)
   if (D348) { const m0 = moveEdit, e0 = endEdit, h0 = heldModel;
-    moveEdit = (x, z) => { m0(x, z); const ft = !ed.nat && !ed.P.rail && footOf(ed.P, SZ(ed)); mark.visible = !ed.P.lm; if (ft) cells.show(ft, ed.x, mark.position.y - 0.05, ed.z, ed.rot, ed.ok); else cells.hide(); };
+    moveEdit = (x, z) => { m0(x, z); const ft = !ed.nat && !ed.P.rail && cellFoot(ed.P, SZ(ed), ed.sz); mark.visible = !ed.P.lm; if (ft) cells.show(ft, ed.x, mark.position.y - 0.05, ed.z, ed.rot, ed.ok); else cells.hide(); };
     endEdit = () => { e0(); cells.hide(); mark.visible = true; };
     heldModel = rec => { if (ed.fl == null) ed.fl = (rec ?? propList.find(p => p.uid === ed.uid))?.fl === 1 ? 1 : 0; h0(rec); if (ed.fl && !can348()) ed.fl = 0; if (ed.fl) ed.obj.scale.x *= -1; }; }
   // </d348>
@@ -926,7 +926,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   function propUnder(e) {
     const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const objs = [...placed.values()].map(p => p.obj), hit = ray.intersectObjects([...objs, ...nature.meshes], true)[0];
+    const objs = [...placed.values()].map(p => p.obj), hit = propFirst(ray.intersectObjects([...objs, ...nature.meshes], true)); // 506: not a 석등's halo or pool
     if (hit && nature.meshes.includes(hit.object)) return nature.pick(hit);
     if (hit) return [...placed].find(([, p]) => { let o = hit.object; while (o && o !== p.obj) o = o.parent; return o; })?.[0] ?? null;
     let near = null, nd = 1e9; // 194 0-1 ③: the nearest placed one whose footprint (+ 12px, 22px round at least) is under the finger
@@ -1095,7 +1095,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     decor.mode = on => { if (on) batch348.clear(); mo(on); if (!on) batch348.build([...placed.values()]); }; // 꾸미기: the models themselves (fade, taps, the held one)
     decor.confirm = () => { const fl = ed?.fl ? 1 : 0, r = cf(); if (r && !r.ring) r.fl = fl; return r; };
     decor.flip348 = () => { if (!can348()) return false; ed.fl = ed.fl ? 0 : 1; heldModel(); moveEdit(ed.x, ed.z); return true; }; // 좌우 뒤집기
-    decor.flipped348 = () => !!ed?.fl; decor.canFlip348 = can348; decor.line348 = on => { line348 = !!on; }; decor.foot348 = () => ed && !ed.nat && !ed.P.rail ? footOf(ed.P, SZ(ed)) : null; }
+    decor.flipped348 = () => !!ed?.fl; decor.canFlip348 = can348; decor.line348 = on => { line348 = !!on; }; decor.foot348 = () => ed && !ed.nat && !ed.P.rail ? cellFoot(ed.P, SZ(ed), ed.sz) : null; decor.size348 = () => ed && !ed.nat ? ed.sz : 0; } // 510 size348 (511: its size step sz, not the factor; deco348 tierOf reads the flag-off size at that step)
   // </d348>
   let puffs = [];
   const puffGeo = new THREE.SphereGeometry(0.22, 10, 8), puffMat = new THREE.MeshBasicMaterial({ color: '#f7ead2', transparent: true, depthWrite: false });

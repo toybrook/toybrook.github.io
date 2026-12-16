@@ -19,7 +19,7 @@ export function after(c) {
   if (held) { if (held.ring || held.nat) return; const P = PROP[held.prop]; if (!P) return;
     const ft = hab.decor.foot348(), sp = el.querySelector('.dinfo span');
     if (sp) { const t = sp.textContent, k = ft ? $t('{0}×{1}칸', ft[0], ft[1]) : ''; // the footprint in place of decor.js's round one (2r × 2r)
-      sp.textContent = (ft && /\d+×\d+칸/.test(t) ? t.replace(/\d+×\d+칸/, k) : t + (k ? ' · ' + k : '')) + ' · ' + $t(TIER[tierOf(P)]); }
+      sp.textContent = (ft ? [k, ...t.split(' · ').slice(1)].join(' · ') : t) + (P.stamp != null ? '' : ' · ' + $t(TIER[tierOf(P, hab.decor.size348())])); } // 512: a ground stamp (작은 언덕 ...) ends at its theme, no tier // 508: decor.js info() always puts its cell count first; the old /칸/ regex missed ja マス·en cells and showed two counts
     if (P.rail || !hab.decor.canFlip348()) return; // no flip for a play prop or one with top spots (habitat.js can348)
     const row = make('div', 'nbtns'), f = btn($t('좌우 뒤집기'), () => { hab.decor.flip348(); c.draw(); });
     f.classList.toggle('on', hab.decor.flipped348()); f.setAttribute('aria-pressed', String(hab.decor.flipped348())); row.append(f);

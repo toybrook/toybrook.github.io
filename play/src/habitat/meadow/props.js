@@ -1157,6 +1157,7 @@ export function decorModel(id) {
     part(g, new THREE.SphereGeometry(0.07, 12, 8, 0, Math.PI * 2, 0, Math.PI / 2), '#e8463c', 0.18, 0.62, 0.06);
     const N = 24, B = [], bub = new THREE.InstancedMesh(new THREE.SphereGeometry(1, 14, 10), bubbleMat(), N), m = new THREE.Matrix4(), q = new THREE.Quaternion(), v = new THREE.Vector3(), s = new THREE.Vector3();
     bub.frustumCulled = false; bub.visible = false; bub.renderOrder = 3; g.add(bub);
+    for (let i = 0; i < N; i++) bub.setMatrixAt(i, m.makeScale(0, 0, 0)); // 509: 새 InstancedMesh는 단위 행렬이라 첫 놀이 전엔 반지름 1 m 안 보이는 구가 탭(Raycaster는 visible 무시)을 가로챔. 첫 raycast가 경계 구를 반지름 0으로 캐시해 놀이 중 방울도 탭에 안 맞음(computeBoundingSphere를 다시 부르면 그 몇 초 방울이 「몸」으로 잡힘)
     let T = 0;
     g.userData.tick = t => { T = t; if (!bub.visible) return;
       for (let i = 0; i < N; i++) { const b = B[i], a = b ? t - b.t0 : -1, k = b ? Math.min(1, a / 0.25, (b.life - a) / 0.12) : 0;

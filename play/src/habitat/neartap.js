@@ -13,3 +13,11 @@ export const screenGap = (p, r, x, y) => boxGap([p], r, x, y); // one point (498
 export function nearPick(gaps, ad = Infinity) { let k = -1, best = Math.min(NEAR, ad); gaps.forEach((g, i) => { if (g < best) { best = g; k = i; } }); return k; }
 // 501 review 1: a spot (x, z metres) for a stand of radius r off every 꾸미기 자리 (sp: { x, z saved units, r metres }; U metres a unit), as habitat.js spot()
 export const offSpots = (sp, U, x, z, r) => sp.every(s => Math.hypot(s.x * U - x, s.z * U - z) > s.r + r);
+// 506: propUnder's pick of the ray's hits (near → far, as Raycaster gives them) in 꾸미기: the nearest that is not a light (lightPart: a Sprite,
+// Points or Line, or a glow mesh that casts no shadow, writes no depth and blends past Normal (1): the 석등's pool (Custom), a 모닥불 pool or a beam
+// (Additive)), so the 석등's halo sprites (7.6 m wide x1.8) and its ground pool no longer take a tap meant for a prop round it. A plain part that casts
+// no shadow still counts (a flower patch, a falls' water, the hidden tap target of a thin prop like the 하늘 망원경, 239 A: review 1 B1), and so does
+// see-through glass (온실 glassLit: Normal blending, no depth, no shadow: review 2 B1'). null: none (propUnder goes on to the footprints).
+// Not the 501/504 site rule (solidPart, isMesh && castShadow): that one boxes a site or lantern; this one picks among every placed prop and nature.
+export const lightPart = m => !m.isMesh || (!m.castShadow && m.material?.depthWrite === false && (m.material.blending ?? 1) !== 1);
+export const propFirst = hits => hits.find(h => !lightPart(h.object)) ?? null;

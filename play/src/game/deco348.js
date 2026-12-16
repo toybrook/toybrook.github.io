@@ -2,13 +2,19 @@
 // a building's square shown), landmark slots by the yard's step, the rect test animals and props keep out of, the theme set's
 // once-only reward. Left out of the build (tools/build-web.mjs); rules.js, habitat.js, yard/index.js and ui/deco348.js call it
 // from <d348> blocks only
-import { UNIT, YARD_B, SETS, PROPS } from './data.js';
+import { UNIT, SETS, PROPS, sizeF } from './data.js';
 
 const PR = Object.fromEntries(PROPS.map(p => [p.id, p]));
 // landmark > building > prop; the ground tier (tiles, paths, fences) is 땅 칠하기's brushes
 export const TIER = { landmark: '랜드마크', building: '큰 건물', prop: '장식 소품', ground: '바닥·길·울타리' };
-export const tierOf = P => P.lm ? 'landmark' : P.r >= 2 || YARD_B.bigIds.includes(P.id) ? 'building' : 'prop';
-export const footOf = (P, f = 1) => { if (P.lm) return P.lm; if (tierOf(P) !== 'building') return null; const n = Math.ceil(2 * P.r * f / UNIT); return [n, n]; };
+// 510: by its size as built (f: sizeF, its k and the size picked; 2r f 4 m or more), not the bare r or YARD_B.bigIds (those count triangles):
+// 풍차 (r 1.5 x k 2.25) a building, 피크닉 매트 (r 1.3) a prop. ?s186 (the release build): at the size the flag-off build gives at that size step sz
+// (without its growth, data.js g186, and without its band cap), so the tier is the same with or without the flag at every sz (with the growth the
+// bench, the swing, the well ... grew to 2r f 4 m: 큰 건물, 510 사진 찍다 찾음; at 아주 크게 the band cap made the bench a prop: 511 검수 1차 1). The
+// cell count n stays by f, its real size
+const pre = P => P.g186 || P.band ? { ...P, k: P.k0 ?? P.k, band: 0 } : P;
+export const tierOf = (P, sz = 0) => P.lm ? 'landmark' : P.r * sizeF(pre(P), sz) >= 2 ? 'building' : 'prop';
+export const footOf = (P, f = sizeF(P, 0), sz = 0) => { if (P.lm) return P.lm; if (tierOf(P, sz) !== 'building') return null; const n = Math.ceil(2 * P.r * f / UNIT); return [n, n]; };
 // landmark slots at each step of the yard (rules.js levelOf; YARD_B.price: as many steps)
 export const LM_SLOTS = [1, 1, 1, 2, 2, 2, 3, 3, 3, 4, 4, 4];
 export const lmSlots = L => LM_SLOTS[Math.min(Math.max(0, L), LM_SLOTS.length - 1)];

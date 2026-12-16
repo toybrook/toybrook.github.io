@@ -2,6 +2,15 @@
 // pairs of spots joined another way (a bridge's two landings: one land, though no cell path). A ring of fences closed all round is a
 // land of its own. A gap counts as open only if a walker fits through: ok keeps 0.6 off a fence and r + 0.6 off a prop, so an open
 // gap is 1.7 or more across, wider than the widest body (the horse, 1.1). habitat.js ctx.land makes it again when the props change.
+// 344 B footY as numbers (510, three-free: check-eggs): the ground y a prop stands at, x z its middle, rot its turn, F its foot (its lowest
+// points in its own unscaled space, F.h its height), sx its x scale (negative: 좌우 뒤집기), s its other scale, yAt(x, z) the ground. It
+// stands on the lowest ground under its foot, sunk at most a third of its height (0.3 to 0.6 m) under its middle. A mirrored foot is the
+// mirror image (sx on x only; was scale.x on both: turned half round instead, and a mirrored one sank 0.3 m at most whatever its height)
+export const standY = (F, yAt, x, z, rot, sx, s = Math.abs(sx)) => { const c = Math.cos(rot), n = Math.sin(rot), y0 = yAt(x, z); let y = y0;
+  for (const [fx, , fz] of F) { const a = fx * sx, b = fz * s; y = Math.min(y, yAt(x + a * c + b * n, z - a * n + b * c)); }
+  return Math.max(y, y0 - Math.min(Math.max(F.h * s / 3, 0.3), 0.6)); };
+// where a child at (cx, cz) of a prop at x z, turned rot and scaled (sx, sz), is in the world (28-6 a ground stamp's flowers; 510: mirrored too)
+export const childAt = (cx, cz, x, z, rot, sx = 1, sz = 1) => { const a = cx * sx, b = cz * sz, c = Math.cos(rot), n = Math.sin(rot); return [x + a * c + b * n, z - a * n + b * c]; };
 export function landOf([x0, x1, z0, z1], ok, links = [], s = 0.5) {
   const nx = Math.floor((x1 - x0) / s) + 1, nz = Math.floor((z1 - z0) / s) + 1, N = nx * nz, lab = new Int32Array(N).fill(-1), q = new Int32Array(N), size = [];
   for (let j = 0; j < nz; j++) for (let i = 0; i < nx; i++) if (ok(x0 + i * s, z0 + j * s)) lab[j * nx + i] = -2;
