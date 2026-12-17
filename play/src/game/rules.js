@@ -1060,7 +1060,7 @@ export function importLayout(S, habId, d, fit, cell) {
       if (!P?.small || !h && !gh) return n.off++; top = topAt(h || gh, it.sl - 1); if (h) seat = { on: h.uid, sl: it.sl - 1 };
     }
     const pool = top && !seat ? [] : mine.filter(p => p.prop === it.prop && !!p.nat === nat && !used.has(p.uid)), at = { x: top?.x ?? it.x, z: top?.z ?? it.z, rot: it.rot }; // on a 미리보기: a 미리보기 too
-    if (!pool.length) { if (nat) return n.nat++; ghost.push({ prop: it.prop, ...at, ...look, ...top && { y: top.y } }); if (r) rails += r; else props++; return n.ghost++; }
+    if (!pool.length) { if (nat) return n.nat++; ghost.push({ prop: it.prop, ...at, ...look, ...top && { y: top.y }, ...it.fl === 1 && flips(P) && { fl: 1 } }); if (r) rails += r; else props++; return n.ghost++; }
     const far = p => Math.hypot(p.x - it.x, p.z - it.z), p = pool.reduce((a, b) => far(b) < far(a) ? b : a);
     used.add(p.uid); Object.assign(p, { placed: true }, at, look, seat); if (!nat) { if (it.fl === 1 && flips(P)) p.fl = 1; else delete p.fl; } if (nat) n.trees++; else { if (r) rails += r; else props++; n.placed++; }
   })(d.items[k]);

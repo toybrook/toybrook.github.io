@@ -18,6 +18,7 @@ import { SERIES, have as serHave } from '../game/series.js';
 import { codexCells, colorsOf, displayColor, variantsOf, key, lookName } from '../game/rules.js';
 import { studio, nightLights } from './thumbs.js';
 import { makeFigure, loadModel, loadAcc } from '../animals/figure.js';
+import { propFirst } from '../habitat/neartap.js'; // 513
 import { toyMat, roundedBox } from '../habitat/toyKit.js';
 import { DEBUG, calm } from '../config.js';
 
@@ -185,7 +186,7 @@ function aim(e) { const r = st.R.domElement.getBoundingClientRect(); ndc.set((e.
 const shelfAt = e => { aim(e); return ray.ray.intersectPlane(front, hitV) && shelves.find(s => hitV.y >= s.y - 0.1 && hitV.y < s.y + SY - 0.1); };
 function tap(e) {
   aim(e);
-  const hit = ray.intersectObjects(figs, true)[0]; let o = hit?.object; while (o && !figs.includes(o)) o = o.parent;
+  const hit = propFirst(ray.intersectObjects(figs, true)); let o = hit?.object; while (o && !figs.includes(o)) o = o.parent; // 513: not an effect's Points (1 m threshold) or a glow
   pick(o);
 }
 function pick(f) {

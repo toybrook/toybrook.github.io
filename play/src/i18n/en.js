@@ -1893,6 +1893,7 @@ export default {
  "연못 알에 두 번째 전설 6종: 흑진주 오리·에메랄드 등껍질 거북·금박 레진 수달·흑요석 백조·네온 플라밍고·문스톤 카피바라": "Six new second Legendaries in the Pond egg: Black Pearl Duck, Emerald Shell Turtle, Gold Leaf Resin Otter, Obsidian Swan, Neon Flamingo, Moonstone Capybara",
  "초원 알에 새 전설: 무지개 티타늄 말": "A new Legendary in the Meadow egg: Rainbow Titanium Horse",
  "설원 알에 새 전설: 극야 곰": "A new Legendary in the Snowfield egg: Polar Night Bear",
+ "새 판 0.88.9: 폭죽·꼬마전구·제단·전설 동물의 반짝이가 옆 동물·소품 탭을 가로채지 않고, 불러온 배치 미리보기에도 좌우 뒤집기가 보여요": "New in 0.88.9: sparkles from fireworks, string lights, the altar and Legendary animals no longer steal taps from nearby animals and decor, and the loaded-layout preview shows flipped decor too",
  "새 판 0.88.8: 꾸미기에서 석등 주변 소품도 잘 집히고, 좌우 뒤집기 버튼도 나와요": "New in 0.88.8: props around the stone lantern are easier to pick in Decorate, and the Flip left-right button now shows",
  "새 판 0.88.7: 축제 석등을 더 크게 만들었어요": "New in 0.88.7: the festival's stone lantern is bigger now",
  "새 판 0.88.6: 축제의 석등·꺼진 등을 더 쉽게 누를 수 있게 했어요": "New in 0.88.6: the festival's stone lantern and dark lanterns are easier to tap",

@@ -563,6 +563,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     for (const g of list) {
       const P = PR[g.prop]; if (!P) continue;
       const obj = build(P, g); obj.traverse(o => { o.castShadow = o.receiveShadow = false; if (o.material) o.material = Array.isArray(o.material) ? o.material.map(seeThrough) : seeThrough(o.material); });
+      if (D348 && g.fl === 1 && flips(P) && !obj.userData.play) obj.scale.x *= -1; // 515: 좌우 뒤집기 (rules.js importLayout keeps it on a 미리보기), before putProp as syncProps
       putProp(obj, g.x * U, g.z * U, g.rot, P); obj.traverse(m => { if (m.userData.dome) m.visible = true; }); ghosts.add(obj); // 28-6: a stamp's shape
       if (g.y == null) { base.set(g, obj.position.y); continue; } // 28-5 y: on top of another prop (rules.js: at its top spot), placed or a 미리보기 (before it in the list)
       const h = [...propList.filter(q => placed.has(q.uid)), ...list.filter(q => base.has(q))].find(h => PR[h.prop]?.top?.some((t, k) => { const s = topAt(h, k); return Math.abs(s.x - g.x) < 1e-3 && Math.abs(s.z - g.z) < 1e-3; }));
@@ -836,7 +837,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     endEdit(); if (rec.placed) at = null;
     const N = rec.nat && NAT[rec.prop], P = N ? { id: rec.prop, name: N.name, r: N.r * (rec.s || 1), open: !!N.open } : rec.ring ? RING_P : PR[rec.prop], e = placed.get(rec.uid); if (!P) return;
     if (e) { unplace(e); placed.delete(rec.uid); renderer.shadowMap.needsUpdate = true; }
-    ed = { uid: rec.uid, P, nat: !!N, rot: (at ?? near)?.rot ?? rec.rot ?? 0, c: N ? 0 : (at?.c ?? rec.c) || 0, sz: N ? 0 : (at?.sz ?? rec.sz) || 0 }; if (spotHeld()) { ed.sz = 0; ed.rot = Math.round(ed.rot / (Math.PI / 2)) % 4 * Math.PI / 2; } ed.base = ed.rot; ed.home = rec.placed && !N ? { x: rec.x * U, z: rec.z * U, f: SZ(ed) } : null; ed.auto = !rec.placed && !at && !near; heldModel(rec); scene.add(mark); // 194 0-5: on a 꾸미기 자리 quarter turns, no size // 28-5 a 미리보기's look first
+    ed = { uid: rec.uid, P, nat: !!N, rot: (at ?? near)?.rot ?? rec.rot ?? 0, c: N ? 0 : (at?.c ?? rec.c) || 0, sz: N ? 0 : (at?.sz ?? rec.sz) || 0, ...!N && at && { fl: at.fl === 1 ? 1 : 0 } }; /* 515: one taken out of its 미리보기 starts flipped exactly as the 미리보기 shows, not as its record (heldModel: can348) */ if (spotHeld()) { ed.sz = 0; ed.rot = Math.round(ed.rot / (Math.PI / 2)) % 4 * Math.PI / 2; } ed.base = ed.rot; ed.home = rec.placed && !N ? { x: rec.x * U, z: rec.z * U, f: SZ(ed) } : null; ed.auto = !rec.placed && !at && !near; heldModel(rec); scene.add(mark); // 194 0-5: on a 꾸미기 자리 quarter turns, no size // 28-5 a 미리보기's look first
     if (N) syncNat(propList); else if (P.top) syncProps(); // its spot on the board goes while it is held; 28-5: what stands on it goes with it
     moveEdit(...(rec.placed ? [rec.x * U, rec.z * U] : at ? [at.x * U, at.z * U] : nearest((x, z) => fits(P, x, z, SZ(ed)), near && [near.x * U, near.z * U])));
     back ??= { at: controls.target.clone(), radius: camera.position.distanceTo(controls.target), phi: sph.setFromVector3(off.copy(camera.position).sub(controls.target)).phi };
@@ -1247,7 +1248,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
     { const [sh, f] = [[site?.obj, siteTap], [pileObj, pileTap]].map(([o, f]) => [o && ray.intersectObject(o, true).find(h => h.object.castShadow), f]).filter(([h]) => h).sort((p, q) => p[0].distance - q[0].distance)[0] ?? [];
       if (sh && !(hit && hit.distance < sh.distance)) return void f(); } // 15-2: tapped on purpose (501: on the model, not its halo sprites (6 m wide x1.8) or ground pool, which took an animal's tap; review 1: an animal in front keeps its tap, as the toys below; review 2: of the site and the lantern the nearer)
     // 28-3: a prop that does something when tapped (props.js userData.tap), with no animal in front of it
-    const toys = [...placed.values()].filter(p => p.obj.userData.tap), th = toys.length ? ray.intersectObjects(toys.map(p => p.obj), true)[0] : null;
+    const toys = [...placed.values()].filter(p => p.obj.userData.tap), th = toys.length ? propFirst(ray.intersectObjects(toys.map(p => p.obj), true)) : null; // 511: not a light (Points: threshold 1 m — a 폭죽's hidden sparks, the 꼬마전구 glow; halos, pools), as 꾸미기
     if (th && !(hit && hit.distance < th.distance)) { let q = th.object; while (q && !toys.some(p => p.obj === q)) q = q.parent; const p = toys.find(p => p.obj === q); if (p) { tapProp(p, shown); return; } }
     // <y360>
     if (lm360?.tap(ray, hit)) return;
@@ -1279,7 +1280,7 @@ export async function startHabitat(container, ui, habId, records = [], { level =
   function actorAt(e) {
     const r = renderer.domElement.getBoundingClientRect(); ndc.set(((e.clientX - r.left) / r.width) * 2 - 1, -((e.clientY - r.top) / r.height) * 2 + 1);
     ray.setFromCamera(ndc, camera);
-    const shown = [...actors.values()].filter(a => a.obj.visible && !a.hold), hit = ray.intersectObjects(shown.map(a => a.pickTarget), true)[0];
+    const shown = [...actors.values()].filter(a => a.obj.visible && !a.hold), hit = propFirst(ray.intersectObjects(shown.map(a => a.pickTarget), true)); // 513: a legendary's effect Points (1 m threshold) no longer takes the tap
     let o = hit?.object, a = null;
     while (o && !(a = shown.find(an => an.pickTarget === o))) o = o.parent;
     let ad = Infinity; // 499 ①: a near miss's own px (to weigh against the site's and the lantern's)

@@ -21,3 +21,15 @@ export const offSpots = (sp, U, x, z, r) => sp.every(s => Math.hypot(s.x * U - x
 // Not the 501/504 site rule (solidPart, isMesh && castShadow): that one boxes a site or lantern; this one picks among every placed prop and nature.
 export const lightPart = m => !m.isMesh || (!m.castShadow && m.material?.depthWrite === false && (m.material.blending ?? 1) !== 1);
 export const propFirst = hits => hits.find(h => !lightPart(h.object)) ?? null;
+// 511 (506·508·509 the same kind three times: a part nobody sees took a tap): three r160's Raycaster looks at layers, not visible, so a part that draws
+// no pixel still meets the ray. unseen: it or a parent hidden, every material see-through at 0 (transparent) or writing no colour, or an InstancedMesh
+// whose every instance is 0 size (its matrix' 3 axis columns all 0; none at all: 0 too). tools/check-hidden.mjs lists such parts of every prop reaching
+// past the prop's drawn body (outBy: how far box a { min, max } goes past box b on any side, m; ≤ 0 inside; b empty: Infinity)
+export function unseen(o) {
+  for (let p = o; p; p = p.parent) if (p.visible === false) return true;
+  const ms = [o.material].flat(); if (ms.length && ms.every(m => m && (m.colorWrite === false || m.transparent === true && m.opacity === 0))) return true;
+  if (!o.isInstancedMesh) return false; const a = o.instanceMatrix.array;
+  for (let i = 0; i < o.count; i++) for (const k of [0, 1, 2, 4, 5, 6, 8, 9, 10]) if (a[i * 16 + k] !== 0) return false;
+  return true; }
+export const outBy = (a, b) => b.min.x > b.max.x || b.min.y > b.max.y || b.min.z > b.max.z ? Infinity
+  : Math.max(b.min.x - a.min.x, a.max.x - b.max.x, b.min.y - a.min.y, a.max.y - b.max.y, b.min.z - a.min.z, a.max.z - b.max.z);

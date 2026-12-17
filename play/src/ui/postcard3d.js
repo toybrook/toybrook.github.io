@@ -11,6 +11,7 @@ import { terrainMesh } from '../habitat/meadow/terrain.js';
 import { vert, frag } from '../habitat/meadow/water.js';
 import { kit, emptyL, finish, flowerCluster, flowerPal, addPads, addReeds, decorModel } from '../habitat/meadow/props.js';
 import { makeFigure, loadModel, loadAcc } from '../animals/figure.js';
+import { propFirst } from '../habitat/neartap.js'; // 513
 import { MODELS } from '../game/data.js';
 import { SP } from '../game/rules.js';
 
@@ -302,7 +303,7 @@ async function shootNow(c) {
   }
   const box = new THREE.Box3().setFromObject(fig), mid = box.getCenter(new THREE.Vector3()), size = box.getSize(new THREE.Vector3()), r = Math.max(size.x, size.z, size.y * 1.2) / 2;
   if (S.add) { // the line's little thing (ADD); top: the friend's back under (x, z), by a ray down onto it
-    const ray = new THREE.Raycaster(), top = (x, z) => { ray.set(new THREE.Vector3(x, box.max.y + 1, z), new THREE.Vector3(0, -1, 0)); return ray.intersectObject(fig, true)[0]?.point.y ?? box.max.y; };
+    const ray = new THREE.Raycaster(), top = (x, z) => { ray.set(new THREE.Vector3(x, box.max.y + 1, z), new THREE.Vector3(0, -1, 0)); return propFirst(ray.intersectObject(fig, true))?.point.y ?? box.max.y; }; // 513: the back, not an effect's Points
     const t = ADD[S.add]({ x, z, h: heightAt, top: box.max.y, f: P.f }, nose, Math.max(size.x, size.z) / 2, top); extra.push(t); made.push(t);
   }
   cur.scene.add(...extra);

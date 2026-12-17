@@ -13,6 +13,7 @@ import { hourNow } from './daylight.js';
 import { calm } from '../config.js';
 import { sfx, toy } from '../ui/sound.js';
 import { MYTH_FAM } from '../ui/toy-sound.js';
+import { propFirst } from './neartap.js'; // 511: the altar's tap on its body, not its glow (as the props')
 
 const lay = g => g.rotateX(-Math.PI / 2);
 const HOOF = lay(new THREE.RingGeometry(0.17, 0.34, 18, 1, Math.PI + 0.55, Math.PI * 2 - 1.1)), SPOT = lay(new THREE.CircleGeometry(0.13, 10)); // a hoofprint: its heel open behind
@@ -128,7 +129,7 @@ export function mythLayer({ scene, ctx, U, ui, open, nearest, gather, idle, plac
       if (cutS) { cutS.t = cutS.T; return true; }
       const near = h => h && !(hit && hit.distance < h.distance);
       if (shown() && F.obj.visible && near(ray.intersectObjects(solid, false)[0])) { me.pk = 1; if (me.st === 'lie') me.st = 'up'; ui.onMyth?.('pet', [e.clientX, e.clientY]); return true; }
-      const A = of('myth_altar'); if (A && near(ray.intersectObject(A.obj, true)[0])) { ui.onMyth?.('altar'); return true; }
+      const A = of('myth_altar'); if (A && near(propFirst(ray.intersectObject(A.obj, true)))) { ui.onMyth?.('altar'); return true; }
       for (const [g, k, R] of [[prints, 'prints', 1.8], [trace, 'trace', 2.2]]) { if (!g?.visible || !g.userData.pts.length) continue; const [x0, z0] = g.userData.pts[0];
         gp.set(up, -heightAt(x0, z0)); if (!ray.ray.intersectPlane(gp, at)) continue;
         const p = g.userData.pts.find(([x, z]) => Math.hypot(x - at.x, z - at.z) < R); if (!p) continue;
