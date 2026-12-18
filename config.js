@@ -7,6 +7,7 @@ const SITE = {
   RATING_TEXT: 'TODO',   // 등급분류 뒤 등급과 번호(예: 전체이용가 · 등급분류번호 …)
   THREADS_URL: 'https://www.threads.com/@toybrook.game',   // 스레드 계정 주소
   CONTACT_EMAIL: 'toybrook1107@gmail.com', // 문의·삭제 요청을 받을 메일 주소
+  SALE_OPEN: true, // 530 (0.88.10): 확률 정보 페이지가 공개판에 올라가 판매 전부터 링크를 보임(약관 제5조 2항 「미리 알림」). 479 ⑤ 토스 판매 열림: 반짝 알 판매를 여는 때와 같이(약관 제5조 2항 「홈페이지 확률 정보 페이지에 미리 알림」이라 늦지 않게, 판매 전이라도 됨) true. 켜기 전에 라이브 /play/odds.html이 있는지(결제 켠 빌드가 공개됐는지) 확인. (grac.md 4절의 확률 표 어긋남은 484에서 해결됨: 484 이후 빌드·서버 재배포 뒤에 켬) → 첫 화면 아래 「확률 정보」(play/odds.html) 링크가 보임
   UMAMI_ID: 'f186eb37-4c11-4b9d-887c-1e3eb36b4ded', // 이용 통계(Umami Cloud, EU, 쿠키 없음) 사이트 id. 게임의 src/config.js와 같은 값. ''로 비우면 꺼지고 바깥 요청이 없습니다
 };
 
@@ -20,6 +21,8 @@ for (const a of document.querySelectorAll('[data-link]')) {
   if (k === 'PLAY_URL' && document.documentElement.lang !== 'ko') a.href += '?lang=' + document.documentElement.lang; // 119: the English / Japanese page opens the game in that language (until 설정 › 언어 is picked)
   if (mail && 'show' in a.dataset) a.textContent = v;
 }
+// 479 ⑤: 「확률 정보」 링크(data-sale)는 SALE_OPEN이 true일 때만 보임
+if (SITE.SALE_OPEN === true) for (const a of document.querySelectorAll('[data-sale]')) a.hidden = false;
 // 등급 자리(index.html의 #rating): 등급분류를 받아 RATING_MARK나 RATING_TEXT를 채우면 보입니다.
 const rating = document.getElementById('rating');
 if (rating && (on(SITE.RATING_MARK) || on(SITE.RATING_TEXT))) {

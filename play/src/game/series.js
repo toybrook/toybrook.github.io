@@ -183,7 +183,7 @@ export function swap(S, k) { // a missing cell for stamps: a gift egg of it (no 
 
 // ---- 물어오기
 const night = t => { const h = new Date(t).getHours(); return h >= 20 || h < 5; };
-const groupOf = (prop, type) => { const g = FETCH.groups[FETCH.props[prop]], sp = g && EGG[type].species.filter(x => g.includes(x)); return sp && sp.length >= FETCH.min ? sp : null; };
+export const groupOf = (prop, type) => { const g = FETCH.groups[FETCH.props[prop]], sp = g && EGG[type].species.filter(x => g.includes(x)); return sp && sp.length >= FETCH.min ? sp : null; };
 export function fetchTick(S, now, rng = Math.random) {
   const F = S.ser.f, w = Math.floor(now / FETCH.every), ev = [];
   if (w <= F.w) return ev; // a clock set back: wait for it (F.w never goes back, review 1: else 2 a day again and again)
